@@ -1,0 +1,64 @@
+package ai.elthoria.models.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import lombok.*;
+import ai.elthoria.models.Feat;
+
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@EqualsAndHashCode(exclude = {"campaign"})
+public class FeatDTO {
+    private long id;
+    private String name;
+    private String description;
+    private String benefit;
+    private String special;
+    private String prerequisite;
+    private Boolean combatFeat;
+    
+    @JsonManagedReference("feat-effects")
+    private Set<UnifiedBonusDTO> effects;
+    
+    // Added for icon relationship
+    private Long iconId;
+    private CustomIconDTO icon;
+
+    public Feat mapToEntity(boolean includeIds) {
+        Feat.FeatBuilder builder = Feat.builder()
+                .name(this.name)
+                .description(this.description)
+                .benefit(this.benefit)
+                .special(this.special)
+                .prerequisite(this.prerequisite)
+                .combatFeat(this.combatFeat)
+                .effects(this.effects != null ?
+                        this.effects.stream()
+                                .map(effect -> effect.mapToEntity(includeIds))
+                                .collect(Collectors.toSet()) : null);
+
+        if (includeIds) {
+            builder.id(this.id);
+        }
+
+        Feat ret = builder.build();
+        ret.updateRelationships();
+        return ret;
+    }
+
+    public Feat mapToEntity() {
+        return mapToEntity(true);
+    }
+
+    public void updateRelationships() {
+        if(this.effects != null) {
+            this.effects.forEach(effect -> effect.setFeat(this));
+        }
+    }
+}

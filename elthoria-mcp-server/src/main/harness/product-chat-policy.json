@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "kompile.product-chat-policy.v1",
+  "id": "elthoria-play",
+  "title": "Elthoria",
+  "role": "elthoria-gm",
+  "roleFile": ".kompile/roles/elthoria-gm.md",
+  "mcpConfigFile": "product-mcp.json",
+  "assetsDirectory": ".web",
+  "nativeTools": [
+    "mcp_tool_search",
+    "mcp_tool_call",
+    "pipeline",
+    "model_runtime",
+    "crawl_discover",
+    "crawl_documents",
+    "crawl_control",
+    "crawl_result",
+    "knowledge_graph",
+    "knowledge_status",
+    "knowledge_search",
+    "rag_search",
+    "graph_search",
+    "graph_reasoning_query"
+  ],
+  "nativeActionPolicy": "elthoria.content.v1",
+  "mcpServers": ["elthoria"],
+  "readCapabilities": {
+    "connection": "mcp__elthoria__get_play_connection",
+    "dashboard": "mcp__elthoria__get_play_dashboard",
+    "knowledge": "mcp__elthoria__elthoria_knowledge_workspace"
+  },
+  "idleTimeoutSeconds": 1800,
+  "turnTimeoutSeconds": 300
+}

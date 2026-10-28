@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.example</groupId>
+    <artifactId>elthoria-parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>elthoria-world-simulation-engine</artifactId>
+  <packaging>jar</packaging>
+  <name>Elthoria World Simulation Engine</name>
+  <description>Reusable deterministic world-simulation policies, reasoning, scene systems, and engine orchestration.</description>
+
+  <properties>
+    <!-- Override with -Dnd4j.backend=<backend-artifact-id>. -->
+    <nd4j.backend>nd4j-native</nd4j.backend>
+    <!-- Host profiles select the native test payload; other targets may override -Djavacpp.platform. -->
+    <javacpp.platform.extension></javacpp.platform.extension>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-world-simulation-model</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-domain</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>ai.kompile</groupId>
+      <artifactId>kompile-graph-reasoning</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <version>${lombok.version}</version>
+      <optional>true</optional>
+    </dependency>
+
+    <!-- Exercise real embedding training in engine tests; applications select their runtime backend. -->
+    <dependency>
+      <groupId>org.eclipse.deeplearning4j</groupId>
+      <artifactId>${nd4j.backend}</artifactId>
+      <version>${nd4j.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- The unclassified backend contains Java bindings, not the native libraries/runtime manifest. -->
+    <dependency>
+      <groupId>org.eclipse.deeplearning4j</groupId>
+      <artifactId>${nd4j.backend}</artifactId>
+      <version>${nd4j.version}</version>
+      <classifier>${javacpp.platform}${javacpp.platform.extension}</classifier>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <profiles>
+    <profile>
+      <id>native-test-linux-x86_64</id>
+      <activation>
+        <os><name>Linux</name><arch>amd64</arch></os>
+      </activation>
+      <properties>
+        <javacpp.platform>linux-x86_64</javacpp.platform>
+      </properties>
+    </profile>
+    <profile>
+      <id>native-test-linux-arm64</id>
+      <activation>
+        <os><name>Linux</name><arch>aarch64</arch></os>
+      </activation>
+      <properties>
+        <javacpp.platform>linux-arm64</javacpp.platform>
+      </properties>
+    </profile>
+    <profile>
+      <id>native-test-macosx-x86_64</id>
+      <activation>
+        <os><family>mac</family><arch>x86_64</arch></os>
+      </activation>
+      <properties>
+        <javacpp.platform>macosx-x86_64</javacpp.platform>
+      </properties>
+    </profile>
+    <profile>
+      <id>native-test-macosx-arm64</id>
+      <activation>
+        <os><family>mac</family><arch>aarch64</arch></os>
+      </activation>
+      <properties>
+        <javacpp.platform>macosx-arm64</javacpp.platform>
+      </properties>
+    </profile>
+    <profile>
+      <id>native-test-windows-x86_64</id>
+      <activation>
+        <os><family>windows</family><arch>amd64</arch></os>
+      </activation>
+      <properties>
+        <javacpp.platform>windows-x86_64</javacpp.platform>
+      </properties>
+    </profile>
+    <profile>
+      <id>elthoria-headless-dist</id>
+      <activation>
+        <property><name>elthoria.dist</name></property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <version>3.11.0</version>
+            <configuration>
+              <excludes>
+                <exclude>**/MythicGMETables.java</exclude>
+              </excludes>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

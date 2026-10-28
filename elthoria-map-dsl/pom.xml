@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.example</groupId>
+    <artifactId>elthoria-parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>elthoria-map-dsl</artifactId>
+  <packaging>jar</packaging>
+  <name>Elthoria Map DSL</name>
+  <description>Reusable ANTLR map grammars, parsers, visitors, and grid interchange formatters.</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-domain</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-procedural-generation</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.antlr</groupId>
+      <artifactId>antlr4-runtime</artifactId>
+      <version>4.13.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/antlr4</directory>
+        <targetPath>META-INF/elthoria/antlr4</targetPath>
+        <includes>
+          <include>**/*.g4</include>
+        </includes>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.antlr</groupId>
+        <artifactId>antlr4-maven-plugin</artifactId>
+        <version>4.13.1</version>
+        <configuration>
+          <sourceDirectory>${project.basedir}/src/main/antlr4/ai/elthoria/grammar</sourceDirectory>
+          <outputDirectory>ai/elthoria/grammar</outputDirectory>
+          <visitor>true</visitor>
+          <listener>true</listener>
+          <arguments>
+            <argument>-package</argument>
+            <argument>ai.elthoria.grammar</argument>
+          </arguments>
+        </configuration>
+        <executions>
+          <execution>
+            <id>antlr-generate</id>
+            <!-- Generated parser sources are committed under src/main/java.
+                 Regenerate explicitly after grammar changes: mvn antlr4:antlr4 -->
+            <phase>none</phase>
+            <goals>
+              <goal>antlr4</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.example</groupId>
+    <artifactId>elthoria-parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>elthoria-world-simulation-seeding-consumer</artifactId>
+  <packaging>jar</packaging>
+  <name>Elthoria World Simulation Seeding External Consumer</name>
+  <description>Strict external consumer and packaged-boundary test for reusable world-simulation map seeding and campaign overlays.</description>
+
+  <properties>
+    <world.simulation.seeding.jar.path>${project.build.directory}/external-artifacts/elthoria-world-simulation-seeding-${project.version}.jar</world.simulation.seeding.jar.path>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-world-simulation-seeding</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.6.3</version>
+        <executions>
+          <execution>
+            <id>ban-compatibility-and-host-dependencies</id>
+            <phase>validate</phase>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <bannedDependencies>
+                  <searchTransitive>true</searchTransitive>
+                  <excludes>
+                    <exclude>org.example:campaign-*</exclude>
+                    <exclude>org.example:campaign-builder</exclude>
+                    <exclude>org.example:elthoria-app</exclude>
+                    <exclude>org.example:elthoria-world-simulation-runtime</exclude>
+                    <exclude>org.example:elthoria-world-simulation-persistence-*</exclude>
+                  </excludes>
+                  <message>Seeding consumers must depend on the reusable seeding artifact, not executable host adapters.</message>
+                </bannedDependencies>
+              </rules>
+              <fail>true</fail>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.11.0</version>
+        <executions>
+          <execution>
+            <id>copy-seeding-jar-for-external-test</id>
+            <phase>process-test-resources</phase>
+            <goals><goal>copy</goal></goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.example</groupId>
+                  <artifactId>elthoria-world-simulation-seeding</artifactId>
+                  <version>${project.version}</version>
+                  <type>jar</type>
+                  <outputDirectory>${project.build.directory}/external-artifacts</outputDirectory>
+                  <destFileName>elthoria-world-simulation-seeding-${project.version}.jar</destFileName>
+                  <overWrite>true</overWrite>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <world.simulation.seeding.jar.path>${world.simulation.seeding.jar.path}</world.simulation.seeding.jar.path>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

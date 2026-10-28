@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "projectId": "elthoria",
+  "name": "Elthoria",
+  "description": "Full Elthoria product: managed chat, game engine, content and knowledge workflows",
+  "tags": ["elthoria", "spin"],
+  "models": [],
+  "pipelines": [],
+  "workflows": [],
+  "components": [],
+  "metadata": {
+    "productName": "Elthoria",
+    "spin.modelPolicy": "Explicit curated project models only; never copy user caches or credentials"
+  },
+  "distribution": {
+    "delivery": "jar",
+    "materialization": "bundle",
+    "buildTier": "assemble",
+    "entrypoint": "components/elthoria/bin/elthoria",
+    "software": [],
+    "targets": [],
+    "web": {"enabled": true, "bind": "127.0.0.1"}
+  }
+}

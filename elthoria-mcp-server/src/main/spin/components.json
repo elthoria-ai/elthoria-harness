@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "elthoria",
+  "displayName": "Elthoria",
+  "command": "elthoria",
+  "runtimeComponents": [
+    "kompile-cli", "kompile-agent", "kompile-model", "kompile-app-cli",
+    "kompile-component", "kompile-server", "kompile-chat", "kompile-crawl-manager",
+    "kompile-model-staging", "kompile-model-serving", "kompile-pipeline-serving",
+    "kompile-scripting-worker"
+  ],
+  "runtimeRoots": ["bin", "lib", "libexec", "runtime", "share", "conf", "jbang-catalog.json", ".dist-info.json", ".variant", ".version"],
+  "productRoots": ["bin", "lib", "libexec", "share"],
+  "productRequired": [
+    "bin/elthoria", "lib/elthoria-app.jar", "lib/elthoria-mcp-server.jar",
+    "libexec/elthoria-server", "share/elthoria/VERSION",
+    "share/elthoria/harness/product-chat-policy.json",
+    "share/elthoria/harness/product-mcp.json",
+    "share/elthoria/harness/.mcp.json",
+    "share/elthoria/harness/.kompile/roles/elthoria-gm.md",
+    "share/elthoria/harness/.kompile/skills/elthoria-content.md",
+    "share/elthoria/harness/.web/index.html", "share/elthoria/harness/.web/main.js"
+  ],
+  "entrypoint": "components/elthoria/bin/elthoria"
+}

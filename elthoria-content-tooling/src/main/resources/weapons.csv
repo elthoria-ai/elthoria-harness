@@ -1,0 +1,23 @@
+category,subcategory,name,cost,dmg_s,dmg_m,critical,range,weight,type,special,source
+Simple,Unarmed Attacks,Gauntlet,2 gp,1d2,1d3,x2,—,1 lb.,B,—,PZO1110
+Simple,Unarmed Attacks,Unarmed strike,—,1d2,1d3,x2,—,—,B,nonlethal,PZO1110
+Simple,Light Melee Weapons,Battle aspergillum,5 gp,1d4,1d6,x2,—,4 lb.,B,see text,PZO1115
+Simple,Light Melee Weapons,Brass knife,2 gp,1d3,1d4,19-20/x2,10 ft.,1 lb.,P or S,fragile,PPC:Pirates
+Simple,Light Melee Weapons,Brass knuckles,1 gp,1d2,1d3,x2,—,1 lb.,B,monk,PPZO9410/PZO1115
+Simple,Light Melee Weapons,Cestus,5 gp,1d3,1d4,19-20/x2,—,1 lb.,B or P,monk,PZO1115
+Simple,Light Melee Weapons,Dagger,2 gp,1d3,1d4,19-20/x2,10 ft.,1 lb.,P or S,—,PZO1110
+Simple,Light Melee Weapons,Dagger punching,2 gp,1d3,1d4,x3,—,1 lb.,P,—,PZO1110
+Simple,Light Melee Weapons,Gauntlet spiked,5 gp,1d3,1d4,x2,—,1 lb.,P,attached,PZO1110
+Simple,Light Melee Weapons,Handwraps,1 sp,—,—,—,—,—,—,See text,PPC:MAH
+Simple,Light Melee Weapons,Traveling kettle,5 gp,1d4,1d6,×2,—,2 lbs.,B,monk see text,PPC:MAH
+Simple,Light Melee Weapons,Hook hand,10 gp,1d3,1d4,x2,—,1 lb.,S,disarm attached see text,PPC:Pirates
+Simple,Light Melee Weapons,Kunai,2 gp,1d3,1d4,x2,10 ft.,2 lbs.,B or P,tool,PPC:RTT
+Simple,Light Melee Weapons,Mace light,5 gp,1d4,1d6,x2,—,4 lbs.,B,—,PZO1110
+Simple,Light Melee Weapons,Sickle,6 gp,1d4,1d6,x2,—,2 lbs.,S,trip,PZO1110
+Simple,Light Melee Weapons,Spring blade,70 gp,1d3,1d4,x2,10 ft.,1 lb.,P or S,see text,PZO1134
+Simple,Light Melee Weapons,Wooden stake,—,1d3,1d4,x2,10 ft.,1 lb.,P,—,PZO1115
+Simple,One-Handed Melee Weapons,Club,—,1d4,1d6,x2,10 ft.,3 lbs.,B,—,PZO1110
+Simple,One-Handed Melee Weapons,Club mere,2 gp,1d3,1d4,x2,—,2 lbs.,B or P,fragile,PPZO9410
+Simple,One-Handed Melee Weapons,Mace heavy,12 gp,1d6,1d8,x2,—,8 lbs.,B,—,PZO1110
+Simple,One-Handed Melee Weapons,Morningstar,8 gp,1d6,1d8,x2,—,6 lbs.,B and P,—,PZO1110
+Simple,One-Handed Melee Weapons,Shortspear,1 gp,1d4,1d6,x2,20 ft.,3 lbs.,P,—,PZO1110

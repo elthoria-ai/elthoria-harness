@@ -1,0 +1,1124 @@
+#!/usr/bin/env bash
+# Elthoria's dedicated Game Master harness runtime.
+#
+# This executable deliberately keeps its reasoning engine and the full Elthoria
+# application in separate processes. The engine owns chat/model/session
+# infrastructure while the generated workspace declares Elthoria as a stdio MCP server.
+set -euo pipefail
+
+# User-facing product identity. These names appear in help text, paths, browser
+# titles and logs. Override via environment to rebrand the same distribution.
+ELTHORIA_PRODUCT_NAME="${ELTHORIA_PRODUCT_NAME:-Elthoria}"
+ELTHORIA_ENGINE_NAME="${ELTHORIA_ENGINE_NAME:-Elthoria engine}"
+ELTHORIA_WORKSPACE_DIRNAME="${ELTHORIA_WORKSPACE_DIRNAME:-kompile-harness}"
+
+SOURCE_PATH="${BASH_SOURCE[0]}"
+RESOLVED_PATH=""
+if command -v readlink >/dev/null 2>&1; then
+    RESOLVED_PATH="$(readlink -f "$SOURCE_PATH" 2>/dev/null || true)"
+fi
+if [ -z "$RESOLVED_PATH" ] && command -v python3 >/dev/null 2>&1; then
+    RESOLVED_PATH="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$SOURCE_PATH")"
+fi
+if [ -n "$RESOLVED_PATH" ]; then
+    SOURCE_PATH="$RESOLVED_PATH"
+fi
+SCRIPT_DIR="$(cd "$(dirname "$SOURCE_PATH")" && pwd)"
+
+if [ -d "$SCRIPT_DIR/src/main/harness" ]; then
+    # Repository/developer layout: elthoria-mcp-server/elthoria
+    ELTHORIA_DIST_HOME="${ELTHORIA_DIST_HOME:-$SCRIPT_DIR}"
+    HARNESS_TEMPLATE="$ELTHORIA_DIST_HOME/src/main/harness"
+    SERVER_LAUNCHER="$ELTHORIA_DIST_HOME/start-mcp-server.sh"
+else
+    # Distribution layout: bin/elthoria, libexec/elthoria-server, share/...
+    if [ -n "${KOMPILE_SPIN_ROOT:-}" ]; then
+        ELTHORIA_DIST_HOME="$(cd "$SCRIPT_DIR/.." && pwd)"
+    else
+        ELTHORIA_DIST_HOME="${ELTHORIA_DIST_HOME:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+    fi
+    HARNESS_TEMPLATE="$ELTHORIA_DIST_HOME/share/elthoria/harness"
+    SERVER_LAUNCHER="$ELTHORIA_DIST_HOME/libexec/elthoria-server"
+fi
+
+# A packaged spin supplies these generic lifecycle bindings. Its embedded runtime
+# must win over the operator's unrelated global Kompile installation.
+if [ -n "${KOMPILE_SPIN_HOME:-}" ]; then
+    ELTHORIA_HOME="$KOMPILE_SPIN_HOME"
+    ELTHORIA_WORKSPACE="${KOMPILE_SPIN_WORKSPACE:?spin workspace is required}"
+    ELTHORIA_KOMPILE="${KOMPILE_INSTALL_DIR:?embedded runtime is required}/bin/kompile"
+    ELTHORIA_JAVA="$KOMPILE_INSTALL_DIR/runtime/bin/java"
+    ELTHORIA_DATA_DIR="$ELTHORIA_HOME/data"
+    ELTHORIA_RUNTIME_DIR="$ELTHORIA_HOME/runtime"
+    export ELTHORIA_JAVA ELTHORIA_DATA_DIR ELTHORIA_RUNTIME_DIR
+    if [ ! -x "$ELTHORIA_KOMPILE" ] || [ ! -x "$ELTHORIA_JAVA" ]; then
+        echo "error: embedded spin runtime is incomplete: $ELTHORIA_KOMPILE" >&2
+        exit 1
+    fi
+fi
+ELTHORIA_HOME="${ELTHORIA_HOME:-$HOME/.elthoria}"
+ELTHORIA_WORKSPACE="${ELTHORIA_WORKSPACE:-${ELTHORIA_HARNESS_DIR:-$ELTHORIA_HOME/$ELTHORIA_WORKSPACE_DIRNAME}}"
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "error: python3 is required for Elthoria workspace management" >&2
+    exit 1
+fi
+ELTHORIA_WORKSPACE="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$ELTHORIA_WORKSPACE")"
+ELTHORIA_HARNESS_DIR="$ELTHORIA_WORKSPACE"
+ELTHORIA_KNOWLEDGE_WORKSPACE="$ELTHORIA_WORKSPACE"
+ELTHORIA_KNOWLEDGE_SOURCES_DIR="${ELTHORIA_KNOWLEDGE_SOURCES_DIR:-$ELTHORIA_WORKSPACE/data/input_documents/elthoria}"
+ELTHORIA_KNOWLEDGE_SOURCES_DIR="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$ELTHORIA_KNOWLEDGE_SOURCES_DIR")"
+managed_input_root="$ELTHORIA_WORKSPACE/data/input_documents"
+case "$ELTHORIA_KNOWLEDGE_SOURCES_DIR/" in
+    "$managed_input_root"/*) ;;
+    *)
+        echo "error: ELTHORIA_KNOWLEDGE_SOURCES_DIR must be a strict descendant of $managed_input_root" >&2
+        exit 2
+        ;;
+esac
+workspace_leaf="${ELTHORIA_WORKSPACE%/}"
+workspace_leaf="${workspace_leaf##*/}"
+workspace_slug="$(python3 -c 'import re,sys; value=re.sub(r"[^a-z0-9._-]+", "-", sys.argv[1].lower()).strip("-"); print(value or "project")' "$workspace_leaf")"
+ELTHORIA_KNOWLEDGE_BASE="${ELTHORIA_KNOWLEDGE_BASE:-$workspace_slug-knowledge}"
+if [[ ! "$ELTHORIA_KNOWLEDGE_BASE" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+    echo "error: invalid ELTHORIA_KNOWLEDGE_BASE: $ELTHORIA_KNOWLEDGE_BASE" >&2
+    exit 2
+fi
+ELTHORIA_KNOWLEDGE_CRAWL_DIR="$ELTHORIA_WORKSPACE/data/crawls/$ELTHORIA_KNOWLEDGE_BASE"
+ELTHORIA_KNOWLEDGE_GRAPH="$ELTHORIA_KNOWLEDGE_CRAWL_DIR/graph.kgraph"
+export ELTHORIA_DIST_HOME ELTHORIA_HOME ELTHORIA_WORKSPACE ELTHORIA_HARNESS_DIR
+export ELTHORIA_KNOWLEDGE_WORKSPACE ELTHORIA_KNOWLEDGE_SOURCES_DIR
+export ELTHORIA_KNOWLEDGE_BASE ELTHORIA_KNOWLEDGE_CRAWL_DIR ELTHORIA_KNOWLEDGE_GRAPH
+export ELTHORIA_PRODUCT_NAME ELTHORIA_ENGINE_NAME ELTHORIA_WORKSPACE_DIRNAME
+
+usage() {
+    # Unquoted delimiter so $ELTHORIA_ENGINE_NAME expands in user-facing help.
+    # The text contains no backticks or other expansions, so this is safe.
+    cat <<USAGE
+Usage: elthoria [COMMAND] [ARGS...]
+
+$ELTHORIA_ENGINE_NAME Game Master harness.
+
+Commands:
+  chat [ARGS...]     Start the $ELTHORIA_ENGINE_NAME chat with the Elthoria GM role (default).
+  web [ARGS...]      Open trusted-local play chat with one persistent game runtime.
+  spin build [ARGS]  Assemble a full .kspin with the embedded runtime and all components.
+  exec PROMPT...     Run one non-interactive GM turn through the $ELTHORIA_ENGINE_NAME chat.
+  crawl [ARGS...]    Crawl the managed local source folder.
+  knowledge paths    Print the shared folder-local knowledge paths and id.
+  project [ARGS...]  Run a project command against the shared workspace.
+  server [ARGS...]   Run the full Elthoria MCP server (stdio or SSE).
+  doctor             Verify the engine, harness templates, and server artifacts.
+  version            Print the Elthoria harness version.
+  help               Show this help.
+
+Examples:
+  elthoria
+  elthoria exec "Continue the campaign from the latest scene"
+  elthoria knowledge paths
+  elthoria crawl --pipeline-id standard-text
+  elthoria chat --model gpt-5.2-codex
+  elthoria web --web-port 9181 --open-browser
+  elthoria server --transport stdio
+  elthoria server --transport sse --port 8083
+
+Environment:
+  ELTHORIA_PRODUCT_NAME    User-facing product display name (default: Elthoria).
+  ELTHORIA_ENGINE_NAME     User-facing engine display name (default: Elthoria engine).
+  ELTHORIA_WORKSPACE_DIRNAME  Directory name under ELTHORIA_HOME for state (default: kompile-harness).
+  ELTHORIA_KOMPILE       Path or command name for the engine binary.
+  ELTHORIA_HOME          Elthoria state root (default: ~/.elthoria).
+  ELTHORIA_WORKSPACE     One folder identity for chat, crawl, RAG, and graph state.
+  ELTHORIA_HARNESS_DIR   Compatibility alias used when ELTHORIA_WORKSPACE is unset.
+  ELTHORIA_KNOWLEDGE_SOURCES_DIR  Managed input documents directory.
+  ELTHORIA_KNOWLEDGE_BASE         Folder-local knowledge-base id.
+  ELTHORIA_HARNESS_SYNC  Set to 0 to preserve roles/skills; .mcp.json stays forced.
+  ELTHORIA_DATA_DIR      Persistent Campaign Builder database directory.
+  ELTHORIA_RUNTIME_DIR   Working directory for relative application state.
+USAGE
+}
+
+resolve_command() {
+    local candidate="${1:-}"
+    if [ -z "$candidate" ]; then
+        return 1
+    fi
+    if [[ "$candidate" == */* ]]; then
+        if [ -x "$candidate" ]; then
+            local directory base
+            directory="$(cd "$(dirname "$candidate")" && pwd -P)"
+            base="$(basename "$candidate")"
+            printf '%s/%s\n' "$directory" "$base"
+        fi
+        return
+    fi
+    command -v "$candidate" 2>/dev/null
+}
+
+find_kompile() {
+    local candidate=""
+    if [ -n "${ELTHORIA_KOMPILE:-}" ]; then
+        candidate="$(resolve_command "$ELTHORIA_KOMPILE" || true)"
+    elif [ -n "${KOMPILE_INSTALL_DIR:-}" ] && [ -x "$KOMPILE_INSTALL_DIR/bin/kompile" ]; then
+        candidate="$KOMPILE_INSTALL_DIR/bin/kompile"
+    else
+        candidate="$(command -v kompile 2>/dev/null || true)"
+        if [ -z "$candidate" ] && [ -x "$HOME/.kompile/bin/kompile" ]; then
+            candidate="$HOME/.kompile/bin/kompile"
+        fi
+    fi
+
+    if [ -z "$candidate" ] || [ ! -x "$candidate" ]; then
+        echo "error: Kompile is required but no executable was found." >&2
+        echo "Set ELTHORIA_KOMPILE or install Kompile under ~/.kompile/bin." >&2
+        return 1
+    fi
+    printf '%s\n' "$candidate"
+}
+
+reject_chat_identity_options() {
+    local argument
+    for argument in "$@"; do
+        case "$argument" in
+            --working-dir|--working-dir=*|--role|--role=*|--product-profile|--product-profile=*|--web-session-worker)
+                echo "error: $argument is managed by the Elthoria harness" >&2
+                return 2
+                ;;
+        esac
+    done
+}
+
+require_exec_prompt() {
+    local argument
+    while [ "$#" -gt 0 ]; do
+        argument="$1"
+        case "$argument" in
+            --prompt=*) [ -n "${argument#*=}" ] && return 0; shift ;;
+            --prompt)
+                [ "$#" -ge 2 ] && [ -n "$2" ] && return 0
+                break
+                ;;
+            --agent|--model|--thinking|--effort|--provider|--auth|--base-url|--timeout|--session-id|--url|--port|-p|--startup-timeout|--output-format|--output-last-message|--auto-compact-threshold|--compaction-reserve-tokens|--context-window-tokens|--max-output-tokens|--judge-model|--judge-provider|--max-reprompts|--rule-file|--rules|--resume|-r)
+                if [ "$#" -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
+                    echo "error: $argument requires a value" >&2
+                    return 2
+                fi
+                shift 2
+                ;;
+            --) shift; [ "$#" -gt 0 ] && return 0; break ;;
+            -*) shift ;;
+            *) return 0 ;;
+        esac
+    done
+    echo "error: elthoria exec requires prompt text or --prompt=<text>" >&2
+    return 2
+}
+
+sync_harness_file() {
+    local relative="$1"
+    local force="${2:-false}"
+    local source="$HARNESS_TEMPLATE/$relative"
+    local target="$ELTHORIA_HARNESS_DIR/${3:-$relative}"
+
+    if [ ! -f "$source" ]; then
+        echo "error: Elthoria harness template is missing: $source" >&2
+        return 1
+    fi
+    local parent temporary
+    parent="$(dirname "$target")"
+    mkdir -p "$parent"
+    if [ "$force" = true ] || [ "${ELTHORIA_HARNESS_SYNC:-1}" != "0" ] || [ ! -f "$target" ]; then
+        python3 - "$ELTHORIA_WORKSPACE" "$parent" "$target" <<'PY'
+import os, sys
+workspace = os.path.realpath(sys.argv[1])
+parent = os.path.realpath(sys.argv[2])
+target = sys.argv[3]
+if parent != workspace and not parent.startswith(workspace + os.sep):
+    raise SystemExit("refusing harness write outside workspace: " + parent)
+if os.path.islink(target):
+    raise SystemExit("refusing to replace symbolic-link harness file: " + target)
+PY
+        temporary="$parent/.${relative##*/}.tmp.$$"
+        cp "$source" "$temporary"
+        python3 -c 'import os,sys; os.replace(sys.argv[1], sys.argv[2])' \
+            "$temporary" "$target"
+    fi
+}
+
+ensure_knowledge_project() {
+    local kompile="$1"
+    local manifest="$ELTHORIA_WORKSPACE/kompile.project.json"
+    if [ ! -f "$manifest" ]; then
+        "$kompile" project init \
+            --root "$ELTHORIA_WORKSPACE" \
+            --name "Elthoria Knowledge" \
+            --description "Folder-local crawl, RAG, and graph state for the Elthoria harness" \
+            --backend local \
+            --no-auto-detect
+    fi
+
+    local profile_matches=false
+    if command -v python3 >/dev/null 2>&1 && [ -f "$manifest" ]; then
+        if python3 - "$manifest" "$ELTHORIA_KNOWLEDGE_BASE" "$ELTHORIA_KNOWLEDGE_SOURCES_DIR" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as source:
+    manifest = json.load(source)
+expected_source = sys.argv[3]
+for profile in manifest.get("crawlProfiles", []):
+    if (profile.get("id") == sys.argv[2]):
+        sources = profile.get("sources") or []
+        matches = (sources == [expected_source]
+                   and profile.get("collection") == sys.argv[2]
+                   and profile.get("factSheetName") == sys.argv[2])
+        raise SystemExit(0 if matches else 1)
+raise SystemExit(1)
+PY
+        then
+            profile_matches=true
+        fi
+    fi
+    if [ "$profile_matches" = false ]; then
+        "$kompile" project crawl-add \
+            --root "$ELTHORIA_WORKSPACE" \
+            --id "$ELTHORIA_KNOWLEDGE_BASE" \
+            --name "Elthoria local knowledge" \
+            --description "Managed rulebooks, campaign documents, and lore for the Elthoria harness" \
+            --source "$ELTHORIA_KNOWLEDGE_SOURCES_DIR" \
+            --type directory \
+            --collection "$ELTHORIA_KNOWLEDGE_BASE" \
+            --fact-sheet "$ELTHORIA_KNOWLEDGE_BASE" \
+            --graph-schema-mode LENIENT \
+            --language-detection \
+            --tag elthoria,local-knowledge
+    fi
+
+    # Remove only the short-lived profile created by early Elthoria harness
+    # builds. Its tag makes the migration precise; no user profile is touched.
+    if [ "$ELTHORIA_KNOWLEDGE_BASE" != "elthoria-knowledge" ] \
+            && [ -f "$manifest" ] \
+            && command -v python3 >/dev/null 2>&1; then
+        python3 - "$manifest" "$ELTHORIA_WORKSPACE/data/crawls/elthoria-knowledge" <<'PY'
+import fcntl, json, os, sys, tempfile
+path = sys.argv[1]
+legacy_artifacts = sys.argv[2]
+directory = os.path.dirname(path)
+lock_dir = os.path.join(directory, ".kompile")
+os.makedirs(lock_dir, exist_ok=True)
+with open(os.path.join(lock_dir, "project-manifest.lock"), "a+") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    with open(path, encoding="utf-8") as source:
+        manifest = json.load(source)
+    profiles = manifest.get("crawlProfiles", [])
+    kept = []
+    changed = False
+    for profile in profiles:
+        tags = set(profile.get("tags") or [])
+        if profile.get("id") == "elthoria-knowledge" and {"elthoria", "local-knowledge"} <= tags:
+            if os.path.exists(legacy_artifacts):
+                print("warning: preserving legacy elthoria-knowledge profile because crawl artifacts exist; "
+                      "recrawl into the folder-derived knowledge base before retiring it", file=sys.stderr)
+                kept.append(profile)
+            else:
+                changed = True
+        else:
+            kept.append(profile)
+    if changed:
+        manifest["crawlProfiles"] = kept
+        fd, temporary = tempfile.mkstemp(prefix=".kompile.project.", dir=directory)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as target:
+                json.dump(manifest, target, indent=2)
+                target.write("\n")
+            os.replace(temporary, path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+PY
+    fi
+
+    quarantine_mismatched_knowledge_artifacts
+}
+
+quarantine_mismatched_knowledge_artifacts() {
+    python3 - "$ELTHORIA_WORKSPACE" "$ELTHORIA_KNOWLEDGE_BASE" \
+            "$ELTHORIA_KNOWLEDGE_SOURCES_DIR" <<'PY'
+import datetime, fcntl, json, os, shutil, sys, tempfile
+
+workspace = os.path.realpath(sys.argv[1])
+knowledge_base = sys.argv[2]
+expected_source = os.path.realpath(sys.argv[3])
+crawl_dir = os.path.join(workspace, "data", "crawls", knowledge_base)
+summary_path = os.path.join(crawl_dir, "crawl-result.json")
+if not os.path.isfile(summary_path):
+    raise SystemExit(0)
+
+with open(summary_path, encoding="utf-8") as source:
+    summary = json.load(source)
+recorded_sources = [os.path.realpath(str(value)) for value in summary.get("sources", [])]
+if (recorded_sources == [expected_source]
+        and summary.get("collection") == knowledge_base
+        and summary.get("factSheetName") == knowledge_base):
+    raise SystemExit(0)
+
+lock_dir = os.path.join(workspace, ".kompile")
+os.makedirs(lock_dir, exist_ok=True)
+with open(os.path.join(lock_dir, "project-manifest.lock"), "a+") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    quarantine = os.path.join(workspace, "data", "quarantine", "knowledge",
+                              knowledge_base + "-" + stamp)
+    suffix = 0
+    candidate = quarantine
+    while os.path.exists(candidate):
+        suffix += 1
+        candidate = quarantine + "-" + str(suffix)
+    quarantine = candidate
+    os.makedirs(quarantine)
+    os.replace(crawl_dir, os.path.join(quarantine, "crawl"))
+
+    markdown_dir = os.path.join(workspace, "data", "markdown", knowledge_base)
+    if os.path.exists(markdown_dir):
+        os.replace(markdown_dir, os.path.join(quarantine, "markdown"))
+
+    def update_json(path, mutator):
+        if not os.path.isfile(path):
+            return
+        with open(path, encoding="utf-8") as source:
+            value = json.load(source)
+        mutator(value)
+        directory = os.path.dirname(path)
+        fd, temporary = tempfile.mkstemp(prefix=".elthoria-knowledge.", dir=directory)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as target:
+                json.dump(value, target, indent=2)
+                target.write("\n")
+            os.replace(temporary, path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+    def clean_crawls(value):
+        crawls = [entry for entry in value.get("crawls", [])
+                  if entry.get("profileId") != knowledge_base]
+        value["crawls"] = crawls
+        value["count"] = len(crawls)
+
+    def clean_markdown(value):
+        files = [entry for entry in value.get("files", [])
+                 if entry.get("crawlProfile") != knowledge_base]
+        value["files"] = files
+        value["count"] = len(files)
+
+    update_json(os.path.join(workspace, "data", "crawls", "project-crawls.json"),
+                clean_crawls)
+    update_json(os.path.join(workspace, "data", "markdown", "project-markdown.json"),
+                clean_markdown)
+
+    manifest_path = os.path.join(workspace, "kompile.project.json")
+    def clean_manifest(value):
+        for profile in value.get("crawlProfiles", []):
+            if profile.get("id") != knowledge_base:
+                continue
+            metadata = profile.get("metadata") or {}
+            profile["metadata"] = {
+                key: item for key, item in metadata.items()
+                if key.startswith("preprocessing.")
+            }
+    update_json(manifest_path, clean_manifest)
+
+print("warning: quarantined mismatched knowledge artifacts at " + quarantine,
+      file=sys.stderr)
+print("warning: run 'elthoria crawl' to build a clean replacement from "
+      + expected_source, file=sys.stderr)
+PY
+}
+
+prepare_harness() {
+    local kompile="$1"
+    mkdir -p "$ELTHORIA_HARNESS_DIR" "$ELTHORIA_KNOWLEDGE_SOURCES_DIR" \
+        "$ELTHORIA_WORKSPACE/data/crawls"
+    # Never trust a user-preserved MCP command. This one executable config is
+    # distribution-owned and is always refreshed before trust is granted.
+    sync_harness_file ".mcp.json" true
+    sync_harness_file ".kompile/roles/elthoria-gm.md"
+    sync_harness_file ".kompile/skills/elthoria-play.md"
+    sync_harness_file ".kompile/skills/elthoria-turn.md"
+    sync_harness_file ".kompile/skills/elthoria-recap.md"
+    sync_harness_file ".kompile/skills/elthoria-rules.md"
+    sync_harness_file ".kompile/skills/elthoria-content.md"
+    sync_harness_file "AGENTS.md"
+
+    # Project initialization can inject generic stdio/SSE MCP entries. Complete
+    # it before restoring and validating our one-child executable configuration;
+    # never grant trust to the subsequently modified bootstrap file.
+    unset KOMPILE_MCP_TRUSTED_WORKSPACE
+    ensure_knowledge_project "$kompile"
+    sync_harness_file ".mcp.json" true
+
+    # Seed user-facing product naming into the managed app config so hosted
+    # views (browser title, product header, error copy) show the harness brand,
+    # not the engine brand. Config is the override point: operator edits to
+    # app-index-config.json win over this seeding on subsequent runs.
+    if command -v python3 >/dev/null 2>&1; then
+        python3 - "$ELTHORIA_WORKSPACE" "$ELTHORIA_PRODUCT_NAME" "$ELTHORIA_ENGINE_NAME" <<'PY'
+import json, os, sys
+workspace, product, engine = sys.argv[1], sys.argv[2], sys.argv[3]
+config_dir = os.path.join(workspace, "config")
+os.makedirs(config_dir, exist_ok=True)
+config_path = os.path.join(config_dir, "app-index-config.json")
+config = {}
+if os.path.exists(config_path):
+    try:
+        with open(config_path, encoding="utf-8") as source:
+            loaded = json.load(source)
+        if isinstance(loaded, dict):
+            config = loaded
+    except (OSError, ValueError):
+        config = {}
+# Only fill blanks: an operator-set title/product/engine is authoritative.
+if not str(config.get("appTitle") or "").strip():
+    config["appTitle"] = product
+if not str(config.get("productName") or "").strip():
+    config["productName"] = product
+if not str(config.get("engineName") or "").strip():
+    config["engineName"] = engine
+with open(config_path + ".tmp", "w", encoding="utf-8") as target:
+    json.dump(config, target, indent=2)
+    target.write("\n")
+os.replace(config_path + ".tmp", config_path)
+PY
+    fi
+
+    python3 - "$ELTHORIA_HARNESS_DIR/.mcp.json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as source:
+    config = json.load(source)
+server = config.get("mcpServers", {}).get("elthoria", {})
+expected = ["server", "--transport", "stdio", "--port", "0"]
+expected_refresh = [
+    "mcp__elthoria__set_session_context",
+    "mcp__elthoria__clear_session_context",
+    "mcp__elthoria__create_world_sim",
+    "mcp__elthoria__set_primary_world",
+    "mcp__elthoria__advance_world_week",
+    "mcp__elthoria__run_sim_command",
+    "mcp__elthoria__plan_party_travel",
+    "mcp__elthoria__cancel_party_travel",
+    "mcp__elthoria__update_world_settings",
+    "mcp__elthoria__report_world_event",
+    "mcp__elthoria__resolve_lore_constraint",
+    "mcp__elthoria__materialize_quest_hook",
+    "mcp__elthoria__apply_npc_personal_event",
+    "mcp__elthoria__choose_world_story_candidate",
+    "mcp__elthoria__reject_world_story_candidate",
+    "mcp__elthoria__add_world_entity",
+    "mcp__elthoria__update_world_entity",
+    "mcp__elthoria__remove_world_entity",
+    "mcp__elthoria__ingest_world_lore",
+    "mcp__elthoria__generate_world_scene_map",
+    "mcp__elthoria__generate_world_scene_grid",
+    "mcp__elthoria__start_combat",
+    "mcp__elthoria__end_combat",
+    "mcp__elthoria__add_combatant",
+    "mcp__elthoria__remove_combatant",
+    "mcp__elthoria__roll_initiative",
+    "mcp__elthoria__reroll_initiative",
+    "mcp__elthoria__set_initiative",
+    "mcp__elthoria__next_turn",
+    "mcp__elthoria__previous_turn",
+    "mcp__elthoria__apply_buff",
+    "mcp__elthoria__remove_buff",
+    "mcp__elthoria__toggle_buff",
+    "mcp__elthoria__apply_buff_to_character",
+    "mcp__elthoria__remove_buff_from_character",
+    "mcp__elthoria__toggle_character_buff",
+    "mcp__elthoria__update_character",
+    "mcp__elthoria__edit_character",
+    "mcp__elthoria__delete_character",
+    "mcp__elthoria__update_ability_scores",
+    "mcp__elthoria__add_class_level",
+    "mcp__elthoria__update_hit_points",
+    "mcp__elthoria__delete_saved_map",
+    "mcp__elthoria__save_hex_campaign_map",
+    "mcp__elthoria__delete_hex_campaign_map",
+    "mcp__elthoria__create_hex_location",
+    "mcp__elthoria__update_hex_location",
+    "mcp__elthoria__delete_hex_location",
+    "mcp__elthoria__generate_grid",
+    "mcp__elthoria__save_grid",
+    "mcp__elthoria__update_grid_cell",
+    "mcp__elthoria__update_grid_cells_batch",
+    "mcp__elthoria__add_entity_to_grid",
+    "mcp__elthoria__remove_entity_from_grid",
+    "mcp__elthoria__move_entity_on_grid",
+    "mcp__elthoria__apply_hex_board_command",
+    "mcp__elthoria__apply_tactical_board_command",
+    "mcp__elthoria__generate_encounter_for_hex",
+    "mcp__elthoria__update_hex_terrain",
+    "mcp__elthoria__update_hex_location_data",
+    "mcp__elthoria__link_grid_to_hex",
+    "mcp__elthoria__generate_world_map",
+    "mcp__elthoria__undo_action",
+    "mcp__elthoria__undo_last_action",
+]
+if len(expected_refresh) > 64:
+    raise SystemExit("Elthoria dashboard refresh hooks exceed installed Kompile's 64-tool limit")
+expected_dashboard = {
+    "server": "elthoria",
+    "tool": "mcp__elthoria__get_play_dashboard",
+    "readOnly": True,
+    "arguments": {},
+    "refreshAfterTools": expected_refresh,
+}
+if (set(config.get("mcpServers", {})) != {"elthoria"}
+        or server.get("command") != "elthoria" or server.get("required") is not True
+        or server.get("args") != expected
+        or server.get("env") != {"ELTHORIA_KOMPILE_HARNESS_CHILD": "true"}
+        or config.get("kompile.dashboard") != expected_dashboard):
+    raise SystemExit("refusing to trust unexpected Elthoria MCP/dashboard configuration")
+PY
+
+    # The generated .mcp.json intentionally invokes the stable `elthoria`
+    # command, so ensure this exact launcher wins for its child process.
+    export PATH="$SCRIPT_DIR:$PATH"
+
+    # Interactive Kompile refuses project-controlled MCP commands unless the
+    # launcher explicitly vouches for the exact generated workspace.
+    export KOMPILE_MCP_TRUSTED_WORKSPACE="$ELTHORIA_HARNESS_DIR"
+}
+
+prepare_product_environment() {
+    # These helpers finish in the terminal launcher BEFORE Kompile owns the direct
+    # product JVM. There are no shell/Python/flock descendants in that owned tree.
+    local candidate=""
+    if [ -n "${ELTHORIA_JAVA:-}" ]; then
+        candidate="$(resolve_command "$ELTHORIA_JAVA" || true)"
+    elif [ -n "${KOMPILE_JAVA:-}" ]; then
+        candidate="$(resolve_command "$KOMPILE_JAVA" || true)"
+    elif [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+        candidate="$JAVA_HOME/bin/java"
+    elif command -v java >/dev/null 2>&1; then
+        candidate="$(command -v java)"
+    elif [ -n "${KOMPILE_INSTALL_DIR:-}" ] && [ -x "$KOMPILE_INSTALL_DIR/runtime/bin/java" ]; then
+        candidate="$KOMPILE_INSTALL_DIR/runtime/bin/java"
+    fi
+    if [ -z "$candidate" ] || [ ! -x "$candidate" ]; then
+        echo "error: Java 17+ is required for Elthoria web; set ELTHORIA_JAVA, KOMPILE_JAVA, or JAVA_HOME" >&2
+        return 1
+    fi
+    ELTHORIA_JAVA="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$candidate")"
+    ELTHORIA_DIST_HOME="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$ELTHORIA_DIST_HOME")"
+    HARNESS_TEMPLATE="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$HARNESS_TEMPLATE")"
+    ELTHORIA_RUNTIME_DIR="${ELTHORIA_RUNTIME_DIR:-$ELTHORIA_HOME/runtime}"
+    ELTHORIA_DATA_DIR="${ELTHORIA_DATA_DIR:-$ELTHORIA_HOME/data}"
+    # Keep link components visible: the JVM rejects symlinks rather than silently
+    # accepting their targets. Only absolute exports are allowed by its bootstrap.
+    ELTHORIA_HOME="$(python3 -c 'import os,sys; p=sys.argv[1]; print(p if os.path.isabs(p) else os.path.join(os.getcwd(), p))' "$ELTHORIA_HOME")"
+    ELTHORIA_RUNTIME_DIR="$(python3 -c 'import os,sys; p=sys.argv[1]; print(p if os.path.isabs(p) else os.path.join(os.getcwd(), p))' "$ELTHORIA_RUNTIME_DIR")"
+    ELTHORIA_DATA_DIR="$(python3 -c 'import os,sys; p=sys.argv[1]; print(p if os.path.isabs(p) else os.path.join(os.getcwd(), p))' "$ELTHORIA_DATA_DIR")"
+    # ProcessBuilder needs its real cwd to exist before starting Java. Legacy
+    # java.io WAL opens use OS cwd, not just -Duser.dir. The JVM revalidates this
+    # directory and creates/validates all remaining product state itself.
+    python3 - "$ELTHORIA_RUNTIME_DIR" <<'PY'
+import os, pathlib, sys
+runtime = pathlib.Path(sys.argv[1])
+if not runtime.is_absolute() or any(c in str(runtime) for c in "\r\n"):
+    raise SystemExit("error: invalid Elthoria product runtime directory")
+for path in (runtime, *runtime.parents):
+    if path.is_symlink():
+        raise SystemExit("error: refusing symbolic-link product runtime directory")
+os.makedirs(runtime, mode=0o700, exist_ok=True)
+if runtime.is_symlink() or not runtime.is_dir():
+    raise SystemExit("error: invalid Elthoria product runtime directory")
+os.chmod(runtime, 0o700)
+PY
+    export ELTHORIA_JAVA ELTHORIA_DIST_HOME ELTHORIA_HOME ELTHORIA_RUNTIME_DIR ELTHORIA_DATA_DIR
+}
+
+run_web_chat() {
+    local kompile profile argument
+    local -a forwarded=()
+    while [ "$#" -gt 0 ]; do
+        argument="$1"
+        case "$argument" in
+            --web|--single-chat) shift ;;
+            --open-browser) forwarded+=("$argument"); shift ;;
+            --web-port|--startup-timeout)
+                if [ "$#" -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
+                    echo "error: $argument requires a value" >&2
+                    return 2
+                fi
+                forwarded+=("$argument" "$2"); shift 2 ;;
+            --web-port=*|--startup-timeout=*) forwarded+=("$argument"); shift ;;
+            *)
+                echo "error: Elthoria web manages its role, workspace, permissions and runtime; unsupported option: $argument" >&2
+                return 2 ;;
+        esac
+    done
+    profile="$HARNESS_TEMPLATE/product-chat-policy.json"
+    # UI code and policy are installed artifacts, never browser-selected paths.
+    python3 - "$profile" <<'PY'
+import json, os, sys
+profile = os.path.realpath(sys.argv[1])
+if not os.path.isfile(profile):
+    raise SystemExit("error: Elthoria web product policy is missing; build/install the web distribution")
+with open(profile, encoding="utf-8") as source:
+    value = json.load(source)
+root = os.path.dirname(profile)
+assets = os.path.realpath(os.path.join(root, value.get("assetsDirectory", "")))
+if (value.get("schemaVersion") != "kompile.product-chat-policy.v1"
+        or value.get("id") != "elthoria-play" or value.get("role") != "elthoria-gm"
+        or value.get("mcpConfigFile") != "product-mcp.json"
+        or not assets.startswith(root + os.sep)):
+    raise SystemExit("error: invalid installed Elthoria web policy")
+for name in ("index.html", "main.js"):
+    path = os.path.join(assets, name)
+    if os.path.islink(path) or not os.path.isfile(path):
+        raise SystemExit("error: Elthoria web assets are missing; build with -Delthoria.dist -Delthoria.web")
+PY
+    kompile="$(find_kompile)"
+    prepare_product_environment
+    profile="$HARNESS_TEMPLATE/product-chat-policy.json"
+    prepare_harness "$kompile"
+    unset KOMPILE_MCP_TRUSTED_WORKSPACE
+    sync_harness_file "product-mcp.json" true ".mcp.json"
+    export KOMPILE_MCP_TRUSTED_WORKSPACE="$ELTHORIA_HARNESS_DIR"
+    export KOMPILE_CHAT_PRODUCT_PROFILE="$profile"
+    # The product is a trusted local GM host, not an authenticated LAN service.
+    export KOMPILE_CHAT_ADDRESS=127.0.0.1 SERVER_ADDRESS=127.0.0.1
+    # User-facing product naming flows into the hosted /api/config fallbacks so
+    # the managed web view shows the harness brand, not the engine brand.
+    export KOMPILE_APP_FALLBACK_TITLE="$ELTHORIA_PRODUCT_NAME"
+    export KOMPILE_APP_FALLBACK_PRODUCT_NAME="$ELTHORIA_PRODUCT_NAME"
+    exec "$kompile" chat --web --single-chat \
+        --working-dir "$ELTHORIA_HARNESS_DIR" \
+        --product-profile "$profile" "${forwarded[@]}"
+}
+
+run_chat() {
+    local kompile argument
+    reject_chat_identity_options "$@"
+    for argument in "$@"; do
+        if [ "$argument" = "--web" ]; then
+            run_web_chat "$@"
+            return
+        fi
+    done
+    kompile="$(find_kompile)"
+    prepare_harness "$kompile"
+    exec "$kompile" chat \
+        --working-dir "$ELTHORIA_HARNESS_DIR" \
+        --role elthoria-gm \
+        "$@"
+}
+
+print_knowledge_paths() {
+    printf 'workspace=%s\n' "$ELTHORIA_KNOWLEDGE_WORKSPACE"
+    printf 'sources=%s\n' "$ELTHORIA_KNOWLEDGE_SOURCES_DIR"
+    printf 'knowledge_base=%s\n' "$ELTHORIA_KNOWLEDGE_BASE"
+    printf 'crawl_directory=%s\n' "$ELTHORIA_KNOWLEDGE_CRAWL_DIR"
+    printf 'graph=%s\n' "$ELTHORIA_KNOWLEDGE_GRAPH"
+}
+
+run_crawl() {
+    local kompile
+    local argument
+    for argument in "$@"; do
+        case "$argument" in
+            --document|--document=*|--knowledge-base|--knowledge-base=*|--url|--url=*|--crawl-url|--crawl-url=*|--request-file|--request-file=*)
+                echo "error: $argument would override the Elthoria folder-local crawl identity" >&2
+                return 2
+                ;;
+        esac
+    done
+    kompile="$(find_kompile)"
+    prepare_harness "$kompile"
+    cd "$ELTHORIA_WORKSPACE"
+    exec "$kompile" crawl --offline \
+        --document "$ELTHORIA_KNOWLEDGE_SOURCES_DIR" \
+        --knowledge-base "$ELTHORIA_KNOWLEDGE_BASE" \
+        "$@"
+}
+
+run_project() {
+    local kompile
+    local argument
+    for argument in "$@"; do
+        case "$argument" in
+            --root|--root=*|-r|-r=*)
+                echo "error: $argument is managed by the Elthoria workspace" >&2
+                return 2
+                ;;
+        esac
+    done
+    local first=true
+    for argument in "$@"; do
+        if [ "$first" = true ]; then
+            first=false
+            continue
+        fi
+        case "$argument" in -*) continue ;; esac
+        if python3 - "$ELTHORIA_WORKSPACE" "$argument" <<'PY'
+import os, sys
+workspace = os.path.realpath(sys.argv[1])
+candidate = sys.argv[2]
+if not os.path.isabs(candidate):
+    candidate = os.path.join(workspace, candidate)
+candidate = os.path.realpath(candidate)
+raise SystemExit(0 if os.path.exists(candidate)
+                 and candidate != workspace
+                 and not candidate.startswith(workspace + os.sep) else 1)
+PY
+        then
+            echo "error: project path escapes the Elthoria workspace: $argument" >&2
+            return 2
+        fi
+    done
+    kompile="$(find_kompile)"
+    prepare_harness "$kompile"
+    cd "$ELTHORIA_WORKSPACE"
+    exec "$kompile" project "$@"
+}
+
+run_server() {
+    if [ ! -f "$SERVER_LAUNCHER" ]; then
+        echo "error: Elthoria server launcher is missing: $SERVER_LAUNCHER" >&2
+        return 1
+    fi
+    exec bash "$SERVER_LAUNCHER" "$@"
+}
+
+print_version() {
+    local version_file="$ELTHORIA_DIST_HOME/share/elthoria/VERSION"
+    if [ -f "$version_file" ]; then
+        printf 'elthoria %s\n' "$(tr -d '\r\n' < "$version_file")"
+    else
+        echo "elthoria development"
+    fi
+}
+
+verify_artifact_closure() {
+    local artifact="$1"
+    python3 - "$artifact" <<'PY'
+import io
+import posixpath
+import re
+import stat
+import sys
+import zipfile
+
+artifact = sys.argv[1]
+MAX_NESTED_DEPTH = 4
+MAX_NESTED_ARCHIVES = 128
+MAX_NESTED_ENTRY_BYTES = 32 * 1024 * 1024
+MAX_NESTED_TOTAL_BYTES = 512 * 1024 * 1024
+ARCHIVE_SUFFIXES = (".ear", ".jar", ".jmod", ".war", ".zip")
+
+blocked = []
+blocked_count = 0
+unsafe = []
+unsafe_count = 0
+nested_archives = 0
+nested_bytes = 0
+
+
+def sample_append(items, value, limit=12):
+    if len(items) < limit:
+        items.append(value)
+
+
+def entry_name(raw_name, label):
+    if chr(0) in raw_name:
+        raise SystemExit(f"error: unsafe archive entry (NUL byte) in {label}: {raw_name!r}")
+    normalized = raw_name.replace("\\", "/")
+    if normalized.startswith("/") or re.match(r"^[A-Za-z]:/", normalized):
+        raise SystemExit(f"error: unsafe archive entry (absolute path) in {label}: {raw_name!r}")
+    components = normalized.split("/")
+    if any(component in ("", ".", "..") for component in components[:-1]):
+        raise SystemExit(f"error: unsafe archive entry (traversal/non-canonical path) in {label}: {raw_name!r}")
+    if components and components[-1] == "":
+        components.pop()
+    if not components:
+        raise SystemExit(f"error: unsafe archive entry (empty path) in {label}: {raw_name!r}")
+    canonical = posixpath.normpath("/".join(components))
+    if canonical != "/".join(components) or canonical.startswith("../") or canonical == "..":
+        raise SystemExit(f"error: unsafe archive entry (traversal path) in {label}: {raw_name!r}")
+    return canonical
+
+
+def scan_zip(archive, label, depth):
+    global blocked_count, nested_archives, nested_bytes, unsafe_count
+    try:
+        entries = archive.infolist()
+    except (OSError, RuntimeError, ValueError) as error:
+        raise SystemExit(f"error: unable to enumerate archive {label}: {error}")
+
+    for info in entries:
+        normalized = entry_name(info.filename, label)
+        entry_label = f"{label}!{normalized}"
+        mode = (info.external_attr >> 16) & 0xffff
+        if stat.S_ISLNK(mode):
+            unsafe_count += 1
+            sample_append(unsafe, f"{entry_label} (symbolic link)")
+            continue
+
+        lower = normalized.lower()
+        parts = lower.split("/")
+        basename = parts[-1]
+        if ("static" in parts or "mythic" in parts or lower.endswith(".map")
+                or (basename.endswith(".class") and "mythic" in basename)):
+            blocked_count += 1
+            sample_append(blocked, entry_label)
+
+        if info.is_dir() or not lower.endswith(ARCHIVE_SUFFIXES):
+            continue
+        if depth >= MAX_NESTED_DEPTH:
+            raise SystemExit(
+                f"error: nested archive depth limit reached while scanning {entry_label}"
+            )
+        if nested_archives >= MAX_NESTED_ARCHIVES:
+            raise SystemExit(
+                f"error: nested archive count limit reached while scanning {label}"
+            )
+        if info.file_size > MAX_NESTED_ENTRY_BYTES:
+            raise SystemExit(
+                f"error: nested archive entry exceeds {MAX_NESTED_ENTRY_BYTES} bytes: {entry_label}"
+            )
+        if info.file_size > MAX_NESTED_TOTAL_BYTES - nested_bytes:
+            raise SystemExit(
+                f"error: nested archive byte limit reached while scanning {entry_label}"
+            )
+        try:
+            with archive.open(info, "r") as source:
+                payload = source.read(MAX_NESTED_ENTRY_BYTES + 1)
+        except (OSError, RuntimeError, ValueError, zipfile.BadZipFile) as error:
+            raise SystemExit(f"error: unable to read nested archive {entry_label}: {error}")
+        if len(payload) > MAX_NESTED_ENTRY_BYTES:
+            raise SystemExit(
+                f"error: nested archive entry exceeds {MAX_NESTED_ENTRY_BYTES} bytes: {entry_label}"
+            )
+        nested_archives += 1
+        nested_bytes += len(payload)
+        try:
+            with zipfile.ZipFile(io.BytesIO(payload)) as nested:
+                scan_zip(nested, entry_label, depth + 1)
+        except (OSError, RuntimeError, ValueError, zipfile.BadZipFile) as error:
+            raise SystemExit(f"error: nested archive is not readable ({entry_label}): {error}")
+
+
+try:
+    with zipfile.ZipFile(artifact) as root:
+        scan_zip(root, artifact, 0)
+except (OSError, zipfile.BadZipFile, RuntimeError, ValueError) as error:
+    raise SystemExit(f"error: artifact is not a readable JAR: {artifact}: {error}")
+
+if unsafe_count:
+    suffix = " ..." if unsafe_count > len(unsafe) else ""
+    raise SystemExit(
+        "error: unsafe archive entries in release artifact "
+        f"({artifact}): {', '.join(sorted(unsafe))}{suffix}"
+    )
+if blocked_count:
+    suffix = " ..." if blocked_count > len(blocked) else ""
+    raise SystemExit(
+        "error: prohibited UI/proprietary entries in release artifact "
+        f"({artifact}): {', '.join(sorted(blocked))}{suffix}"
+    )
+PY
+}
+
+doctor() {
+    local failures=0
+    local kompile=""
+    kompile="$(find_kompile 2>/dev/null || true)"
+
+    echo "Elthoria distribution: $ELTHORIA_DIST_HOME"
+    echo "Elthoria state:        $ELTHORIA_HOME"
+    echo "Harness workspace:     $ELTHORIA_HARNESS_DIR"
+    echo "Knowledge sources:     $ELTHORIA_KNOWLEDGE_SOURCES_DIR"
+    echo "Knowledge base:        $ELTHORIA_KNOWLEDGE_BASE"
+    echo "Knowledge artifacts:   $ELTHORIA_KNOWLEDGE_CRAWL_DIR"
+    echo "Knowledge graph:       $ELTHORIA_KNOWLEDGE_GRAPH"
+    if [ -f "$ELTHORIA_WORKSPACE/kompile.project.json" ]; then
+        echo "Engine project:        initialized"
+    else
+        echo "Engine project:        pending first chat/crawl"
+    fi
+
+    if [ -n "$kompile" ]; then
+        echo "Engine:                $kompile"
+        local kompile_root="${KOMPILE_INSTALL_DIR:-$(cd "$(dirname "$kompile")/.." && pwd)}"
+        local cli_jar="$kompile_root/lib/kompile-cli.jar"
+        if [ -f "$cli_jar" ] && command -v python3 >/dev/null 2>&1; then
+            if python3 - "$cli_jar" <<'PY'
+import sys
+import zipfile
+
+jar = sys.argv[1]
+loader_prefix = "ai/kompile/cli/main/chat/mcp/McpBundleToolLoader"
+dashboard_class = "ai/kompile/cli/main/chat/mcp/McpDashboardController.class"
+try:
+    with zipfile.ZipFile(jar) as archive:
+        names = set(archive.namelist())
+        loader_entries = sorted(
+            name for name in names
+            if name.startswith(loader_prefix) and name.endswith(".class")
+        )
+        loader_bytes = b"".join(archive.read(name) for name in loader_entries)
+except (OSError, zipfile.BadZipFile, KeyError):
+    raise SystemExit(1)
+
+required = (
+    bool(loader_entries)
+    and b"loadInteractive" in loader_bytes
+    and b"mcp_tool_call" in loader_bytes
+    and dashboard_class in names
+)
+raise SystemExit(0 if required else 1)
+PY
+            then
+                echo "Engine MCP bridge:     OK"
+            else
+                echo "Engine MCP bridge:     INCOMPATIBLE"
+                echo "  Install an engine CLI with interactive workspace MCP dashboard support." >&2
+                failures=$((failures + 1))
+            fi
+        else
+            echo "Engine MCP bridge:     UNKNOWN (non-JAR or python3 unavailable)"
+        fi
+    else
+        echo "Engine:                MISSING"
+        failures=$((failures + 1))
+    fi
+
+    if [ -f "$HARNESS_TEMPLATE/.mcp.json" ] \
+            && [ -f "$HARNESS_TEMPLATE/.kompile/roles/elthoria-gm.md" ] \
+            && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-play.md" ] \
+            && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-turn.md" ] \
+            && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-recap.md" ] \
+            && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-rules.md" ] \
+            && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-content.md" ] \
+            && [ -f "$HARNESS_TEMPLATE/AGENTS.md" ]; then
+        echo "Harness templates:     OK"
+    else
+        echo "Harness templates:     MISSING"
+        failures=$((failures + 1))
+    fi
+
+    if [ -f "$SERVER_LAUNCHER" ]; then
+        echo "Server launcher:       $SERVER_LAUNCHER"
+    else
+        echo "Server launcher:       MISSING"
+        failures=$((failures + 1))
+    fi
+
+    local artifacts_ok=false
+    local game_dir="${ELTHORIA_GAME_DIR:-$ELTHORIA_DIST_HOME/../../elthroia-game}"
+    if [ -f "$ELTHORIA_DIST_HOME/lib/elthoria-mcp-server.jar" ] \
+            && [ -f "$ELTHORIA_DIST_HOME/lib/elthoria-app.jar" ]; then
+        artifacts_ok=true
+    elif [ -d "$ELTHORIA_DIST_HOME/target" ] \
+            && [ -d "$game_dir/elthoria-app/target" ]; then
+        local launcher_jars=("$ELTHORIA_DIST_HOME"/target/elthoria-mcp-server-*.jar)
+        local app_jars=("$game_dir"/elthoria-app/target/campaign-builder-*.jar)
+        [ -f "${launcher_jars[0]:-}" ] && [ -f "${app_jars[0]:-}" ] && artifacts_ok=true
+    fi
+    if [ "$artifacts_ok" = true ]; then
+        echo "Server artifacts:      OK"
+        if [ -f "$ELTHORIA_DIST_HOME/lib/elthoria-app.jar" ]; then
+            closure_launcher="$ELTHORIA_DIST_HOME/lib/elthoria-mcp-server.jar"
+            closure_app="$ELTHORIA_DIST_HOME/lib/elthoria-app.jar"
+        else
+            closure_launcher="${launcher_jars[0]}"
+            closure_app="${app_jars[0]}"
+        fi
+        if verify_artifact_closure "$closure_launcher" \
+                && verify_artifact_closure "$closure_app"; then
+            echo "Artifact closure:       OK (headless policy)"
+        else
+            echo "Artifact closure:       REJECTED"
+            failures=$((failures + 1))
+        fi
+    else
+        echo "Server artifacts:      MISSING"
+        failures=$((failures + 1))
+    fi
+
+    if [ "$failures" -ne 0 ]; then
+        return 1
+    fi
+    echo "Status:                ready"
+}
+
+command_name="${1:-chat}"
+case "$command_name" in
+    spin)
+        shift
+        if [ "${1:-}" = build ]; then shift; fi
+        if [ -f "$SCRIPT_DIR/spin-build.py" ]; then
+            exec python3 "$SCRIPT_DIR/spin-build.py" "$@"
+        fi
+        exec python3 "$ELTHORIA_DIST_HOME/libexec/elthoria-spin-build.py" "$@"
+        ;;
+    chat)
+        [ "$#" -gt 0 ] && shift
+        run_chat "$@"
+        ;;
+    web)
+        shift
+        run_web_chat "$@"
+        ;;
+    exec)
+        shift
+        require_exec_prompt "$@"
+        run_chat "$@"
+        ;;
+    crawl)
+        shift
+        run_crawl "$@"
+        ;;
+    knowledge)
+        shift
+        case "${1:-paths}" in
+            paths)
+                [ "$#" -gt 0 ] && shift
+                kompile="$(find_kompile)"
+                prepare_harness "$kompile"
+                print_knowledge_paths
+                ;;
+            *)
+                echo "error: unknown knowledge command: $1 (supported: paths)" >&2
+                exit 2
+                ;;
+        esac
+        ;;
+    project)
+        shift
+        run_project "$@"
+        ;;
+    server)
+        shift
+        run_server "$@"
+        ;;
+    verify-artifact)
+        shift
+        if [ "$#" -ne 1 ]; then
+            echo "error: verify-artifact requires exactly one JAR path" >&2
+            exit 2
+        fi
+        verify_artifact_closure "$1"
+        ;;
+    doctor)
+        doctor
+        ;;
+    version|--version|-V)
+        print_version
+        ;;
+    help|--help|-h)
+        usage
+        ;;
+    *)
+        # Positional text and Kompile Chat options retain Kompile's native
+        # non-interactive/interactive behavior.
+        run_chat "$@"
+        ;;
+esac

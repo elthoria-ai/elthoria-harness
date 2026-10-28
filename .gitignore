@@ -1,0 +1,70 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### IntelliJ IDEA ###
+.idea/modules.xml
+.idea/jarRepositories.xml
+.idea/compiler.xml
+.idea/libraries/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+/node_modules/
+
+campaign-builder/node_modules/.*
+/elthoria-app/src/main/frontend/.idea/
+/elthoria-app/src/main/frontend/node_modules/
+/elthoria-app/src/main/frontend/.angular/
+/elthoria-app/src/main/frontend/node/
+/elthoria-app/src/main/frontend/dist/
+/elthoria-app/src/main/frontend/packages/*/dist/
+/elthoria-app/src/main/frontend/examples/*/dist/
+# Local runtime and tooling state (never part of source snapshots)
+.kompile/
+/data/
+/config/
+/scripts/
+/kompile.project.json
+node_modules/
+dist/
+.angular/
+__pycache__/
+*.pyc
+*.log
+*.wal*
+*.mv.db
+*.trace.db
+.env
+.env.*
+*.gguf
+*.safetensors
+*.onnx
+# Kompile runtime credentials
+config/channel-admin.token

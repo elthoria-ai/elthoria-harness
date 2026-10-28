@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.example</groupId>
+    <artifactId>elthoria-parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>elthoria-world-simulation-authoring</artifactId>
+  <packaging>jar</packaging>
+  <name>Elthoria World Simulation Authoring</name>
+  <description>Reusable deterministic add, update, remove, and relationship-safe mutation policy for authored living worlds.</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-world-simulation-engine</artifactId>
+      <version>${project.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <version>${lombok.version}</version>
+      <optional>true</optional>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.6.3</version>
+        <executions>
+          <execution>
+            <id>ban-host-persistence-and-feature-dependencies</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <bannedDependencies>
+                  <searchTransitive>true</searchTransitive>
+                  <excludes>
+                    <exclude>org.example:campaign-*</exclude>
+                    <exclude>org.example:campaign-builder</exclude>
+                    <exclude>org.example:elthoria-app</exclude>
+                    <exclude>org.example:elthoria-campaign-*</exclude>
+                    <exclude>org.example:elthoria-world-simulation-runtime</exclude>
+                    <exclude>org.example:elthoria-world-simulation-seeding</exclude>
+                    <exclude>org.example:elthoria-world-simulation-persistence-*</exclude>
+                    <exclude>org.example:elthoria-ai</exclude>
+                    <exclude>org.example:elthoria-authoring-*</exclude>
+                    <exclude>org.example:elthoria-content-*</exclude>
+                    <exclude>org.example:elthoria-procedural-generation</exclude>
+                    <exclude>org.example:elthoria-map-dsl</exclude>
+                    <exclude>org.springframework.boot:spring-boot-starter-data-jpa</exclude>
+                    <exclude>org.springframework.data:*</exclude>
+                    <exclude>org.hibernate:*</exclude>
+                    <exclude>jakarta.persistence:*</exclude>
+                    <exclude>javax.persistence:*</exclude>
+                  </excludes>
+                  <message>World-simulation authoring policy must stay independent of the executable host, persistence, runtime, seeding, campaign, AI, content, procedural, and map artifacts.</message>
+                </bannedDependencies>
+              </rules>
+              <fail>true</fail>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

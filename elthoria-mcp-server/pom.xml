@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.example</groupId>
+    <artifactId>elthoria-parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>elthoria-mcp-server</artifactId>
+  <packaging>jar</packaging>
+  <name>Elthoria MCP Server (Standalone Launcher)</name>
+  <description>Thin launcher that boots the full Campaign Builder application context headless and serves every elthoria MCP tool plus the AI GM over SSE or stdio. Launch with the elthoria-app fat jar on the classpath:</description>
+
+  <properties>
+    <!-- Only the opt-in distribution profile resolves the separately built game. -->
+    <elthoria.game.version>1.0-SNAPSHOT</elthoria.game.version>
+  </properties>
+
+  <dependencies>
+    <!-- Applications supply their own context on the runtime classpath.
+         The harness builds without a dependency on a game application. -->
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-mcp-server-core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-mcp-server-gm</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot</artifactId>
+      <scope>provided</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <resource>
+        <directory>src/main/harness</directory>
+        <targetPath>elthoria/harness</targetPath>
+        <includes><include>product-mcp.json</include></includes>
+      </resource>
+    </resources>
+    <plugins>
+      <!-- Keep a source-tree fallback dependency directory for start-mcp-server.sh.
+           The distributable layout uses the shaded full-app jar plus this launcher. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <id>copy-runtime-libs</id>
+            <phase>package</phase>
+            <goals><goal>copy-dependencies</goal></goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/libs</outputDirectory>
+              <includeScope>runtime</includeScope>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- Mirrors Kompile's bin/lib distribution shape without bundling another
+         Kompile CLI. Build with -Delthoria.dist and point the resulting binary at
+         the user's existing Kompile installation. -->
+    <profile>
+      <id>elthoria-dist</id>
+      <activation>
+        <property><name>elthoria.dist</name></property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <version>3.6.1</version>
+            <executions>
+              <execution>
+                <id>copy-full-elthoria-app</id>
+                <phase>package</phase>
+                <goals><goal>copy</goal></goals>
+                <configuration>
+                  <artifactItems>
+                    <artifactItem>
+                      <groupId>org.example</groupId>
+                      <artifactId>campaign-builder</artifactId>
+                      <version>${elthoria.game.version}</version>
+                      <type>jar</type>
+                      <outputDirectory>${project.build.directory}/elthoria-dist-input</outputDirectory>
+                      <destFileName>elthoria-app.jar</destFileName>
+                    </artifactItem>
+                  </artifactItems>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <version>3.1.0</version>
+            <executions>
+              <execution>
+                <id>stage-elthoria-distribution</id>
+                <phase>package</phase>
+                <goals><goal>run</goal></goals>
+                <configuration>
+                  <target>
+                    <mkdir dir="${project.build.directory}/elthoria/bin"/>
+                    <mkdir dir="${project.build.directory}/elthoria/lib"/>
+                    <mkdir dir="${project.build.directory}/elthoria/libexec"/>
+                    <mkdir dir="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/roles"/>
+                    <mkdir dir="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/skills"/>
+                    <copy file="${project.basedir}/elthoria"
+                          tofile="${project.build.directory}/elthoria/bin/elthoria"/>
+                    <copy file="${project.basedir}/install.sh"
+                          tofile="${project.build.directory}/elthoria/install.sh"/>
+                    <copy file="${project.basedir}/spin-build.py"
+                          tofile="${project.build.directory}/elthoria/libexec/elthoria-spin-build.py"/>
+                    <copy todir="${project.build.directory}/elthoria/share/elthoria/spin">
+                      <fileset dir="${project.basedir}/src/main/spin"/>
+                    </copy>
+                    <copy file="${project.basedir}/start-mcp-server.sh"
+                          tofile="${project.build.directory}/elthoria/libexec/elthoria-server"/>
+                    <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                          tofile="${project.build.directory}/elthoria/lib/elthoria-mcp-server.jar"/>
+                    <copy file="${project.build.directory}/elthoria-dist-input/elthoria-app.jar"
+                          tofile="${project.build.directory}/elthoria/lib/elthoria-app.jar"/>
+                    <!-- Replace only the generated legal bundle; stale dependency
+                         notices must not survive an incremental distribution build. -->
+                    <delete dir="${project.build.directory}/elthoria/share/elthoria/third-party"/>
+                    <delete dir="${project.build.directory}/elthoria-dist-notices"/>
+                    <unzip src="${project.build.directory}/elthoria-dist-input/elthoria-app.jar"
+                           dest="${project.build.directory}/elthoria-dist-notices">
+                      <patternset><include name="META-INF/elthoria/**"/></patternset>
+                    </unzip>
+                    <copy todir="${project.build.directory}/elthoria/share/elthoria" failonerror="true">
+                      <fileset dir="${project.build.directory}/elthoria-dist-notices/META-INF/elthoria"
+                               includes="THIRD-PARTY-NOTICES.txt,third-party/**"/>
+                    </copy>
+                    <copy file="${project.build.directory}/elthoria-dist-notices/META-INF/elthoria/THIRD-PARTY-NOTICES.txt"
+                          tofile="${project.build.directory}/elthoria/share/elthoria/THIRD-PARTY-NOTICES.txt"
+                          failonerror="true"/>
+                    <copy file="${project.basedir}/src/main/harness/.mcp.json"
+                          tofile="${project.build.directory}/elthoria/share/elthoria/harness/.mcp.json"/>
+                    <copy file="${project.basedir}/src/main/harness/product-chat-policy.json"
+                          tofile="${project.build.directory}/elthoria/share/elthoria/harness/product-chat-policy.json"/>
+                    <copy file="${project.basedir}/src/main/harness/product-mcp.json"
+                          tofile="${project.build.directory}/elthoria/share/elthoria/harness/product-mcp.json"/>
+                    <copy file="${project.basedir}/src/main/harness/AGENTS.md"
+                          tofile="${project.build.directory}/elthoria/share/elthoria/harness/AGENTS.md"/>
+                    <copy file="${project.basedir}/src/main/harness/.kompile/roles/elthoria-gm.md"
+                          tofile="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/roles/elthoria-gm.md"/>
+                    <copy todir="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/skills">
+                      <fileset dir="${project.basedir}/src/main/harness/.kompile/skills" includes="elthoria-*.md"/>
+                    </copy>
+                    <echo file="${project.build.directory}/elthoria/share/elthoria/VERSION"
+                          message="${project.version}"/>
+                    <chmod file="${project.build.directory}/elthoria/bin/elthoria" perm="755"/>
+                    <chmod file="${project.build.directory}/elthoria/install.sh" perm="755"/>
+                    <chmod file="${project.build.directory}/elthoria/libexec/elthoria-server" perm="755"/>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>elthoria-web-dist</id>
+      <activation><property><name>elthoria.web</name></property></activation>
+      <build><plugins><plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>3.1.0</version>
+        <executions>
+        <execution>
+          <id>require-elthoria-game-web-dir</id>
+          <phase>validate</phase>
+          <goals><goal>run</goal></goals>
+          <configuration><target>
+            <fail message="Elthoria web packaging requires -Delthoria.game.web.dir=/absolute/path/to/elthoria-play-panels; build the panels in the separate elthoria-game project first.">
+              <condition><or>
+                <not><isset property="elthoria.game.web.dir"/></not>
+                <equals arg1="${elthoria.game.web.dir}" arg2="" trim="true"/>
+              </or></condition>
+            </fail>
+          </target></configuration>
+        </execution>
+        <execution>
+          <id>stage-elthoria-web-panels</id>
+          <phase>package</phase>
+          <goals><goal>run</goal></goals>
+          <configuration><target>
+            <available file="${project.build.directory}/elthoria/bin/elthoria" property="elthoria.web.distribution.available"/>
+            <fail unless="elthoria.web.distribution.available" message="Use -Delthoria.dist with -Delthoria.web"/>
+            <available file="${elthoria.game.web.dir}/index.html" property="elthoria.web.index.available"/>
+            <available file="${elthoria.game.web.dir}/main.js" property="elthoria.web.script.available"/>
+            <fail unless="elthoria.web.index.available" message="Missing index.html in ${elthoria.game.web.dir}; build example:elthoria-play:build in elthoria-game and set -Delthoria.game.web.dir to its output directory"/>
+            <fail unless="elthoria.web.script.available" message="Missing main.js in ${elthoria.game.web.dir}; set -Delthoria.game.web.dir to the built panel output directory"/>
+            <mkdir dir="${project.build.directory}/elthoria/share/elthoria/harness/.web"/>
+            <copy todir="${project.build.directory}/elthoria/share/elthoria/harness/.web" failonerror="true">
+              <fileset dir="${elthoria.game.web.dir}" includes="index.html,main.js,styles.css"/>
+            </copy>
+          </target></configuration>
+        </execution></executions>
+      </plugin></plugins></build>
+    </profile>
+  </profiles>
+</project>
