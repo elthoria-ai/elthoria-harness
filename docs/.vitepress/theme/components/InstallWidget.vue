@@ -1,43 +1,36 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
-type Surface = 'jbang' | 'mcp-server' | 'source-build'
-type Mode = 'web' | 'chat'
-type Transport = 'stdio' | 'sse'
+type Platform = 'unix' | 'windows'
+type Channel = 'stable' | 'prerelease'
 
-const surface = ref<Surface>('jbang')
-const mode = ref<Mode>('web')
-const transport = ref<Transport>('stdio')
+const platform = ref<Platform>('unix')
+const channel = ref<Channel>('stable')
 const copied = ref(false)
+const latestStable = ref<string | null>(null)
+const latestPrerelease = ref<string | null>(null)
 
 const command = computed(() => {
-  if (surface.value === 'jbang') {
-    return mode.value === 'web'
-      ? 'jbang elthoria-web@elthoria-ai/elthoria-harness --web-port 9181 --open-browser'
-      : 'jbang elthoria-chat@elthoria-ai/elthoria-harness'
+  if (platform.value === 'unix') {
+    const base = 'curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash'
+    return channel.value === 'prerelease' ? `${base} -s -- --channel prerelease` : base
   }
-  if (surface.value === 'mcp-server') {
-    return transport.value === 'stdio'
-      ? 'jbang elthoria-server@elthoria-ai/elthoria-harness --transport stdio --port 0'
-      : 'jbang elthoria-server@elthoria-ai/elthoria-harness --transport sse --port 8083 --server.address=127.0.0.1'
+  if (channel.value === 'prerelease') {
+    return '& ([scriptblock]::Create((irm https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.ps1))) -Channel prerelease'
   }
-  return './build-dist.sh any'
+  return 'irm https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.ps1 | iex'
 })
 
-const summaryText = computed(() => {
-  if (surface.value === 'jbang') {
-    return mode.value === 'web'
-      ? 'One self-contained download — bundles Kompile CLI + Web Chat, Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World panels. Auto-provisions Java 17+ via JBang.'
-      : 'Launches the self-contained Elthoria GM terminal chat with bundled Kompile runtime, pinned play dashboard, and unified ~/.elthoria/kompile-harness knowledge workspace.'
-  }
-  if (surface.value === 'mcp-server') {
-    return transport.value === 'stdio'
-      ? 'Runs an isolated stdio MCP server (ideal for .mcp.json, Claude Desktop, or per-client harnesses) exposing 300+ roleplay tools.'
-      : 'Runs a shared localhost SSE MCP server at http://127.0.0.1:8083/mcp/sse for Codex, Antigravity (agy), or multi-client local tooling.'
-  }
-  return 'Builds the complete self-contained elthoria-harness-<version>-any.zip in one command — automatically bundling Kompile, Elthoria MCP server, and zero-Angular web panels.'
-})
+const activeVersion = computed(() =>
+  channel.value === 'stable' ? latestStable.value : latestPrerelease.value
+)
+
+const releaseUrl = computed(() =>
+  activeVersion.value
+    ? `https://github.com/elthoria-ai/elthoria-harness/releases/tag/${activeVersion.value}`
+    : 'https://github.com/elthoria-ai/elthoria-harness/releases'
+)
 
 async function copyCommand() {
   try {
@@ -50,91 +43,81 @@ async function copyCommand() {
     copied.value = false
   }
 }
+
+onMounted(async () => {
+  if (typeof navigator !== 'undefined' && /Win/i.test(navigator.userAgent)) {
+    platform.value = 'windows'
+  }
+  try {
+    const res = await fetch('https://api.github.com/repos/elthoria-ai/elthoria-harness/releases?per_page=20', {
+      headers: { Accept: 'application/vnd.github+json' }
+    })
+    if (!res.ok) return
+    const releases = await res.json()
+    if (!Array.isArray(releases)) return
+    const versionPattern = /^v?[0-9]+(?:\.[0-9]+)*(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?$/
+    for (const rel of releases) {
+      if (!rel || rel.draft) continue
+      const tag = String(rel.tag_name || '').trim()
+      if (!versionPattern.test(tag)) continue
+      const isPre = Boolean(rel.prerelease) || tag.includes('-')
+      if (!latestPrerelease.value) {
+        latestPrerelease.value = tag
+      }
+      if (!isPre && !latestStable.value) {
+        latestStable.value = tag
+      }
+    }
+  } catch {
+    // Offline or GitHub API rate limit — omit dynamic version pill gracefully.
+  }
+})
 </script>
 
 <template>
   <div class="kompile-install-card">
     <div class="kompile-install-header">
-      <div class="kompile-install-tabs" role="tablist" aria-label="Launch mode">
+      <div class="kompile-install-tabs" role="tablist" aria-label="Operating system">
         <button
           type="button"
           class="kompile-tab-btn"
-          :class="{ active: surface === 'jbang' }"
+          :class="{ active: platform === 'unix' }"
           role="tab"
-          :aria-selected="surface === 'jbang'"
-          @click="surface = 'jbang'"
+          :aria-selected="platform === 'unix'"
+          @click="platform = 'unix'"
         >
-          Quick Start (JBang)
+          macOS &amp; Linux
         </button>
         <button
           type="button"
           class="kompile-tab-btn"
-          :class="{ active: surface === 'mcp-server' }"
+          :class="{ active: platform === 'windows' }"
           role="tab"
-          :aria-selected="surface === 'mcp-server'"
-          @click="surface = 'mcp-server'"
+          :aria-selected="platform === 'windows'"
+          @click="platform = 'windows'"
         >
-          Standalone MCP Server
-        </button>
-        <button
-          type="button"
-          class="kompile-tab-btn"
-          :class="{ active: surface === 'source-build' }"
-          role="tab"
-          :aria-selected="surface === 'source-build'"
-          @click="surface = 'source-build'"
-        >
-          Build From Source
+          Windows (PowerShell)
         </button>
       </div>
 
-      <div v-if="surface === 'jbang'" class="kompile-channel-controls" aria-label="Interface">
-        <span>UI:</span>
+      <div class="kompile-channel-controls" aria-label="Release channel">
+        <span>Channel:</span>
         <button
           type="button"
           class="kompile-channel-pill"
-          :class="{ active: mode === 'web' }"
-          @click="mode = 'web'"
+          :class="{ active: channel === 'stable' }"
+          @click="channel = 'stable'"
         >
-          Web Play
+          stable
         </button>
         <button
           type="button"
           class="kompile-channel-pill"
-          :class="{ active: mode === 'chat' }"
-          @click="mode = 'chat'"
+          :class="{ active: channel === 'prerelease' }"
+          @click="channel = 'prerelease'"
         >
-          Terminal
+          prerelease
         </button>
-      </div>
-      <div v-else-if="surface === 'mcp-server'" class="kompile-channel-controls" aria-label="MCP transport">
-        <span>Transport:</span>
-        <button
-          type="button"
-          class="kompile-channel-pill"
-          :class="{ active: transport === 'stdio' }"
-          @click="transport = 'stdio'"
-        >
-          stdio
-        </button>
-        <button
-          type="button"
-          class="kompile-channel-pill"
-          :class="{ active: transport === 'sse' }"
-          @click="transport = 'sse'"
-        >
-          sse
-        </button>
-      </div>
-      <div v-else class="kompile-channel-controls">
-        <a
-          class="kompile-release-badge"
-          href="https://github.com/elthoria-ai/elthoria-harness/releases"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Self-contained · Kompile bundled
-        </a>
       </div>
     </div>
 
@@ -148,14 +131,25 @@ async function copyCommand() {
 
       <div class="kompile-install-meta">
         <div>
-          <span>{{ summaryText }}</span>
+          <a
+            v-if="activeVersion"
+            class="kompile-release-badge"
+            :href="releaseUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Latest {{ channel }}: {{ activeVersion }}
+          </a>
+          <span v-else>
+            Self-contained install into <code>~/.elthoria</code> with SHA-256 verification and automatic PATH setup.
+          </span>
         </div>
 
         <div class="kompile-install-sublinks">
-          <a :href="withBase('/getting-started/installation')">All install options</a>
-          <a :href="withBase('/walkthroughs/first-campaign')">First campaign walkthrough</a>
+          <a :href="withBase('/getting-started/installation')">Install options &amp; channels</a>
+          <a :href="withBase('/walkthroughs/first-campaign')">First campaign</a>
           <a href="https://github.com/elthoria-ai/elthoria-harness/releases" target="_blank" rel="noopener noreferrer">
-            GitHub Releases
+            All releases
           </a>
         </div>
       </div>

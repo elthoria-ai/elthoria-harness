@@ -9,26 +9,38 @@ Get Elthoria running locally in a few minutes as either a **Kompile-backed AI Ga
 
 ## Prerequisites
 
-- **Zero separate Kompile installation required** — the portable `elthoria-harness-<version>-any.zip` distribution bundles Kompile CLI + Web Chat (`runtime/kompile/`), Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World web panels in one package.
-- **Zero pre-installed JDK required when using [JBang](https://www.jbang.dev)** — JBang auto-provisions Java 17+ on Linux, macOS, and Windows. (When building from source, Java 17+, Maven, Node 22, and Python 3.10+ are used.)
+- **Zero separate Kompile installation required** — the installer downloads one self-contained package bundling Kompile CLI + Web Chat, Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World web panels.
+- **Automatic Java provisioning** — if no Java 17+ runtime is present on your system, Elthoria bootstraps one automatically into `~/.elthoria/runtime/` on first launch.
 - **A model provider key or OAuth login** (configured inside `elthoria` chat/web on first launch).
 
 ---
 
-## 1. Run in one command (JBang / any OS)
+## 1. Install Elthoria
+
+### macOS & Linux
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash
+```
+
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.ps1 | iex
+```
+
+Everything installs cleanly into `${ELTHORIA_HOME:-~/.elthoria}` (verified via SHA-256) and never touches `~/.kompile`. Then launch:
 
 ```bash
 # Web Play UI (Chat + Tactical Board + Hex Board + World Inspection)
-jbang elthoria-web@elthoria-ai/elthoria-harness --web-port 9181 --open-browser
+elthoria web --web-port 9181 --open-browser
 
 # Or interactive GM terminal chat
-jbang elthoria-chat@elthoria-ai/elthoria-harness
+elthoria
 
-# Or build the self-contained archive locally in one go:
-./build-dist.sh any
+# Verify installation health
+elthoria doctor
 ```
-
-Everything is cached/installed under `${ELTHORIA_HOME:-~/.elthoria}` and leaves any separate `~/.kompile` installation completely untouched. Verify health anytime with `jbang elthoria@elthoria-ai/elthoria-harness doctor` (or `./bin/elthoria doctor` inside an unpacked archive).
 
 ---
 

@@ -42,7 +42,7 @@ features:
     link: /roleplay-tools/content-workbench-and-rag
     linkText: Content workbench & RAG
   - title: Self-Contained with Kompile Bundled
-    details: Ships in one portable any-platform distribution with Kompile CLI + Web Chat bundled under runtime/kompile — no separate Kompile installation, no Angular toolchain, and automatic Java 17+ provisioning via JBang.
+    details: Ships in one portable cross-platform download with Kompile CLI + Web Chat bundled under runtime/kompile — no separate Kompile installation, no Angular toolchain, and automatic runtime provisioning on first launch.
     link: /getting-started/upstream-kompile
     linkText: How Elthoria & Kompile fit together
 ---

@@ -74,19 +74,28 @@ npm --prefix frontend/packages/integration-runtime ci
 npm --prefix frontend/packages/integration-runtime test
 ```
 
-### 5. Self-contained JBang / any-platform distribution (`./build-dist.sh any`)
+### 5. One-command install & self-contained distribution (`install.sh` / `./build-dist.sh any`)
 
-`./build-dist.sh any` builds one self-contained `elthoria-harness-<version>-any.zip` archive in a single command — automatically downloading and SHA-256-verifying Kompile's public `cli-harness-any` runtime (`runtime/kompile/`), bundling `elthoria-mcp-server.jar` + runtime dependencies, packaged GM role & skills, `product-chat-policy.json` (Tactical Board, Hex Board, and World Inspection), compiled zero-Angular web panels, and the JBang entrypoint (`jbang/Elthoria.java` + `jbang-catalog.json`):
+Install the latest verified release directly into `~/.elthoria` (bundles Kompile CLI + Web Chat, Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World web panels):
 
 ```bash
-# Build and smoke-verify target/dist/elthoria-harness-<version>-any.zip + .sha256
-# (Zero separate Kompile installation required!)
-./build-dist.sh any
+# macOS & Linux
+curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash
 
-# Or run directly from GitHub Releases on any OS with JBang (auto-provisions Java 17+):
-jbang elthoria-web@elthoria-ai/elthoria-harness --web-port 9181 --open-browser
-jbang elthoria-chat@elthoria-ai/elthoria-harness
-jbang elthoria-server@elthoria-ai/elthoria-harness --transport stdio --port 0
+# Pin a specific version or release channel:
+curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash -s -- --version 0.1.1
+curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash -s -- --channel prerelease
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.ps1 | iex
+```
+
+To build the same self-contained `elthoria-harness-<version>-any.zip` archive locally from source in one command:
+
+```bash
+./build-dist.sh any
 ```
 
 Pushing a `v*` tag (or dispatching `.github/workflows/release.yml`) automatically runs `.github/workflows/build-java-distributions.yml`, verifies checksums and archive integrity, and publishes `elthoria-harness-<version>-any.zip`, `elthoria-harness-any.zip`, `elthoria-play-panels.zip`, `elthoria-mcp-server.jar`, `jbang-catalog.json`, and `.sha256` files to GitHub Releases.

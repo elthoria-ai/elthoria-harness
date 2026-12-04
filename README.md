@@ -55,21 +55,28 @@ Elthoria splits **reasoning & chat infrastructure** from **authoritative tableto
 
 ### Prerequisites
 
-- **No separate Kompile installation required** — `./build-dist.sh any` and GitHub Releases ship a **self-contained** distribution bundling Kompile CLI + Web Chat (`runtime/kompile/`), Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World panels in one package.
-- **No pre-installed JDK required** when using [JBang](https://www.jbang.dev) (auto-provisions Java 17+ on Linux, macOS, and Windows). Building from source uses Java 17+, Maven, Node 22, and Python 3.10+.
+- **No separate Kompile installation required** — Elthoria ships as a **self-contained** download bundling Kompile CLI + Web Chat, Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World panels in one package.
+- **No pre-installed JDK required** — if Java 17+ isn't found on your system, Elthoria provisions one automatically under `~/.elthoria/runtime/` on first run. (Building from source uses Java 17+, Maven, Node 22, and Python 3.10+.)
 
-### 1. Run via JBang (self-contained, any OS) or build in one go
-
-Using [JBang](https://www.jbang.dev) directly from GitHub Releases (auto-provisions Java 17+ and downloads the self-contained `elthoria-harness-any.zip` with Kompile bundled into `~/.elthoria`, leaving `~/.kompile` untouched — see [JBANG.md](JBANG.md)):
+### 1. Install (macOS, Linux, Windows)
 
 ```bash
-jbang elthoria-web@elthoria-ai/elthoria-harness --web-port 9181 --open-browser
-jbang elthoria-chat@elthoria-ai/elthoria-harness
-jbang elthoria-server@elthoria-ai/elthoria-harness --transport stdio --port 0
-jbang elthoria@elthoria-ai/elthoria-harness doctor
+# macOS & Linux (installs into ~/.elthoria, never modifies ~/.kompile)
+curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash
 ```
 
-Or build the self-contained `any` distribution locally in one command (downloads & verifies Kompile's public `cli-harness-any` runtime, builds the zero-Angular web panels, builds `elthoria-mcp-server`, and packages `target/dist/elthoria-harness-<version>-any.zip` + `.sha256`):
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.ps1 | iex
+```
+
+Verify your installation:
+
+```bash
+elthoria doctor
+```
+
+Or build the self-contained distribution locally from source in one command:
 
 ```bash
 ./build-dist.sh any
