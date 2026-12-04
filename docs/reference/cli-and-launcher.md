@@ -18,7 +18,7 @@ Usage: elthoria [COMMAND] [ARGS...]
 | `web [ARGS...]` | Open trusted-local browser play chat with one persistent game runtime | `elthoria web --web-port 9181 --open-browser` |
 | `auth [ARGS...]` | Sign in, list, switch, or log out of remote AI providers (OAuth subscriptions & API keys — see [Connecting an AI Provider](/gm/providers)) | `elthoria auth login` or `elthoria auth list` |
 | `acp [ARGS...]` | Expose Elthoria over Agent Client Protocol (ACP) v1 on stdio, or pass `--ws` for a localhost WebSocket bridge for Foundry VTT and other browser VTTs (see [Connecting Foundry VTT & Other VTTs](/gm/vtt)) | `elthoria acp --ws --port 9188` |
-| `exec PROMPT...` | Run one non-interactive GM turn through Kompile chat | `elthoria exec "Continue the campaign from the latest scene"` |
+| `exec PROMPT...` | Run one non-interactive GM turn through Kompile chat (supports default streaming `text`, `--json` / `--output-format stream-json`, `--output-last-message`, `--timeout`, `--resume`, and provider overrides — see [Headless & Streaming Mode](/reference/streaming-and-headless)) | `elthoria exec --output-format stream-json "/elthoria-recap"` |
 | `server [ARGS...]` | Run the headless Elthoria MCP server over `stdio` or `sse` with safe local defaults (H2 console disabled, timed world advancement off) | `elthoria server --transport stdio --port 0` |
 | `crawl [ARGS...]` | Run Kompile's offline crawl against the managed `data/input_documents/elthoria/` source directory | `elthoria crawl --pipeline-id standard-text` |
 | `knowledge paths` | Print the resolved shared workspace, source directory, knowledge-base ID, crawl directory, and `graph.kgraph` path | `elthoria knowledge paths` |
@@ -55,6 +55,23 @@ Inside any live `elthoria` or `elthoria web` session, you can also switch vendor
 - **`/model failover`** *(alias **`/model ladder`**)* — configure an automatic multi-vendor/multi-account failover ladder on `QUOTA_EXHAUSTED` / rate-limit boundaries.
 
 For cross-CLI native session reconstruction (`kompile resume --session-id <id> --agent claude|codex|agy|opencode|qwen|gemini|pi|kompile`), batch workspace recovery (`kompile resume-all`), and `CrossAgentResumeCompactor` details, see **[Upstream Kompile Import, Resume & Mid-Conversation Vendor Switching ↗](https://getkompile.github.io/kompile/concepts/import-and-resume)**.
+
+---
+
+## Headless & streaming mode (`stream-json`)
+
+`elthoria exec` and non-interactive `elthoria chat` inherit Kompile's full `stream-json` JSONL streaming engine by proxy while keeping Elthoria's `elthoria-gm` role and workspace pinned:
+
+```bash
+# Stream ordered JSONL events (session, tool_start, tool, text, usage, result)
+elthoria exec --output-format stream-json "/elthoria-recap"
+elthoria exec --json --output-last-message recap.md "/elthoria-recap"
+
+# Passthrough streaming over external CLIs behind the same JSONL envelope
+elthoria chat --mode passthrough --agent claude --prompt "/elthoria-recap" --output-format stream-json
+```
+
+See **[Headless & Streaming Mode (`elthoria exec` & `stream-json`)](/reference/streaming-and-headless)** for the full event schema, `jq` recipes, exit codes, and upstream **[Kompile Headless & Streaming Mode ↗](https://getkompile.github.io/kompile/cli/streaming-and-headless)**.
 
 ---
 

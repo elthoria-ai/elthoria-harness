@@ -75,6 +75,7 @@ const developerSidebar = [
     collapsed: false,
     items: [
       { text: 'CLI & Launcher Reference', link: '/reference/cli-and-launcher' },
+      { text: 'Headless & Streaming Mode (stream-json)', link: '/reference/streaming-and-headless' },
       { text: 'MCP Server, Prompts & Resources', link: '/reference/mcp-and-prompts' },
       { text: 'Foundry VTT & Multi-VTT ACP Bridge', link: '/gm/vtt' }
     ]
@@ -100,6 +101,7 @@ const developerSidebar = [
       { text: 'CLI & Web Harness', link: 'https://getkompile.github.io/kompile/getting-started/cli-vs-web' },
       { text: 'Starting & Remote Sign-In', link: 'https://getkompile.github.io/kompile/getting-started/agent-walkthroughs' },
       { text: 'Import, Resume & Vendor Switching', link: 'https://getkompile.github.io/kompile/concepts/import-and-resume' },
+      { text: 'Headless & Streaming (stream-json)', link: 'https://getkompile.github.io/kompile/cli/streaming-and-headless' },
       { text: 'Slash Commands (/)', link: 'https://getkompile.github.io/kompile/cli/slash-commands' },
       { text: 'MCP Architecture & Tools', link: 'https://getkompile.github.io/kompile/mcp/server-architecture' },
       { text: 'Persistent Memory', link: 'https://getkompile.github.io/kompile/concepts/memory' },
