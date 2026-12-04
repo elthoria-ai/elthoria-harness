@@ -109,6 +109,7 @@ $ELTHORIA_ENGINE_NAME Game Master harness.
 Commands:
   chat [ARGS...]     Start the $ELTHORIA_ENGINE_NAME chat with the Elthoria GM role (default).
   web [ARGS...]      Open trusted-local play chat with one persistent game runtime.
+  auth [ARGS...]     Sign in, list, or switch remote AI providers (OAuth subscriptions & API keys).
   spin build [ARGS]  Assemble a full .kspin with the embedded runtime and all components.
   exec PROMPT...     Run one non-interactive GM turn through the $ELTHORIA_ENGINE_NAME chat.
   crawl [ARGS...]    Crawl the managed local source folder.
@@ -1076,6 +1077,11 @@ case "$command_name" in
     web)
         shift
         run_web_chat "$@"
+        ;;
+    auth)
+        shift
+        kompile="$(find_kompile)"
+        exec "$kompile" auth "$@"
         ;;
     exec)
         shift

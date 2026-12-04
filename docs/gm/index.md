@@ -49,7 +49,7 @@ Or if you prefer a **keyboard-first terminal table**:
 elthoria
 ```
 
-On first launch, follow the prompt to sign in to your preferred AI model (OpenAI, Claude, Gemini, local models, etc.).
+On first launch, follow the prompt to sign in to your preferred AI model (ChatGPT/Codex, Claude, Gemini, GitHub Copilot, OpenRouter, or any API-key provider — no local GPU required). See **[Connecting an AI Provider (Subscriptions & API Keys)](/gm/providers)** for step-by-step login instructions.
 
 ---
 
@@ -88,6 +88,7 @@ Read the full plain-English guide — including a *"Where should I put this?"* c
 
 ## Where to go next
 
+- **[Connecting an AI Provider (Subscriptions & API Keys)](/gm/providers)** — sign in with an existing subscription (ChatGPT, Claude, Gemini, GitHub Copilot, OpenCode) or a pay-as-you-go API key (OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Fireworks, Together).
 - **[How Your AI GM Remembers Your Campaign](/gm/memory)** — plain-English guide to character canon, session recall, Lorebooks, rulebooks, house rules, and keeping GM secrets spoiler-free.
 - **[Random Tables, Fate Oracle & Generators](/gm/tables)** — overview of built-in improvisation tables, custom weighted tables, the 9-tier percentile Fate Oracle, and PDF roll-table imports.
 - **[Running Sessions: Combat, Stealth, Maps & Prep](/gm/running-sessions)** — practical GM playbook for mid-combat math, undo, hidden ambushers, sandbox improvisation, and weekly world prep.

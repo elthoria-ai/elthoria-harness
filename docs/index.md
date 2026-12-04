@@ -105,10 +105,11 @@ Run `/elthoria-content` to register the PDF privately, review extracted drafts, 
 ## Next steps for Game Masters
 
 1. **[Start Here: GM Guide](/gm/)** — 2-minute launch and the five everyday GM slash commands.
-2. **[How Your AI GM Remembers Your Campaign](/gm/memory)** — canon, recaps, Lorebooks, house rules, and spoiler safety.
-3. **[Random Tables, Fate Oracle & Generators](/gm/tables)** — built-in generators, custom weighted tables, percentile Fate Oracle, and PDF roll-table imports.
-4. **[Running Sessions, Maps & Prep](/gm/running-sessions)** — combat, stealth, sandbox tools, and between-session world prep.
-5. **[Hands-On Walkthroughs](/walkthroughs/)** — five step-by-step sessions from first campaign through hex maps and homebrew PDFs.
+2. **[Connecting an AI Provider (Subscriptions & API Keys)](/gm/providers)** — sign in with ChatGPT, Claude, Gemini, GitHub Copilot, OpenRouter, or any API key (no local GPU needed).
+3. **[How Your AI GM Remembers Your Campaign](/gm/memory)** — canon, recaps, Lorebooks, house rules, and spoiler safety.
+4. **[Random Tables, Fate Oracle & Generators](/gm/tables)** — built-in generators, custom weighted tables, percentile Fate Oracle, and PDF roll-table imports.
+5. **[Running Sessions, Maps & Prep](/gm/running-sessions)** — combat, stealth, sandbox tools, and between-session world prep.
+6. **[Hands-On Walkthroughs](/walkthroughs/)** — five step-by-step sessions from first campaign through hex maps and homebrew PDFs.
 
 ---
 

@@ -16,6 +16,7 @@ Usage: elthoria [COMMAND] [ARGS...]
 | --- | --- | --- |
 | `chat [ARGS...]` *(default)* | Start interactive Kompile chat preloaded with the `elthoria-gm` role, skills, `.mcp.json`, and pinned play dashboard | `elthoria` or `elthoria chat --model gpt-5.6-sol` |
 | `web [ARGS...]` | Open trusted-local browser play chat with one persistent game runtime | `elthoria web --web-port 9181 --open-browser` |
+| `auth [ARGS...]` | Sign in, list, switch, or log out of remote AI providers (OAuth subscriptions & API keys — see [Connecting an AI Provider](/gm/providers)) | `elthoria auth login` or `elthoria auth list` |
 | `exec PROMPT...` | Run one non-interactive GM turn through Kompile chat | `elthoria exec "Continue the campaign from the latest scene"` |
 | `server [ARGS...]` | Run the headless Elthoria MCP server over `stdio` or `sse` with safe local defaults (H2 console disabled, timed world advancement off) | `elthoria server --transport stdio --port 0` |
 | `crawl [ARGS...]` | Run Kompile's offline crawl against the managed `data/input_documents/elthoria/` source directory | `elthoria crawl --pipeline-id standard-text` |

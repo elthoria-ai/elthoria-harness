@@ -11,7 +11,7 @@ Get Elthoria running locally in a few minutes as either a **Kompile-backed AI Ga
 
 - **Zero separate Kompile installation required** — the installer downloads one self-contained package bundling Kompile CLI + Web Chat, Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World web panels.
 - **Automatic Java provisioning** — if no Java 17+ runtime is present on your system, Elthoria bootstraps one automatically into `~/.elthoria/runtime/` on first launch.
-- **A model provider key or OAuth login** (configured inside `elthoria` chat/web on first launch).
+- **A remote AI subscription or API key** — sign in with ChatGPT, Claude, Gemini, GitHub Copilot, OpenRouter, or any supported API-key provider (no local GPU required). See **[Connecting an AI Provider](/gm/providers)**.
 
 ---
 
