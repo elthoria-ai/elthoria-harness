@@ -49,7 +49,7 @@ Or if you prefer a **keyboard-first terminal table**:
 elthoria
 ```
 
-On first launch, follow the prompt to sign in to your preferred AI model (ChatGPT/Codex, Claude, Gemini, GitHub Copilot, OpenRouter, or any API-key provider — no local GPU required). See **[Connecting an AI Provider (Subscriptions & API Keys)](/gm/providers)** for step-by-step login instructions.
+On first launch in `elthoria web`, just click **`AI Providers & Sign-In`** right in the browser to connect ChatGPT, Claude, Gemini, GitHub Copilot, OpenRouter, or any API-key provider — no local GPU and no terminal auth commands required. See **[Connecting an AI Provider (Subscriptions & API Keys)](/gm/providers)** for a walkthrough.
 
 ---
 

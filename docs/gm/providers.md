@@ -12,28 +12,36 @@ Because Elthoria bundles the **[Kompile Harness ↗](https://getkompile.github.i
 
 ---
 
-## Fastest way to sign in (no flags to memorize)
+## Fastest way to sign in (no CLI commands required)
 
-Pick whichever interface you prefer — all three share the exact same local credential store:
+### Option 1 — Point-and-click in the Browser UI (recommended for GMs)
 
-### 1. First-run Setup Wizard (recommended)
-Launch Elthoria once (or re-run setup anytime):
+Launch the Elthoria browser workspace:
 
 ```bash
-elthoria chat --setup
+elthoria web --web-port 9181 --open-browser
 ```
 
-The interactive wizard walks you through choosing a provider, signing in (OAuth subscription or API key), picking a model from the provider's live catalog, and saving your choice as the default so future sessions are just `elthoria` or `elthoria web`.
+1. Click **`AI Providers & Sign-In`** in the top bar (or **`Sign in to an AI Provider`** on the start screen).
+2. Pick your provider from the left sidebar — **ChatGPT / OpenAI**, **Claude**, **Google Gemini / Antigravity**, **GitHub Copilot**, **OpenRouter**, **Fireworks**, **Together**, **DeepSeek**, and more. Green dots immediately show which accounts are already connected.
+3. Follow the on-screen card for that provider:
+   - **Subscription / OAuth sign-in:** Click **Sign in** → click **Open Sign-In Page** → sign in with your normal account and paste back the code/URL (or enter the short device code for GitHub Copilot / OpenAI device flow).
+   - **API key sign-in:** Paste your key into the masked **API key** box (with an optional label like `personal` or `campaign`) and click **Save API key**.
+4. Close the dialog and click **Open / reattach play session** — you're ready to play!
 
-### 2. Interactive Auth Wizard (terminal or inside chat)
+> [!TIP]
+> You can reopen **AI Providers & Sign-In** at any time — or type **`/auth`** in chat — to switch between named accounts, add a backup provider, or sign out.
+
+### Option 2 — Terminal Setup Wizard (if you prefer the CLI)
+
+Prefer running in a terminal instead of a browser? Run the interactive wizard once (no flags to memorize):
+
 ```bash
-elthoria auth login
+elthoria chat --setup     # Pick provider, sign in, choose a model, and save defaults
+elthoria auth login       # Sign in or add another provider anytime
 ```
 
-Or, while already inside an active Elthoria chat or Web session, type bare **`/auth`** in the prompt box to open the same sign-in and account switcher without leaving your game.
-
-### 3. Browser Web Harness (`elthoria web`)
-In the browser workspace, open **`/settings` → Provider Accounts & Sign-In** (or type **`/auth`** in chat) to sign in via OAuth link/paste-back, device code, or masked API key.
+Both the browser **AI Providers & Sign-In** UI and the terminal commands share the exact same local credential store (`~/.kompile`), so signing in once works everywhere.
 
 ---
 
