@@ -9,6 +9,7 @@ const gmSidebar = [
     items: [
       { text: 'Start Here (GM Guide)', link: '/gm/' },
       { text: 'How Your AI GM Remembers', link: '/gm/memory' },
+      { text: 'Random Tables & Oracle', link: '/gm/tables' },
       { text: 'Running Sessions, Maps & Prep', link: '/gm/running-sessions' },
       { text: 'Quick Start & Setup', link: '/getting-started/' }
     ]
@@ -146,6 +147,7 @@ export default defineConfig({
     nav: [
       { text: 'GM Guide', link: '/gm/', activeMatch: '^/(gm|getting-started)/' },
       { text: 'Memory', link: '/gm/memory' },
+      { text: 'Tables', link: '/gm/tables' },
       { text: 'Walkthroughs', link: '/walkthroughs/' },
       {
         text: 'For Developers',

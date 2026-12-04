@@ -33,10 +33,10 @@ features:
     details: Separates live character canon, past-session recall, spoiler-free recaps, keyword-triggered Lorebooks, rulebooks, and your table's house rules so continuity never breaks.
     link: /gm/memory
     linkText: How your AI GM remembers
-  - title: Living World, Fate Oracle & Sandbox Prep
-    details: Advance factions, rumors, and overland travel a week at a time, preview "what if?" consequences safely before committing canon, and roll on custom encounter tables.
-    link: /walkthroughs/living-world-and-oracle
-    linkText: Living world & oracle guide
+  - title: Living World, Fate Oracle & Random Tables
+    details: Advance factions, rumors, and overland travel a week at a time, preview "what if?" consequences safely before committing canon, and roll on custom weighted tables and the percentile Fate Oracle.
+    link: /gm/tables
+    linkText: Random tables & oracle overview
   - title: Persistent Hex Worlds & Tactical Battle Boards
     details: Generate overland hex regions and dungeon battle grids on the fly and save them to your campaign — when the party returns six sessions later, everything is still where you left it.
     link: /walkthroughs/maps-and-exploration
@@ -106,8 +106,9 @@ Run `/elthoria-content` to register the PDF privately, review extracted drafts, 
 
 1. **[Start Here: GM Guide](/gm/)** — 2-minute launch and the five everyday GM slash commands.
 2. **[How Your AI GM Remembers Your Campaign](/gm/memory)** — canon, recaps, Lorebooks, house rules, and spoiler safety.
-3. **[Running Sessions, Maps & Prep](/gm/running-sessions)** — combat, stealth, sandbox tools, and between-session world prep.
-4. **[Hands-On Walkthroughs](/walkthroughs/)** — five step-by-step sessions from first campaign through hex maps and homebrew PDFs.
+3. **[Random Tables, Fate Oracle & Generators](/gm/tables)** — built-in generators, custom weighted tables, percentile Fate Oracle, and PDF roll-table imports.
+4. **[Running Sessions, Maps & Prep](/gm/running-sessions)** — combat, stealth, sandbox tools, and between-session world prep.
+5. **[Hands-On Walkthroughs](/walkthroughs/)** — five step-by-step sessions from first campaign through hex maps and homebrew PDFs.
 
 ---
 

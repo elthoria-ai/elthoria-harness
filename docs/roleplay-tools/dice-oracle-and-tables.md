@@ -1,5 +1,8 @@
 # Dice, Oracle & Random Tables
 
+> [!TIP]
+> **Looking for a non-technical tabletop overview of random tables and the Fate Oracle?** Start with **[Random Tables, Fate Oracle & Generators (GM Guide)](/gm/tables)**.
+
 Whether you run a traditional group campaign or a solo/GM-emulator session, Elthoria gives you deterministic dice rolling, actor-aware checks, a generic percentile fate oracle tied to your living world's chaos factor, improvisation seeds, and custom weighted random tables.
 
 ---

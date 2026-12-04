@@ -89,6 +89,7 @@ Read the full plain-English guide — including a *"Where should I put this?"* c
 ## Where to go next
 
 - **[How Your AI GM Remembers Your Campaign](/gm/memory)** — plain-English guide to character canon, session recall, Lorebooks, rulebooks, house rules, and keeping GM secrets spoiler-free.
+- **[Random Tables, Fate Oracle & Generators](/gm/tables)** — overview of built-in improvisation tables, custom weighted tables, the 9-tier percentile Fate Oracle, and PDF roll-table imports.
 - **[Running Sessions: Combat, Stealth, Maps & Prep](/gm/running-sessions)** — practical GM playbook for mid-combat math, undo, hidden ambushers, sandbox improvisation, and weekly world prep.
 - **[Hands-On Tabletop Walkthroughs](/walkthroughs/)** — five step-by-step sessions from your first campaign through hex crawls and homebrew PDFs:
   1. [Launching Your First Campaign](/walkthroughs/first-campaign)
