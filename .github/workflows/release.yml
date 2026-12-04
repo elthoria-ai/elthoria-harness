@@ -101,6 +101,32 @@ jobs:
           echo "::error::Release jobs run on GitHub-hosted runners only; this runner reports '${{ runner.environment }}'."
           exit 1
 
+      - name: Check whether tag already exists
+        id: verify_tag
+        if: needs.plan.outputs.dry_run != 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect existing tag on this commit
+        id: tag_state
+        if: needs.plan.outputs.dry_run != 'true'
+        shell: bash
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            TAG_SHA="$(git rev-list -n 1 "${TAG}")"
+            if [ "${TAG_SHA}" != "${GITHUB_SHA}" ]; then
+              echo "ERROR: tag ${TAG} already points to ${TAG_SHA}, not ${GITHUB_SHA}." >&2
+              exit 1
+            fi
+            echo "tag_exists=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "tag_exists=false" >> "${GITHUB_OUTPUT}"
+          fi
+
       - name: Download built release artifacts
         uses: actions/download-artifact@v4
         with:
@@ -110,6 +136,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          rm -rf dist
           mkdir -p dist
           declare -A SOURCE=()
           while IFS= read -r -d '' FILE; do
@@ -145,32 +172,6 @@ jobs:
           done
           sha256sum -c "${CHECKSUMS[@]}"
           ls -lh
-
-      - name: Check whether tag already exists
-        id: verify_tag
-        if: needs.plan.outputs.dry_run != 'true'
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Detect existing tag on this commit
-        id: tag_state
-        if: needs.plan.outputs.dry_run != 'true'
-        shell: bash
-        env:
-          TAG: ${{ needs.plan.outputs.tag }}
-        run: |
-          set -euo pipefail
-          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
-            TAG_SHA="$(git rev-list -n 1 "${TAG}")"
-            if [ "${TAG_SHA}" != "${GITHUB_SHA}" ]; then
-              echo "ERROR: tag ${TAG} already points to ${TAG_SHA}, not ${GITHUB_SHA}." >&2
-              exit 1
-            fi
-            echo "tag_exists=true" >> "${GITHUB_OUTPUT}"
-          else
-            echo "tag_exists=false" >> "${GITHUB_OUTPUT}"
-          fi
 
       - name: Publish release (existing verified tag)
         if: needs.plan.outputs.dry_run != 'true' && (github.event_name == 'push' || steps.tag_state.outputs.tag_exists == 'true')
