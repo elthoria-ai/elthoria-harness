@@ -8,13 +8,17 @@ import ai.elthoria.worldsim.settings.GameSettings;
 import ai.kompile.graph.reasoning.bayesian.BayesianNetwork;
 import ai.kompile.graph.reasoning.bayesian.BayesianNode;
 import ai.kompile.graph.reasoning.bayesian.Factor;
+import ai.kompile.graph.reasoning.bayesian.MostRelevantExplanation;
 import ai.kompile.graph.reasoning.bayesian.NoisyOrCpt;
 import ai.kompile.graph.reasoning.bayesian.VariableElimination;
+import ai.kompile.graph.reasoning.bayesian.WeightOfEvidence;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static ai.elthoria.worldsim.engine.SimMath.clamp01;
@@ -104,10 +108,42 @@ public class TerminalStateSystem {
     private WeekResult.TerminalForecast build(WorldSimState state, String id, String label,
                                               double pressure, Map<String, Double> drivers,
                                               boolean bayes) {
-        double probability = bayes ? bayesianProbability(id, drivers) : clamp01(pressure * 0.8);
         List<String> driverNotes = new ArrayList<>();
         drivers.forEach((name, value) ->
                 driverNotes.add(name + "=" + Math.round(value * 100) + "%"));
+        double probability;
+        if (bayes && !drivers.isEmpty()) {
+            BayesianNetwork network = buildTerminalNetwork(id, drivers);
+            Factor posterior = VariableElimination.query(network, id, Map.of());
+            probability = posterior.getValue(1);
+
+            // Parsimonious root-cause abduction (MRE) + additive log-odds Weight of Evidence (WoE)
+            MostRelevantExplanation.MreResult mre = MostRelevantExplanation.explain(
+                    network, Map.of(id, 1), null, 2, 1e-4);
+            if (!mre.assignment().isEmpty()) {
+                List<String> mreTerms = mre.assignment().entrySet().stream()
+                        .sorted(Map.Entry.comparingByKey())
+                        .map(e -> e.getKey() + "=" + e.getValue())
+                        .toList();
+                driverNotes.add("mre=" + String.join(",", mreTerms));
+            }
+            Map<String, Integer> activeDrivers = new LinkedHashMap<>();
+            drivers.forEach((name, value) -> {
+                if (value >= 0.4) {
+                    activeDrivers.put(name, 1);
+                }
+            });
+            if (!activeDrivers.isEmpty()) {
+                WeightOfEvidence.decompose(network, id, 1, activeDrivers).stream()
+                        .sorted(Comparator.comparingDouble((WeightOfEvidence.FindingWeight fw) -> -Math.abs(fw.weightNats()))
+                                .thenComparing(WeightOfEvidence.FindingWeight::findingVar))
+                        .limit(2)
+                        .forEach(fw -> driverNotes.add("woe:" + fw.findingVar() + "="
+                                + String.format(Locale.ROOT, "%+.2f", fw.weightNats())));
+            }
+        } else {
+            probability = clamp01(pressure * 0.8);
+        }
         return WeekResult.TerminalForecast.builder()
                 .terminalId(id)
                 .label(label)
@@ -119,10 +155,11 @@ public class TerminalStateSystem {
     }
 
     /**
-     * Noisy-OR network: each driver is a root with prior = its current value; the terminal node's
-     * causal strengths scale with driver magnitude. Exact inference — no sampling, deterministic.
+     * Build a deterministic Noisy-OR Bayesian network for one terminal arc. Exposed so
+     * {@link ai.elthoria.worldsim.engine.reasoning.WorldInsightService} can run exact
+     * Bayesian sensitivity analysis over the same causal structure.
      */
-    private double bayesianProbability(String terminalId, Map<String, Double> drivers) {
+    public BayesianNetwork buildTerminalNetwork(String terminalId, Map<String, Double> drivers) {
         BayesianNetwork network = new BayesianNetwork();
         List<String> parents = new ArrayList<>();
         double[] strengths = new double[drivers.size()];
@@ -141,8 +178,7 @@ public class TerminalStateSystem {
             network.addEdge(parent, terminalId);
         }
         terminal.setCpt(NoisyOrCpt.buildCpt(terminalId, parents, strengths, NoisyOrCpt.DEFAULT_LEAK));
-        Factor posterior = VariableElimination.query(network, terminalId, Map.of());
-        return posterior.getValue(1);
+        return network;
     }
 
     private double maxFactionTension(WorldSimState state) {

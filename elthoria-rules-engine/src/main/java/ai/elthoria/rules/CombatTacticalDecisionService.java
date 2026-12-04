@@ -1,74 +1,115 @@
 package ai.elthoria.rules;
 
 import ai.kompile.graph.reasoning.argument.ArgKind;
-import ai.kompile.graph.reasoning.argument.DfQuadSemantics;
 import ai.kompile.graph.reasoning.argument.Qbaf;
+import ai.kompile.graph.reasoning.argument.QbafWeightLearner;
+import ai.kompile.graph.reasoning.argument.QeSemantics;
 import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
  * Explainable tactical chooser for combatants.
  *
  * Resolution services still enforce Pathfinder rules; this service decides which legal action
- * is best by letting expected impact, control, threat response, exposure, cost, and evidence
- * argue for/against each candidate under DF-QuAD semantics.
+ * is best by letting expected impact, battlefield fit, exposure, cost, and nested premise
+ * rebuttals (low hit confidence, weak evidence, risk tolerance, resource abundance) argue
+ * for/against each candidate under smooth Quadratic-Energy (QE) gradual argumentation semantics.
  */
 @Service
 public class CombatTacticalDecisionService {
 
     public Recommendation recommend(List<TacticalCandidate> candidates, TacticalContext context) {
+        return recommend(candidates, context, Map.of());
+    }
+
+    public Recommendation recommend(List<TacticalCandidate> candidates, TacticalContext context,
+                                    Map<String, Double> learnedKindWeights) {
         if (candidates == null || candidates.isEmpty()) {
             throw new IllegalArgumentException("at least one tactical candidate is required");
         }
         TacticalContext safeContext = context != null ? context : TacticalContext.neutral();
+        Map<String, Double> weights = learnedKindWeights != null ? learnedKindWeights : Map.of();
         return candidates.stream()
                 .filter(Objects::nonNull)
-                .map(candidate -> evaluate(candidate, safeContext))
+                .map(candidate -> evaluate(candidate, safeContext, weights))
                 .max(Comparator.comparingDouble(Recommendation::score)
                         .thenComparing(result -> result.candidate().id(), Comparator.reverseOrder()))
                 .orElseThrow(() -> new IllegalArgumentException("at least one non-null candidate is required"));
     }
 
     public Recommendation evaluate(TacticalCandidate candidate, TacticalContext context) {
+        return evaluate(candidate, context, Map.of());
+    }
+
+    public Recommendation evaluate(TacticalCandidate candidate, TacticalContext context,
+                                   Map<String, Double> learnedKindWeights) {
         Objects.requireNonNull(candidate, "candidate");
         TacticalContext safeContext = context != null ? context : TacticalContext.neutral();
+        Map<String, Double> weights = learnedKindWeights != null ? learnedKindWeights : Map.of();
         String claim = "action";
 
         double confidence = clamp01(candidate.successProbability() * candidate.evidenceConfidence());
         double rawImpact = clamp01(candidate.expectedDamage() * 0.55
                 + candidate.controlValue() * 0.30
                 + candidate.allyProtection() * 0.15);
-        double impact = clamp01(rawImpact * (0.25 + confidence * 0.75));
-        double tacticalFit = clamp01(candidate.targetThreat() * safeContext.aggression()
-                + candidate.allyProtection() * safeContext.protectiveness());
-        double exposure = clamp01(candidate.exposureRisk()
-                * (1.0 - safeContext.riskTolerance() * 0.65));
-        double cost = clamp01(candidate.resourceCost()
-                * (1.0 - safeContext.resourceAbundance() * 0.60));
+        double weightedImpact = clamp01(rawImpact * weightFor(weights, "impact"));
+        double lowConfidenceRebuttal = clamp01((1.0 - confidence) * weightFor(weights, "confidence"));
+        double tacticalFit = clamp01((candidate.targetThreat() * safeContext.aggression()
+                + candidate.allyProtection() * safeContext.protectiveness()) * weightFor(weights, "fit"));
+        double weakEvidenceRebuttal = clamp01((1.0 - candidate.evidenceConfidence()) * 0.5);
+        double exposure = clamp01(candidate.exposureRisk() * weightFor(weights, "exposure"));
+        double riskMitigation = clamp01(safeContext.riskTolerance() * 0.65);
+        double cost = clamp01(candidate.resourceCost() * weightFor(weights, "cost"));
+        double resourceMitigation = clamp01(safeContext.resourceAbundance() * 0.60);
 
+        // Nested QBAF: premise rebuttals attack/mitigate specific PRO/CON arguments instead of
+        // collapsing everything into flat scalars.
         Qbaf qbaf = Qbaf.builder()
                 .argument(claim, candidate.label(), 0.5, ArgKind.CLAIM)
-                .argument("impact", "expected tactical impact", impact, ArgKind.PRO)
+                .argument("impact", "expected tactical impact", weightedImpact, ArgKind.PRO)
                 .support("impact", claim)
+                .argument("lowConfidence", "hit and evidence uncertainty", lowConfidenceRebuttal, ArgKind.CON)
+                .attack("lowConfidence", "impact")
                 .argument("fit", "temperament and battlefield fit", tacticalFit, ArgKind.PRO)
                 .support("fit", claim)
+                .argument("weakEvidence", "incomplete tactical intel", weakEvidenceRebuttal, ArgKind.CON)
+                .attack("weakEvidence", "fit")
                 .argument("exposure", "counterattack exposure", exposure, ArgKind.CON)
                 .attack("exposure", claim)
+                .argument("riskMitigation", "combatant risk tolerance", riskMitigation, ArgKind.PRO)
+                .attack("riskMitigation", "exposure")
                 .argument("cost", "resource and opportunity cost", cost, ArgKind.CON)
                 .attack("cost", claim)
+                .argument("resourceMitigation", "available resource reserves", resourceMitigation, ArgKind.PRO)
+                .attack("resourceMitigation", "cost")
                 .build();
 
-        DfQuadSemantics.Result result = DfQuadSemantics.evaluate(qbaf);
+        QeSemantics.Result result = QeSemantics.evaluate(qbaf);
         return new Recommendation(candidate, result.claimStrength(qbaf), result.converged(),
                 List.of(
-                        "impact=" + rounded(impact),
-                        "fit=" + rounded(tacticalFit),
+                        "semantics=qe",
+                        "impact=" + rounded(result.strengths().getOrDefault("impact", weightedImpact)),
+                        "fit=" + rounded(result.strengths().getOrDefault("fit", tacticalFit)),
                         "confidence=" + rounded(confidence),
-                        "exposure=" + rounded(exposure),
-                        "cost=" + rounded(cost)));
+                        "exposure=" + rounded(result.strengths().getOrDefault("exposure", exposure)),
+                        "cost=" + rounded(result.strengths().getOrDefault("cost", cost))));
+    }
+
+    /** Learn per-evidence-kind tactical QBAF weights from labeled GM/combat outcomes. */
+    public QbafWeightLearner.LearnResult learnWeights(List<QbafWeightLearner.LabeledClaim> labeledOutcomes) {
+        QbafWeightLearner learner = new QbafWeightLearner(
+                QbafWeightLearner.LearnerConfig.defaults(),
+                QbafWeightLearner.SemanticsStrategy.QE);
+        return learner.learn(labeledOutcomes);
+    }
+
+    private static double weightFor(Map<String, Double> weights, String kind) {
+        double raw = weights.getOrDefault(kind, 1.0);
+        return Double.isFinite(raw) ? Math.max(QbafWeightLearner.W_MIN, Math.min(QbafWeightLearner.W_MAX, raw)) : 1.0;
     }
 
     public record TacticalCandidate(

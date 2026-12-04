@@ -14,6 +14,7 @@ import ai.elthoria.worldsim.model.QuestStorySignal;
 import ai.elthoria.worldsim.model.WorldSimState;
 import ai.elthoria.worldsim.model.WeekResult;
 import ai.kompile.graph.reasoning.argument.AdjudicatedVerdict;
+import ai.kompile.graph.reasoning.argument.AdjudicatorConfig;
 import ai.kompile.graph.reasoning.argument.ClaimAdjudicator;
 import ai.kompile.graph.reasoning.argument.EvidenceItem;
 import ai.kompile.graph.reasoning.fol.MebnInferenceService;
@@ -64,7 +65,7 @@ public class CandidateReasoningService {
     private final WorldQuestGenerator questGenerator;
     private final GraphReasoningSystem graphReasoningSystem;
     private final GraphQueryEngine graphQueryEngine;
-    private final ClaimAdjudicator claimAdjudicator = new ClaimAdjudicator();
+    private final AdjudicatorConfig adjudicatorConfig = AdjudicatorConfig.qe();
 
     @Autowired
     public CandidateReasoningService(
@@ -432,6 +433,7 @@ public class CandidateReasoningService {
                 .filter(relation -> candidate.targetId().equals(relation.targetId()))
                 .sorted(Comparator.comparing(GraphRelation::type).thenComparing(GraphRelation::id))
                 .findFirst().orElse(null);
+        List<String> extraLabels = new ArrayList<>();
         if (direct != null) {
             GraphQueryEngine.Result why = graphQueryEngine.query(
                     context.graph(),
@@ -451,6 +453,31 @@ public class CandidateReasoningService {
                         confidence,
                         "graph-counter-evidence",
                         List.of(direct.id())));
+            } else {
+                GraphQueryEngine.Result whyNot = graphQueryEngine.query(
+                        context.graph(),
+                        GraphQueryEngine.Query.claim(
+                                GraphQueryEngine.Intent.WHY_NOT,
+                                candidate.sourceId(), direct.type(), candidate.targetId()));
+                if (whyNot.summary() != null && !whyNot.summary().isBlank()) {
+                    extraLabels.add("graph gap: " + whyNot.summary());
+                }
+            }
+        } else {
+            GraphQueryEngine.Result whyNot = graphQueryEngine.query(
+                    context.graph(),
+                    GraphQueryEngine.Query.claim(
+                            GraphQueryEngine.Intent.WHY_NOT,
+                            candidate.sourceId(), "relationship", candidate.targetId()));
+            if (whyNot.status() == GraphQueryEngine.Status.REFUTED) {
+                evidence.add(EvidenceItem.con(
+                        "World graph explicitly refutes direct link.",
+                        0.45,
+                        "graph-why-not",
+                        List.of(candidate.sourceId(), candidate.targetId())));
+            }
+            if (whyNot.summary() != null && !whyNot.summary().isBlank()) {
+                extraLabels.add("graph gap: " + whyNot.summary());
             }
         }
         GraphQueryEngine.Result path = graphQueryEngine.query(
@@ -465,14 +492,18 @@ public class CandidateReasoningService {
                     "graph-path",
                     path.relations().stream().map(GraphQueryEngine.RelationView::id).sorted().toList()));
         }
-        if (evidence.isEmpty()) {
+        if (evidence.isEmpty() && extraLabels.isEmpty()) {
             return candidate;
         }
-        AdjudicatedVerdict verdict = claimAdjudicator.adjudicate(
-                candidate.title(), candidate.plausibility(), evidence);
         List<String> labels = new ArrayList<>(candidate.evidenceLabels());
-        labels.add("graph evidence: " + verdict.status().name().toLowerCase(Locale.ROOT));
-        double adjusted = clamp01(candidate.plausibility() * 0.65 + verdict.strength() * 0.35);
+        labels.addAll(extraLabels);
+        double adjusted = candidate.plausibility();
+        if (!evidence.isEmpty()) {
+            AdjudicatedVerdict verdict = adjudicatorConfig.adjudicate(
+                    candidate.title(), candidate.plausibility(), evidence);
+            labels.add("graph evidence: " + verdict.status().name().toLowerCase(Locale.ROOT));
+            adjusted = clamp01(candidate.plausibility() * 0.65 + verdict.strength() * 0.35);
+        }
         return new NarrativeCandidate(
                 candidate.id(), candidate.kind(), candidate.week(), candidate.title(), candidate.summary(),
                 candidate.sourceKind(), candidate.sourceId(), candidate.targetId(), candidate.targetName(),

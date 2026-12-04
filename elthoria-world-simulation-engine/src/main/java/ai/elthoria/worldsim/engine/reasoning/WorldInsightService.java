@@ -1,14 +1,20 @@
 package ai.elthoria.worldsim.engine.reasoning;
 
+import ai.elthoria.worldsim.engine.systems.TerminalStateSystem;
 import ai.elthoria.worldsim.model.AgentGoal;
 import ai.elthoria.worldsim.model.SimAgent;
 import ai.elthoria.worldsim.model.WeekResult;
 import ai.elthoria.worldsim.model.WorldSimState;
+import ai.kompile.graph.reasoning.bayesian.BayesianNetwork;
+import ai.kompile.graph.reasoning.subgraph.SubgraphView;
+import ai.kompile.graph.reasoning.uncertainty.InformationGainEstimator;
 import ai.kompile.graph.reasoning.uncertainty.PslInformationGainApproximator;
+import ai.kompile.graph.reasoning.uncertainty.SensitivityAnalyzer;
 import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -16,17 +22,22 @@ import static ai.elthoria.worldsim.engine.SimMath.clamp01;
 
 /**
  * Uncertainty-aware information economy: value-of-information targeting for espionage
- * goals (spies investigate the belief with the highest stakes-weighted uncertainty),
- * and a weekly "the world hinges on…" sensitivity insight for the GM.
+ * goals using exact Bayesian {@link InformationGainEstimator} and {@link SensitivityAnalyzer}
+ * over each actor's epistemic network (with PSL covariance-proxy EIG fallback for secrets),
+ * plus Bayesian sensitivity analysis for the GM's weekly "the world hinges on…" insight.
  */
 @Component
 public class WorldInsightService {
+
+    private final BeliefWorldService beliefWorldService = new BeliefWorldService();
+    private final TerminalStateSystem terminalStateSystem = new TerminalStateSystem();
 
     /** Point GatherInformation-style goals at the highest-VoI unknown. */
     public void targetInformationGoals(WorldSimState state) {
         if (!state.getGameSettings().getGraphReasoning().isVoiEnabled()) {
             return;
         }
+        int radius = Math.max(1, state.getGameSettings().getGraphReasoning().getSsbnRadius());
         for (String agentId : state.sortedAgentIds()) {
             SimAgent agent = state.getAgents().get(agentId);
             if (!agent.isActive()) {
@@ -38,15 +49,29 @@ public class WorldInsightService {
             if (infoGoal == null) {
                 continue;
             }
-            // VoI is a PSL-style expected information gain proxy over the agent's own uncertainty.
             String bestTarget = null;
             double bestVoi = 0.0;
+            SubgraphView ego = beliefWorldService.materializeEpistemicSubgraph(state, agentId, radius);
             for (Map.Entry<String, Double> posterior : new TreeMap<>(agent.getLastPosteriors()).entrySet()) {
+                String candidateTarget = extractArg(posterior.getKey());
                 double stakes = posterior.getKey().startsWith("WillBetray(") ? 0.8 : 0.5;
                 double voi = informationGain(posterior.getValue(), stakes);
+                if (candidateTarget != null && state.getAgents().containsKey(candidateTarget)) {
+                    String hypVar = posterior.getKey().startsWith("WillBetray(") ? "WillBetray" : "IsLoyal";
+                    BayesianNetwork net = beliefWorldService.buildEpistemicNetwork(
+                            state, agentId, candidateTarget, ego);
+                    List<Map.Entry<String, Double>> rankedEig = InformationGainEstimator.rankCandidatesByEIG(
+                            net, Map.of(), hypVar);
+                    List<Map.Entry<String, Double>> rankedSens = SensitivityAnalyzer.rankBySensitivity(
+                            net, Map.of(), hypVar);
+                    double topEig = rankedEig.isEmpty() ? 0.0 : clamp01(rankedEig.get(0).getValue());
+                    double topSens = rankedSens.isEmpty() ? 0.0 : clamp01(rankedSens.get(0).getValue());
+                    // Combine exact Bayesian EIG + sensitivity with stakes-weighted proxy
+                    voi = Math.max(voi, clamp01((topEig * 0.65 + topSens * 0.35) * (0.6 + stakes * 0.4)));
+                }
                 if (voi > bestVoi) {
                     bestVoi = voi;
-                    bestTarget = extractArg(posterior.getKey());
+                    bestTarget = candidateTarget;
                 }
             }
             for (String secretId : state.sortedSecretIds()) {
@@ -68,44 +93,54 @@ public class WorldInsightService {
         }
     }
 
-    /** What single quantity the world currently hinges on, for the GM dashboard. */
+    /**
+     * What single quantity the world currently hinges on, computed via exact Bayesian
+     * {@link SensitivityAnalyzer#rankBySensitivity} over the realm's terminal-crisis network.
+     */
     public WeekResult.WorldSensitivity computeSensitivity(WorldSimState state) {
-        Map<String, Double> levers = new LinkedHashMap<>();
+        Map<String, Double> drivers = new LinkedHashMap<>();
+        Map<String, String> labels = new LinkedHashMap<>();
         var polity = state.primaryPolity();
         if (polity != null) {
-            levers.put("Crown legitimacy", sensitivityOf(1.0 - polity.getLegitimacy(),
-                    polity.getCollapseRisk()));
-            levers.put("Crown debt", sensitivityOf(polity.getDebt(), polity.getCollapseRisk()));
-            levers.put("Succession pressure", sensitivityOf(polity.getSuccessionPressure(),
-                    polity.getCollapseRisk()));
+            drivers.put("crown_legitimacy", clamp01(1.0 - polity.getLegitimacy()));
+            labels.put("crown_legitimacy", "Crown legitimacy");
+            drivers.put("crown_debt", clamp01(polity.getDebt()));
+            labels.put("crown_debt", "Crown debt");
+            drivers.put("succession_pressure", clamp01(polity.getSuccessionPressure()));
+            labels.put("succession_pressure", "Succession pressure");
         }
-        levers.put("War prevalence", sensitivityOf(state.getMacro().getWarPrevalence(),
-                state.getMacro().getWarPrevalence()));
-        levers.put("Famine pressure", sensitivityOf(state.getMacro().getFaminePressure(),
-                state.getMacro().getFaminePressure()));
+        drivers.put("war_prevalence", clamp01(state.getMacro().getWarPrevalence()));
+        labels.put("war_prevalence", "War prevalence");
+        drivers.put("famine_pressure", clamp01(state.getMacro().getFaminePressure()));
+        labels.put("famine_pressure", "Famine pressure");
         state.getFactionRelations().entrySet().stream()
-                .max(Comparator.comparingDouble(e -> e.getValue().getTension()))
-                .ifPresent(entry -> levers.put(
-                        "Tension " + entry.getKey(),
-                        sensitivityOf(entry.getValue().getTension(), entry.getValue().getTension())));
+                .max(Comparator.comparingDouble((Map.Entry<String, ai.elthoria.worldsim.model.FactionRelation> e) ->
+                        e.getValue().getTension()).thenComparing(Map.Entry::getKey))
+                .ifPresent(entry -> {
+                    String key = "faction_tension";
+                    drivers.put(key, clamp01(entry.getValue().getTension()));
+                    labels.put(key, "Tension " + entry.getKey());
+                });
 
-        Map.Entry<String, Double> top = levers.entrySet().stream()
-                .max(Map.Entry.<String, Double>comparingByValue().thenComparing(Map.Entry::getKey))
+        if (drivers.isEmpty()) {
+            return null;
+        }
+        BayesianNetwork crisisNet = terminalStateSystem.buildTerminalNetwork("realm_crisis", drivers);
+        List<Map.Entry<String, Double>> ranked = SensitivityAnalyzer.rankBySensitivity(
+                crisisNet, Map.of(), "realm_crisis");
+        Map.Entry<String, Double> top = ranked.stream()
+                .max(Comparator.comparingDouble(Map.Entry<String, Double>::getValue)
+                        .thenComparing(e -> labels.getOrDefault(e.getKey(), e.getKey())))
                 .orElse(null);
         if (top == null) {
             return null;
         }
+        String label = labels.getOrDefault(top.getKey(), top.getKey());
         return WeekResult.WorldSensitivity.builder()
-                .hingesOn(top.getKey())
-                .detail("Small changes here move the realm the most this week")
+                .hingesOn(label)
+                .detail("Highest Bayesian sensitivity on realm crisis (E[|ΔP(crisis)|]) this week")
                 .sensitivity(Math.round(top.getValue() * 1000.0) / 1000.0)
                 .build();
-    }
-
-    private double sensitivityOf(double lever, double exposure) {
-        // Sensitivity peaks when a lever is mid-range (movable) and exposure is high.
-        double mobility = 1.0 - Math.abs(lever - 0.5) * 2.0;
-        return clamp01(mobility * 0.5 + exposure * 0.5);
     }
 
     private double informationGain(double probability, double stakes) {

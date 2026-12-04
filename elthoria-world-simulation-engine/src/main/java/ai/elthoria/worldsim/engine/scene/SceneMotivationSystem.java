@@ -52,14 +52,27 @@ public class SceneMotivationSystem {
             sb.append(drive != null ? drive : "Wants to come out of this no worse off.");
         }
 
-        // What they want from the people in front of them.
+        // What they want from the people in front of them — grounded in both relationship
+        // vector and the actor's own Bayesian theory-of-mind posteriors / contested dossiers.
         String counterpartId = mostChargedCounterpart(state, agent.getId(), scene.getCastIds());
         if (counterpartId != null) {
             SimAgent counterpart = state.getAgents().get(counterpartId);
             RelationshipVector toward = state.relationship(agent.getId(), counterpartId);
             String name = counterpart != null && counterpart.getName() != null
                     ? counterpart.getName() : counterpartId;
-            sb.append(' ').append(stanceToward(toward, name));
+            double betrayalPosterior = agent.getLastPosteriors()
+                    .getOrDefault("WillBetray(" + counterpartId + ")", 0.0);
+            boolean contestedDossier = state.getGraphSnapshot() != null
+                    && state.getGraphSnapshot().getClaimDossiers().stream().anyMatch(d ->
+                    (counterpartId.equals(d.getSubjectId()) || counterpartId.equals(d.getObjectId()))
+                            && !d.getSupporting().isEmpty() && !d.getRefuting().isEmpty());
+            if (betrayalPosterior > 0.65) {
+                sb.append(" Suspects ").append(name).append(" is poised to betray them and is watching for a slip.");
+            } else if (contestedDossier) {
+                sb.append(" Wants to test conflicting reports surrounding ").append(name).append(" before acting.");
+            } else {
+                sb.append(' ').append(stanceToward(toward, name));
+            }
         }
 
         // What the scenario is pressing on.

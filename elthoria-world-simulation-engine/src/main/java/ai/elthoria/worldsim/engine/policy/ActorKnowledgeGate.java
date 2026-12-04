@@ -1,5 +1,6 @@
 package ai.elthoria.worldsim.engine.policy;
 
+import ai.elthoria.worldsim.engine.reasoning.BeliefWorldService;
 import ai.elthoria.worldsim.model.IntrigueSecret;
 import ai.elthoria.worldsim.model.PlanGene;
 import ai.elthoria.worldsim.model.Rumor;
@@ -7,6 +8,8 @@ import ai.elthoria.worldsim.model.RumorBelief;
 import ai.elthoria.worldsim.model.SecretKnowledge;
 import ai.elthoria.worldsim.model.SimAgent;
 import ai.elthoria.worldsim.model.WorldSimState;
+import ai.kompile.graph.reasoning.model.GraphRelation;
+import ai.kompile.graph.reasoning.subgraph.SubgraphView;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -78,6 +81,35 @@ public final class ActorKnowledgeGate {
 
     /** The actor's current knowledge profile from held/known secrets and believed rumors. */
     public static Profile profileFor(WorldSimState state, SimAgent actor) {
+        return profileForTarget(state, actor, null);
+    }
+
+    /**
+     * Target-scoped epistemic knowledge profile: when {@code targetId} is provided and refers to
+     * an entity in the simulation, only secrets and rumors known by {@code actor} that actually
+     * implicate {@code targetId} (directly or via the actor's materialized epistemic subgraph)
+     * unlock target-directed intrigue genes. This prevents knowing an unrelated rumor about A
+     * from authorizing Blackmail or CoerceWitness against B.
+     */
+    public static Profile profileForTarget(WorldSimState state, SimAgent actor, String targetId) {
+        boolean scoped = targetId != null && !targetId.isBlank()
+                && !targetId.equals(actor.getId())
+                && (state.getAgents().containsKey(targetId)
+                || state.getFactions().containsKey(targetId)
+                || state.getHouses().containsKey(targetId));
+        Set<String> targetNeighborhood = new TreeSet<>();
+        if (scoped) {
+            targetNeighborhood.add(targetId);
+            SubgraphView ego = new BeliefWorldService().materializeEpistemicSubgraph(state, actor.getId(), 2);
+            if (ego != null && ego.graph().containsEntity(targetId)) {
+                for (GraphRelation rel : ego.graph().incoming(targetId)) {
+                    if ("rumor_about".equals(rel.type()) || "secret_about".equals(rel.type())) {
+                        targetNeighborhood.add(rel.sourceId());
+                    }
+                }
+            }
+        }
+
         List<String> corpusParts = new ArrayList<>();
         boolean anySecret = false;
         for (String secretId : state.sortedSecretIds()) {
@@ -88,6 +120,9 @@ public final class ActorKnowledgeGate {
                     : knowledge == null ? 0.0
                     : Math.max(knowledge.getOpinion().expectation(), knowledge.getSuspicion());
             if (known < 0.18) {
+                continue;
+            }
+            if (scoped && !secretConnectsToTarget(secret, targetId, targetNeighborhood)) {
                 continue;
             }
             anySecret = true;
@@ -107,6 +142,9 @@ public final class ActorKnowledgeGate {
             }
             Rumor rumor = state.getRumors().get(rumorId);
             if (rumor == null) {
+                continue;
+            }
+            if (scoped && !rumorConnectsToTarget(rumor, targetId, targetNeighborhood)) {
                 continue;
             }
             anyRumor = true;
@@ -161,6 +199,36 @@ public final class ActorKnowledgeGate {
     public static List<PlanGene> gateGenes(WorldSimState state, SimAgent actor, List<PlanGene> genes) {
         Profile profile = profileFor(state, actor);
         return gateGenes(profile, genes);
+    }
+
+    /** Target-scoped gating: requires epistemic evidence connected to {@code targetId}. */
+    public static List<PlanGene> gateGenesForTarget(WorldSimState state, SimAgent actor,
+                                                    String targetId, List<PlanGene> genes) {
+        Profile profile = profileForTarget(state, actor, targetId);
+        return gateGenes(profile, genes);
+    }
+
+    /** Return missing facets required to unlock {@code gene} under {@code profile} (empty if supported). */
+    public static List<Facet> missingFacetsFor(Profile profile, PlanGene gene) {
+        List<Facet> requirements = REQUIREMENTS.get(gene);
+        if (requirements == null || requirements.isEmpty() || supports(profile, gene)) {
+            return List.of();
+        }
+        return requirements;
+    }
+
+    private static boolean secretConnectsToTarget(IntrigueSecret secret, String targetId,
+                                                  Set<String> targetNeighborhood) {
+        return secret.getSubjectIds().contains(targetId)
+                || secret.getHolderIds().contains(targetId)
+                || targetNeighborhood.contains("secret:" + secret.getId());
+    }
+
+    private static boolean rumorConnectsToTarget(Rumor rumor, String targetId,
+                                                 Set<String> targetNeighborhood) {
+        return targetId.equals(rumor.getSubject())
+                || targetId.equals(rumor.getTarget())
+                || targetNeighborhood.contains("rumor:" + rumor.getId());
     }
 
     /** Same as {@link #gateGenes(WorldSimState, SimAgent, List)} with a precomputed profile. */

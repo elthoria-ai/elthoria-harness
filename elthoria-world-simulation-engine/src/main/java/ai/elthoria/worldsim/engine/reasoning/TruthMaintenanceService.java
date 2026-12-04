@@ -11,8 +11,19 @@ import ai.elthoria.worldsim.settings.GameSettings;
 import ai.kompile.graph.reasoning.explain.ReasoningTrace;
 import ai.kompile.graph.reasoning.explain.ReasoningTraceGapAnalyzer;
 import ai.kompile.graph.reasoning.explain.ReasoningTraceRenderer;
+import ai.kompile.graph.reasoning.fol.Fact;
+import ai.kompile.graph.reasoning.fol.FactStore;
+import ai.kompile.graph.reasoning.fol.InMemoryInferredFactStore;
+import ai.kompile.graph.reasoning.fol.InferredFact;
+import ai.kompile.graph.reasoning.psl.HlMrfMapInference;
+import ai.kompile.graph.reasoning.psl.PslAtom;
+import ai.kompile.graph.reasoning.psl.PslProgram;
+import ai.kompile.graph.reasoning.tms.BeliefReviser;
+import ai.kompile.graph.reasoning.tms.JustificationIndex;
 import ai.kompile.graph.reasoning.tms.atms.Atms;
 import org.springframework.stereotype.Component;
+
+import java.time.Instant;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -189,9 +200,26 @@ public class TruthMaintenanceService {
             if (rumor == null) {
                 continue;
             }
-            // ATMS retraction cascade: conclusions whose every environment relied on
-            // this rumor lose all support and are retracted with it.
-            Set<String> collapsed = atms == null ? Set.of() : atms.retractionImpact(support);
+            // ATMS + BeliefReviser retraction cascade: purge solely-dependent conclusions
+            // and re-solve MAP inference to downgrade weakened atoms that still have alternate support.
+            Set<String> collapsed = new TreeSet<>(atms == null ? Set.of() : atms.retractionImpact(support));
+            List<String> weakenedSorted = List.of();
+            MapRevisionResult revisionOutcome = runMapBeliefRevision(state, support);
+            if (revisionOutcome != null) {
+                collapsed.addAll(revisionOutcome.unsupportedAtoms());
+                // Respect BeliefReviser's contract: atoms retaining alternative support are
+                // weakened via MAP re-inference rather than purged.
+                collapsed.removeAll(revisionOutcome.weakenedAtoms());
+                weakenedSorted = revisionOutcome.weakenedAtoms().stream()
+                        .sorted().limit(8).toList();
+                for (WorldFact fact : state.getWorldFacts()) {
+                    if (!fact.isObserved() && revisionOutcome.weakenedAtoms().contains(fact.getAtomKey())) {
+                        double revisedVal = revisionOutcome.revisedValues().getOrDefault(
+                                fact.getAtomKey(), fact.getValue() * 0.5);
+                        fact.setValue(clamp01(revisedVal));
+                    }
+                }
+            }
             List<String> collapsedSorted = collapsed.stream().sorted().limit(8).toList();
             if (!collapsed.isEmpty()) {
                 state.getWorldFacts().removeIf(fact -> !fact.isObserved()
@@ -231,18 +259,111 @@ public class TruthMaintenanceService {
                     .visibility(0.5)
                     .payload(Map.of("summary", rumor.getSummary() == null ? rumorId : rumor.getSummary()))
                     .build());
+            Map<String, Object> revisionPayload = new LinkedHashMap<>();
+            revisionPayload.put("retracted", claim.getAtomKey());
+            revisionPayload.put("trigger", refutation.getAtomKey());
+            revisionPayload.put("revisedBelievers", unsupported.size());
+            revisionPayload.put("unsupportedAtoms", collapsedSorted);
+            revisionPayload.put("weakenedAtoms", weakenedSorted);
             state.appendEvent(SimEvent.builder()
                     .type(SimEvent.Type.BELIEF_REVISED)
                     .sourceId(rumorId)
                     .severity(clamp01(unsupported.size() / 10.0))
                     .visibility(0.2)
-                    .payload(Map.of(
-                            "retracted", claim.getAtomKey(),
-                            "trigger", refutation.getAtomKey(),
-                            "revisedBelievers", unsupported.size(),
-                            "unsupportedAtoms", collapsedSorted))
+                    .payload(revisionPayload)
                     .build());
         }
+    }
+
+    private record MapRevisionResult(
+            Set<String> unsupportedAtoms,
+            Set<String> weakenedAtoms,
+            Map<String, Double> revisedValues) {
+    }
+
+    /**
+     * Run Kompile's {@link BeliefReviser#retractReviseAndPurge} over the dependency neighborhood
+     * of {@code retractedSupport}: builds a compact PSL program over derived facts depending on
+     * that support, indexes justifications, retracts the support, purges unsupported inferred atoms,
+     * and re-runs MAP inference so weakened atoms get consistent post-retraction soft truth values.
+     */
+    private MapRevisionResult runMapBeliefRevision(WorldSimState state, String retractedSupport) {
+        List<WorldFact> dependents = state.getWorldFacts().stream()
+                .filter(f -> !f.isObserved() && f.getAtomKey() != null
+                        && supportsOf(f).contains(retractedSupport))
+                .sorted(Comparator.comparing(WorldFact::getAtomKey))
+                .toList();
+        if (dependents.isEmpty()) {
+            return null;
+        }
+        try {
+            FactStore factStore = new FactStore();
+            InMemoryInferredFactStore inferredStore = new InMemoryInferredFactStore();
+            PslProgram preProgram = new PslProgram();
+            PslProgram reviseProgram = new PslProgram();
+            preProgram.addRule("2.0: Supports(S, D) & ActiveSupport(S) -> Holds(D) ^2");
+            preProgram.addRule("0.2: !Holds(D) ^2");
+            preProgram.declareClosed("Supports", 2);
+            reviseProgram.addRule("2.0: Supports(S, D) & ActiveSupport(S) -> Holds(D) ^2");
+            reviseProgram.addRule("0.2: !Holds(D) ^2");
+            reviseProgram.declareClosed("Supports", 2);
+
+            Instant deterministicTime = Instant.EPOCH.plusSeconds(Math.max(0, state.getWeek()));
+            Map<String, String> holdsKeyToAtom = new LinkedHashMap<>();
+            Set<String> seenSupports = new TreeSet<>();
+            for (WorldFact dep : dependents) {
+                String depId = sanitizePslConst(dep.getAtomKey());
+                String holdsKey = PslAtom.ground("Holds", depId).key();
+                holdsKeyToAtom.put(holdsKey, dep.getAtomKey());
+                preProgram.target("Holds", depId);
+                reviseProgram.target("Holds", depId);
+                inferredStore.store(InferredFact.of(
+                        holdsKey, clamp01(dep.getValue()), List.of(), List.of("tms"), "tms", 1L));
+                for (String sup : supportsOf(dep)) {
+                    String supId = sanitizePslConst(sup);
+                    preProgram.observe("Supports", 1.0, supId, depId);
+                    reviseProgram.observe("Supports", 1.0, supId, depId);
+                    if (seenSupports.add(supId)) {
+                        String activeKey = PslAtom.ground("ActiveSupport", supId).key();
+                        factStore.assertFact(Fact.soft(activeKey, 1.0, "tms", deterministicTime));
+                    }
+                }
+            }
+            factStore.applyToProgram(preProgram);
+            HlMrfMapInference.Result preResult = HlMrfMapInference.solve(preProgram);
+            JustificationIndex index = JustificationIndex.build(preResult, factStore);
+            String retractedKey = PslAtom.ground("ActiveSupport", sanitizePslConst(retractedSupport)).key();
+            BeliefReviser.RevisionOutcome raw = BeliefReviser.retractReviseAndPurge(
+                    retractedKey, reviseProgram, factStore, index, inferredStore);
+
+            Set<String> mappedUnsupported = new TreeSet<>();
+            for (String k : raw.revision().unsupportedAtoms()) {
+                String mapped = holdsKeyToAtom.get(k);
+                if (mapped != null) {
+                    mappedUnsupported.add(mapped);
+                }
+            }
+            Set<String> mappedWeakened = new TreeSet<>();
+            for (String k : raw.revision().weakenedAtoms()) {
+                String mapped = holdsKeyToAtom.get(k);
+                if (mapped != null) {
+                    mappedWeakened.add(mapped);
+                }
+            }
+            Map<String, Double> mappedValues = new LinkedHashMap<>();
+            holdsKeyToAtom.forEach((holdsKey, atomKey) -> {
+                if (raw.newResult().values().containsKey(holdsKey)) {
+                    mappedValues.put(atomKey, raw.newResult().values().get(holdsKey));
+                }
+            });
+            return new MapRevisionResult(mappedUnsupported, mappedWeakened, mappedValues);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static String sanitizePslConst(String raw) {
+        return raw == null ? "unknown" : raw.replaceAll("[^A-Za-z0-9_]", "_");
     }
 
     private void bumpBelieverSuspicion(WorldSimState state, WorldFact claim) {

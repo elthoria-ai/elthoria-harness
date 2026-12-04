@@ -34,6 +34,8 @@ import ai.elthoria.worldsim.model.WorldInconsistency;
 import ai.elthoria.worldsim.model.WorldSimState;
 import ai.elthoria.worldsim.settings.GameSettings;
 import ai.elthoria.worldsim.spi.WorldKnowledgeSource;
+import ai.kompile.graph.reasoning.argument.AdjudicatedVerdict;
+import ai.kompile.graph.reasoning.argument.DossierAdjudicator;
 import ai.kompile.graph.reasoning.attribution.TemporalAttributionQuery;
 import ai.kompile.graph.reasoning.attribution.TemporalAttributionResult;
 import ai.kompile.graph.reasoning.attribution.TemporalAttributionService;
@@ -1937,6 +1939,7 @@ public class GraphReasoningSystem {
         Set<String> loreRelations = Set.of("located_in", "serves", "opposes", "descended_from",
                 "worships", "owns_artifact", "contradicts");
         DossierBuilder dossierBuilder = new DossierBuilder();
+        DossierAdjudicator dossierAdjudicator = new DossierAdjudicator();
         InMemoryInferredFactStore inferred = new InMemoryInferredFactStore();
         List<GraphSnapshot.ClaimDossierInsight> dossiers = new ArrayList<>();
         List<GraphSnapshot.Edge> claimEdges = snapshot.getEdges().stream()
@@ -1949,11 +1952,13 @@ public class GraphReasoningSystem {
         for (GraphSnapshot.Edge edge : claimEdges) {
             ClaimDossier dossier = dossierBuilder.assess(build.graph, edge.getFrom(), edge.getType(),
                     edge.getTo(), factStore, inferred, null, null);
+            AdjudicatedVerdict adjudicated = dossierAdjudicator.adjudicate(dossier, 0.5);
+            double blendedScore = clamp01(dossier.fusedScore() * 0.6 + adjudicated.strength() * 0.4);
             dossiers.add(GraphSnapshot.ClaimDossierInsight.builder()
                     .subjectId(edge.getFrom())
                     .predicate(edge.getType())
                     .objectId(edge.getTo())
-                    .fusedScore(round3(clamp01(dossier.fusedScore())))
+                    .fusedScore(round3(blendedScore))
                     .supporting(dossier.supporting().stream().limit(3)
                             .map(DossierItem::description).toList())
                     .refuting(dossier.refuting().stream().limit(3)

@@ -354,7 +354,22 @@ Calling `advance_world_week` executes `WorldSimEngine.simulateWeek(state, action
 
 ---
 
-### 2.6 Durable Persistence Schema (`elthoria-world-simulation-persistence-api`)
+### 2.6 Agent Reasoning & Decision-Making Pipeline (`kompile-graph-reasoning`)
+
+Both NPCs (`elthoria-world-simulation-engine`) and combat advisors (`elthoria-rules-engine`) make decisions using Kompile's graph-reasoning primitives rather than flat scalar rules:
+
+| Decision Layer | Elthoria Service(s) | Kompile Primitives Used | What It Computes |
+| --- | --- | --- | --- |
+| **Epistemic Theory-of-Mind** | `BeliefWorldService` | `SubgraphMaterializer`, `BayesianNetwork` (`NoisyOrCpt`), `VariableElimination`, `MostRelevantExplanation`, `WeightOfEvidence`, `ProbabilisticContradictionDetector` | Materializes a strictly non-omniscient per-agent ego-subgraph, runs multi-hop Bayesian inference (`HostileIntermediary → CompromisedByIntermediary → WillBetray`), and extracts parsimonious MRE/WoE causal drivers |
+| **Dialectical Policy & Combat Arbitration** | `PolicyCollisionSearch`, `CombatTacticalDecisionService`, `GraphReasoningSystem` | Nested `Qbaf`, `QeSemantics`, `AdjudicatorConfig.qe()`, `DossierAdjudicator`, `QbafWeightLearner` | Smooth Quadratic-Energy gradual argumentation with nested premise rebuttals (e.g. Belnap `conflict` attacking `beliefFor`, `lowConfidence` attacking `impact`, `riskTolerance` mitigating `risk`) without DF-QuAD ceiling saturation |
+| **Target-Scoped Knowledge Gate & Graph Planning** | `ActorKnowledgeGate`, `PolicyCollisionSearch`, `SceneMotivationSystem` | `SubgraphMaterializer`, shortest social path, Brandes betweenness centrality | Prevents unrelated rumors from unlocking intrigue against other targets; `BOUNDED_GOAP` unlocks missing epistemic facets (`whyNotUnlock=...`); `INFLUENCE_GRAPH_SEARCH` discovers multi-hop social bridges (`socialPath=...`) and network brokers (`broker=...`); scenes reflect `WillBetray` posteriors and contested dossiers |
+| **Sensitivity, VoI & Crisis Abduction** | `WorldInsightService`, `TerminalStateSystem` | `SensitivityAnalyzer`, `InformationGainEstimator`, `MostRelevantExplanation`, `WeightOfEvidence` | Spies target highest exact Bayesian EIG + sensitivity unknowns; weekly `"world hinges on..."` uses `SensitivityAnalyzer.rankBySensitivity`; terminal crises surface `mre=` root causes and `woe:` log-odds attributions |
+| **Belief Revision & Counterfactuals** | `TruthMaintenanceService`, `CandidateReasoningService`, `WorldQuantitativeScenarioService` | `BeliefReviser.retractReviseAndPurge`, `JustificationIndex`, `GraphQueryEngine` (`WHY`, `WHY_NOT`, `PATH`, `SCENARIO`, `SOLVE_TARGET`) | Purges solely-dependent facts on debunk while preserving and MAP-downgrading multi-support weakened atoms; surfaces `WHY_NOT` candidate gaps; supports counterfactual `SCENARIO` interventions and `SOLVE_TARGET` goal-seeking over realm stability formulas |
+| **Campaign-Adaptive Weight Learning** | `RuleWeightLearningService`, `NarrativeInferenceService` | `StructuredPerceptronLearner`, `MebnWeightLearner`, `QbafWeightLearner`, `FileWeightStore` | Versions and learns PSL spread weights, MEBN propagation weights (`kind="mebn.*"` / `learnMebnTheory`), and per-evidence-kind QE QBAF weights per campaign |
+
+---
+
+### 2.7 Durable Persistence Schema (`elthoria-world-simulation-persistence-api`)
 
 Rather than stuffing every historical digest and binary artifact into the hot mutable state blob, `elthoria-world-simulation-persistence-api` separates durable storage into **four framework-neutral Java records**:
 
@@ -367,7 +382,7 @@ Rather than stuffing every historical digest and binary artifact into the hot mu
 
 ---
 
-### 2.7 Annotated JSON Skeleton (`WorldSimState`)
+### 2.8 Annotated JSON Skeleton (`WorldSimState`)
 
 Below is a compact, field-accurate skeleton showing how the spatial ANTLR projections, numeric macro state, open-schema EvolvingWorld state, dynamic pressures, and reasoning outputs fit together inside one `WorldSimulationRecord.stateJson`:
 

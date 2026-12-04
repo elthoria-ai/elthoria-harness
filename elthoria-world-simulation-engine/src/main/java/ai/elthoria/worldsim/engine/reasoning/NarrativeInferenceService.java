@@ -34,11 +34,8 @@ import static ai.elthoria.worldsim.engine.SimMath.clamp01;
  * rumor ids embed the week number so same-seed re-runs produce the same ids. No wall-clock
  * or Random is consumed.
  *
- * <p>WEIGHT LEARNING TODO: mebn.* atom feedback does not currently route through
- * RuleWeightLearningService because the FileWeightStore / kind mapping only covers PSL rule
- * families. A MebnWeightLearner backed by a separate FileWeightStore entry can be added
- * when the feedback API is extended to accept atomKey-pattern routing (e.g. kind="mebn.*").
- * For now, MEBN weights (propagation strength) are fixed at the default value.
+ * <p>MEBN propagation strength defaults to {@link #DEFAULT_PROPAGATION_STRENGTH} and can be
+ * tuned via {@link RuleWeightLearningService} ({@code kind="mebn.*"} or {@code learnMebnTheory}).
  */
 @Slf4j
 @Component
@@ -46,8 +43,18 @@ public class NarrativeInferenceService {
 
     private static final double POSTERIOR_THRESHOLD = 0.55;
     private static final int MAX_SUSPECTS_PER_EVENT = 3;
-    // Default propagation strength for the causal theory.
-    private static final double PROPAGATION_STRENGTH = 0.6;
+    private static final double DEFAULT_PROPAGATION_STRENGTH = 0.6;
+    private volatile double propagationStrength = DEFAULT_PROPAGATION_STRENGTH;
+
+    public void setPropagationStrength(double strength) {
+        this.propagationStrength = Double.isFinite(strength)
+                ? Math.max(0.15, Math.min(0.95, strength))
+                : DEFAULT_PROPAGATION_STRENGTH;
+    }
+
+    public double getPropagationStrength() {
+        return propagationStrength;
+    }
     private static final List<String> BETRAYAL_TERMS = List.of(
             "betray", "betrayal", "traitor", "treason", "defect", "turncoat", "double agent");
     private static final List<String> COUP_TERMS = List.of(
@@ -189,7 +196,7 @@ public class NarrativeInferenceService {
 
         for (String relationType : event.relationTypes()) {
             MTheory theory = MebnInferenceService.buildPropagationTheory(
-                    build.graph, entityType, relationType, event.kind().predicate, PROPAGATION_STRENGTH);
+                    build.graph, entityType, relationType, event.kind().predicate, propagationStrength);
             Map<String, Double> posteriors = mebn.infer(build.graph, theory, findings);
             posteriors.entrySet().stream()
                     .sorted(Map.Entry.comparingByKey())

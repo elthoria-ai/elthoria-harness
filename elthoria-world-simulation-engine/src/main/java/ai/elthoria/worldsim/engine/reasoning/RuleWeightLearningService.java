@@ -2,8 +2,12 @@ package ai.elthoria.worldsim.engine.reasoning;
 
 import ai.elthoria.worldsim.model.WorldSimState;
 import ai.elthoria.worldsim.settings.GameSettings;
+import ai.kompile.graph.reasoning.argument.QbafWeightLearner;
 import ai.kompile.graph.reasoning.learning.FileWeightStore;
+import ai.kompile.graph.reasoning.learning.MebnWeightLearner;
 import ai.kompile.graph.reasoning.learning.StructuredPerceptronLearner;
+import ai.kompile.graph.reasoning.mebn.MTheory;
+import ai.kompile.graph.reasoning.model.ReasoningGraph;
 import ai.kompile.graph.reasoning.psl.PslAtom;
 import ai.kompile.graph.reasoning.psl.PslProgram;
 import ai.kompile.graph.reasoning.psl.PslRule;
@@ -61,10 +65,17 @@ public class RuleWeightLearningService {
         return "worldsim-" + simulationId;
     }
 
+    private String mebnProgramId(Long simulationId) {
+        return "worldsim-mebn-" + simulationId;
+    }
+
+    private String qbafProgramId(Long simulationId) {
+        return "worldsim-qbaf-" + simulationId;
+    }
+
     /**
-     * Apply GM feedback: each label names an insight kind (rumor|secret|trust|fear|suspicion)
-     * and whether it felt plausible. Weights move by a small learning-rate step, are clamped
-     * to the catalog range, saved as a new version, and written back into live settings.
+     * Apply GM feedback: supports both PSL rule families (rumor|secret|trust|fear|suspicion)
+     * and MEBN narrative propagation feedback ({@code kind="mebn"} or {@code kind="mebn.*"}).
      */
     public int applyFeedback(Long simulationId, WorldSimState state,
                              List<Map<String, Object>> labels) {
@@ -72,11 +83,26 @@ public class RuleWeightLearningService {
                 || labels == null || labels.isEmpty()) {
             return -1;
         }
+        List<Map<String, Object>> mebnLabels = labels.stream()
+                .filter(l -> String.valueOf(l.getOrDefault("kind", "")).startsWith("mebn"))
+                .toList();
+        List<Map<String, Object>> pslLabels = labels.stream()
+                .filter(l -> !String.valueOf(l.getOrDefault("kind", "")).startsWith("mebn"))
+                .toList();
+
+        int version = -1;
+        if (!mebnLabels.isEmpty()) {
+            version = applyMebnFeedbackLabels(simulationId, mebnLabels);
+        }
+        if (pslLabels.isEmpty()) {
+            return version;
+        }
+
         GameSettings.GraphReasoning graph = state.getGameSettings().getGraphReasoning();
         Map<String, Double> weights = currentWeights(graph);
         int epochs = Math.max(1, graph.getWeightLearnEpochs());
         double step = 0.12 * epochs / 5.0;
-        List<FeedbackSignal> signals = labels.stream()
+        List<FeedbackSignal> signals = pslLabels.stream()
                 .map(this::feedbackSignal)
                 .toList();
         Map<String, Double> requestedDeltas = requestedDeltas(signals, step);
@@ -90,9 +116,73 @@ public class RuleWeightLearningService {
         }
         weights.replaceAll((key, value) -> clamp(value, 0.0, 6.0));
         applyWeights(graph, weights);
-        int version = store().save(programId(simulationId), weights);
+        version = store().save(programId(simulationId), weights);
         log.info("World-sim weight learning: saved version {} for sim {}", version, simulationId);
         return version;
+    }
+
+    /** Adjust and version the MEBN narrative propagation strength from {@code mebn.*} feedback. */
+    private int applyMebnFeedbackLabels(Long simulationId, List<Map<String, Object>> mebnLabels) {
+        double current = loadMebnPropagationStrength(simulationId);
+        double delta = 0.0;
+        for (Map<String, Object> label : mebnLabels) {
+            boolean plausible = Boolean.parseBoolean(String.valueOf(label.getOrDefault("plausible", "true")));
+            delta += plausible ? 0.06 : -0.06;
+        }
+        double updated = clamp(current + delta, 0.15, 0.95);
+        return store().save(mebnProgramId(simulationId), Map.of("propagationStrength", updated));
+    }
+
+    /**
+     * Learn MEBN noisy-OR edge strengths directly against a grounded {@link ReasoningGraph}
+     * via Kompile's {@link MebnWeightLearner} and persist the updated propagation strength.
+     */
+    public MTheory learnMebnTheory(Long simulationId, MTheory theory, ReasoningGraph graph,
+                                   Map<String, Double> targetPosteriors, int epochs) {
+        MebnWeightLearner learner = new MebnWeightLearner(0.05, 1e-4, 4, 1234L);
+        MTheory updated = learner.learn(theory, graph, targetPosteriors, Math.max(1, epochs));
+        double meanStrength = updated.getMFrags().stream()
+                .flatMap(f -> f.getEdgeStrengths().values().stream())
+                .mapToDouble(Double::doubleValue)
+                .average()
+                .orElse(0.6);
+        store().save(mebnProgramId(simulationId),
+                Map.of("propagationStrength", clamp(meanStrength, 0.15, 0.95)));
+        return updated;
+    }
+
+    /** Load persisted MEBN propagation strength (defaults to 0.6 when none learned yet). */
+    public double loadMebnPropagationStrength(Long simulationId) {
+        if (simulationId == null) {
+            return 0.6;
+        }
+        return store().latest(mebnProgramId(simulationId))
+                .map(m -> clamp(m.getOrDefault("propagationStrength", 0.6), 0.15, 0.95))
+                .orElse(0.6);
+    }
+
+    /**
+     * Learn per-evidence-kind QBAF weights under smooth QE semantics using Kompile's
+     * {@link QbafWeightLearner} and persist them in {@link FileWeightStore}.
+     */
+    public QbafWeightLearner.LearnResult learnQbafWeights(
+            Long simulationId, List<QbafWeightLearner.LabeledClaim> labeledClaims) {
+        QbafWeightLearner learner = new QbafWeightLearner(
+                QbafWeightLearner.LearnerConfig.defaults(),
+                QbafWeightLearner.SemanticsStrategy.QE);
+        QbafWeightLearner.LearnResult result = learner.learn(labeledClaims);
+        if (simulationId != null && !result.effectiveWeights().isEmpty()) {
+            store().save(qbafProgramId(simulationId), new LinkedHashMap<>(result.effectiveWeights()));
+        }
+        return result;
+    }
+
+    /** Load persisted per-evidence-kind QBAF weights, or an empty map if none learned. */
+    public Map<String, Double> loadQbafWeights(Long simulationId) {
+        if (simulationId == null) {
+            return Map.of();
+        }
+        return store().latest(qbafProgramId(simulationId)).orElse(Map.of());
     }
 
     /** Load the latest learned weights into the live settings, if any exist. */

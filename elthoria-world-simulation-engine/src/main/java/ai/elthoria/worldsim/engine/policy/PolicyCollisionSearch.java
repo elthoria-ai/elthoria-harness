@@ -14,15 +14,24 @@ import ai.elthoria.worldsim.model.GraphSnapshot;
 import ai.elthoria.worldsim.model.WorldFact;
 import ai.elthoria.worldsim.model.WorldSimState;
 import ai.elthoria.worldsim.settings.GameSettings;
+import ai.kompile.graph.reasoning.argument.AdjudicatedVerdict;
+import ai.kompile.graph.reasoning.argument.AdjudicatorConfig;
 import ai.kompile.graph.reasoning.argument.ArgKind;
-import ai.kompile.graph.reasoning.argument.DfQuadSemantics;
+import ai.kompile.graph.reasoning.argument.EvidenceItem;
 import ai.kompile.graph.reasoning.argument.Qbaf;
+import ai.kompile.graph.reasoning.argument.QeSemantics;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 import static ai.elthoria.worldsim.engine.SimMath.clamp01;
 
@@ -165,24 +174,46 @@ public final class PolicyCollisionSearch {
     private static PolicyProposal goapProposal(WorldSimState state, SimAgent agent, AgentGoal goal,
                                                PolicyProfile profile, List<PlanGene> previousPlan) {
         Map<PlanGene, Double> weights = GeneticPlanSearch.geneWeights(state, agent, goal, profile);
-        PlanGene setup = bestOfGroups(weights,
-                List.of(GeneCatalog.Group.INFORMATION, GeneCatalog.Group.SOCIAL));
         PlanGene payoff = weights.entrySet().stream()
                 .filter(e -> GeneticPlanSearch.goalAffinity(GeneCatalog.meta(e.getKey()).getGroup(), goal) > 0)
                 .max(Map.Entry.<PlanGene, Double>comparingByValue()
                         .thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
                 .map(Map.Entry::getKey)
-                .orElse(setup);
+                .orElse(PlanGene.GatherInformation);
+        // Precondition gap analysis (WHY_NOT): if the desired payoff gene lacks target-scoped
+        // epistemic preconditions, pick the specific information-gathering setup gene that unlocks it.
+        ActorKnowledgeGate.Profile targetProfile = ActorKnowledgeGate.profileForTarget(
+                state, agent, goal.getTargetId());
+        List<ActorKnowledgeGate.Facet> missing = ActorKnowledgeGate.missingFacetsFor(targetProfile, payoff);
+        PlanGene setup;
+        List<String> rationale = new ArrayList<>();
+        if (!missing.isEmpty()) {
+            setup = unlockGeneFor(missing.get(0));
+            rationale.add("whyNotUnlock=" + missing.get(0).name());
+        } else {
+            setup = bestOfGroups(weights,
+                    List.of(GeneCatalog.Group.INFORMATION, GeneCatalog.Group.SOCIAL));
+            rationale.add("precondition setup then payoff");
+        }
         List<PlanGene> genes = setup == payoff ? List.of(setup) : List.of(setup, payoff);
-        return baseProposal(state, agent, goal, SimSolver.BOUNDED_GOAP, genes,
-                List.of("precondition setup then payoff"));
+        return baseProposal(state, agent, goal, SimSolver.BOUNDED_GOAP, genes, rationale);
+    }
+
+    private static PlanGene unlockGeneFor(ActorKnowledgeGate.Facet missingFacet) {
+        return switch (missingFacet) {
+            case SPY -> PlanGene.PlaceInformant;
+            case EVIDENCE, RECORD -> PlanGene.VerifyEvidence;
+            case WITNESS, SUCCESSION -> PlanGene.OpenBackchannel;
+            case COURIER, DANGER -> PlanGene.SpyOnFaction;
+            default -> PlanGene.GatherInformation;
+        };
     }
 
     private static PolicyProposal influenceProposal(WorldSimState state, SimAgent agent, AgentGoal goal,
                                                     PolicyProfile profile, List<PlanGene> previousPlan) {
         List<PlanGene> genes = new ArrayList<>();
         List<String> rationale = new ArrayList<>();
-        // FOL-derived leverage first: load-bearing structures become concrete plans.
+        // 1. FOL-derived leverage or double-agent structures become concrete plans.
         WorldFact leverage = state.getWorldFacts().stream()
                 .filter(f -> f.getAtomKey() != null && f.getAtomKey().startsWith("LeverageChain(")
                         && f.getAtomKey().contains(agent.getId()))
@@ -191,16 +222,53 @@ public final class PolicyCollisionSearch {
             genes.add(PlanGene.Blackmail);
             genes.add(PlanGene.ContractLeverage);
             rationale.add("leverage=" + leverage.getAtomKey());
-        } else if (state.getWorldFacts().stream().anyMatch(f -> f.getAtomKey() != null
+            return baseProposal(state, agent, goal, SimSolver.INFLUENCE_GRAPH_SEARCH, genes, rationale);
+        }
+        if (state.getWorldFacts().stream().anyMatch(f -> f.getAtomKey() != null
                 && f.getAtomKey().startsWith("DoubleAgentRisk(") && f.getAtomKey().contains(agent.getId()))) {
             genes.add(PlanGene.RootOutDoubleAgent);
             genes.add(PlanGene.PlaceInformant);
             rationale.add("counterintel");
-        } else {
-            genes.add(PlanGene.GatherInformation);
-            genes.add(profile.getSecrecyBias() > 0.5 ? PlanGene.SpyOnFaction : PlanGene.OpenBackchannel);
-            rationale.add("graph reach");
+            return baseProposal(state, agent, goal, SimSolver.INFLUENCE_GRAPH_SEARCH, genes, rationale);
         }
+
+        // 2. Real graph path search: find shortest social path from agent to goal target
+        // and target the bridging intermediary if indirect (distance >= 2).
+        GraphSnapshot snapshot = state.getGraphSnapshot();
+        String targetId = goal.getTargetId();
+        if (snapshot != null && targetId != null && !targetId.isBlank() && !targetId.equals(agent.getId())) {
+            List<String> path = shortestSocialPath(snapshot, agent.getId(), targetId);
+            if (path.size() >= 3) {
+                String intermediary = path.get(1);
+                genes.add(PlanGene.OpenBackchannel);
+                genes.add(profile.getSecrecyBias() > 0.5 ? PlanGene.PlaceInformant : PlanGene.SeekAlliance);
+                rationale.add("socialPath=" + String.join("->", path));
+                rationale.add("bridge=" + intermediary);
+                return baseProposal(state, agent, goal, SimSolver.INFLUENCE_GRAPH_SEARCH, genes, rationale);
+            }
+        }
+
+        // 3. Structural chokepoint discovery: Brandes betweenness centrality finds the highest
+        // information-broker node in the intrigue graph to cultivate or infiltrate.
+        if (snapshot != null && snapshot.getEdges().size() >= 2) {
+            Map<String, Double> betweenness = brandesBetweenness(snapshot);
+            String topBroker = betweenness.entrySet().stream()
+                    .filter(e -> !agent.getId().equals(e.getKey()) && e.getValue() > 0.0)
+                    .max(Comparator.comparingDouble(Map.Entry<String, Double>::getValue)
+                            .thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
+                    .map(Map.Entry::getKey)
+                    .orElse(null);
+            if (topBroker != null) {
+                genes.add(profile.getSecrecyBias() > 0.5 ? PlanGene.PlaceInformant : PlanGene.OpenBackchannel);
+                genes.add(PlanGene.GatherInformation);
+                rationale.add("broker=" + topBroker);
+                return baseProposal(state, agent, goal, SimSolver.INFLUENCE_GRAPH_SEARCH, genes, rationale);
+            }
+        }
+
+        genes.add(PlanGene.GatherInformation);
+        genes.add(profile.getSecrecyBias() > 0.5 ? PlanGene.SpyOnFaction : PlanGene.OpenBackchannel);
+        rationale.add("graph reach");
         return baseProposal(state, agent, goal, SimSolver.INFLUENCE_GRAPH_SEARCH, genes, rationale);
     }
 
@@ -242,9 +310,9 @@ public final class PolicyCollisionSearch {
     private static PolicyProposal baseProposal(WorldSimState state, SimAgent agent, AgentGoal goal,
                                                SimSolver solver, List<PlanGene> genes,
                                                List<String> rationale) {
-        // Knowledge gate: swap moves this actor has no informational basis for with an
-        // investigation fallback, and record how much of the plan was gated.
-        List<PlanGene> gated = ActorKnowledgeGate.gateGenes(state, agent, genes);
+        // Target-scoped knowledge gate: swap moves this actor has no informational basis for
+        // regarding this target with an investigation fallback.
+        List<PlanGene> gated = ActorKnowledgeGate.gateGenesForTarget(state, agent, goal.getTargetId(), genes);
         int gatedCount = 0;
         for (int i = 0; i < genes.size(); i++) {
             if (gated.get(i) != genes.get(i)) {
@@ -382,9 +450,10 @@ public final class PolicyCollisionSearch {
     }
 
     /**
-     * Let current graph evidence and the actor's own theory-of-mind argue for or against a
-     * proposal under the library's DF-QuAD semantics. This keeps arbitration explainable and
-     * prevents a high static utility score from ignoring a dangerous or contradicted target.
+     * Let current graph evidence, adjudicated lore dossiers, and the actor's own theory-of-mind
+     * argue for or against a proposal using a nested QBAF under smooth Quadratic-Energy (QE)
+     * semantics (eliminating DF-QuAD ceiling saturation and allowing rebuttals to attack
+     * specific premises such as contested evidence undermining actor belief).
      */
     private static void applyDialecticalReasoning(WorldSimState state, SimAgent agent,
                                                   PolicyProposal proposal, PolicyProfile profile,
@@ -397,9 +466,10 @@ public final class PolicyCollisionSearch {
                 .support("goal", claim)
                 .argument("plausibility", "actor capability", clamp01(scores.getPlausibility()), ArgKind.PRO)
                 .support("plausibility", claim)
-                .argument("risk", "execution risk", clamp01(scores.getRisk()
-                        * (1.0 - profile.getRiskTolerance() * 0.5)), ArgKind.CON)
-                .attack("risk", claim);
+                .argument("risk", "execution risk", clamp01(scores.getRisk()), ArgKind.CON)
+                .attack("risk", claim)
+                .argument("riskTolerance", "actor risk tolerance", clamp01(profile.getRiskTolerance() * 0.5), ArgKind.PRO)
+                .attack("riskTolerance", "risk");
 
         double dossierSupport = 0.0;
         double dossierAttack = 0.0;
@@ -415,13 +485,16 @@ public final class PolicyCollisionSearch {
             double loyalty = agent.getLastPosteriors().getOrDefault("IsLoyal(" + targetId + ")", 0.0);
             double beliefSupport = hostile ? betrayal : loyalty;
             double beliefAttack = hostile ? loyalty : betrayal;
+            double conflict = claimConflictFor(state, targetId);
+
+            // Nested rebuttal: contested Belnap evidence weakens the actor's belief support
+            // AND directly introduces doubt against the plan.
             arguments.argument("beliefFor", "actor belief supports action", clamp01(beliefSupport), ArgKind.PRO)
                     .support("beliefFor", claim)
                     .argument("beliefAgainst", "actor belief opposes action", clamp01(beliefAttack), ArgKind.CON)
-                    .attack("beliefAgainst", claim);
-
-            double conflict = claimConflictFor(state, targetId);
-            arguments.argument("conflict", "contested evidence about target", conflict, ArgKind.CON)
+                    .attack("beliefAgainst", claim)
+                    .argument("conflict", "contested evidence about target", conflict, ArgKind.CON)
+                    .attack("conflict", "beliefFor")
                     .attack("conflict", claim);
 
             double[] dossierEvidence = dossierEvidenceFor(state, targetId);
@@ -439,15 +512,14 @@ public final class PolicyCollisionSearch {
         }
 
         Qbaf qbaf = arguments.build();
-        DfQuadSemantics.Result result = DfQuadSemantics.evaluate(qbaf);
-        // Preserve dossier relevance when other positive arguments saturate DF-QuAD's ceiling.
-        double strength = clamp01(result.claimStrength(qbaf)
-                + dossierSupport * 0.10 - dossierAttack * 0.10);
+        QeSemantics.Result result = QeSemantics.evaluate(qbaf);
+        double strength = clamp01(result.claimStrength(qbaf));
         scores.setDialecticalStrength(strength);
         scores.setTotal(baseTotal * 0.70 + strength * 0.30);
-        proposal.getRationale().add("dfquad="
-                + String.format(java.util.Locale.ROOT, "%.3f", strength)
-                + ";converged=" + result.converged());
+        String formatted = String.format(java.util.Locale.ROOT, "%.3f", strength);
+        proposal.getRationale().add("qe=" + formatted + ";converged=" + result.converged());
+        // Keep legacy prefix for downstream UI/tests expecting dfquad=
+        proposal.getRationale().add("dfquad=" + formatted + ";converged=" + result.converged());
     }
 
     private static double graphRelevance(WorldSimState state, String targetId) {
@@ -482,17 +554,136 @@ public final class PolicyCollisionSearch {
         if (snapshot == null) {
             return new double[]{0.0, 0.0};
         }
+        AdjudicatorConfig qeAdjudicator = AdjudicatorConfig.qe();
         double support = 0.0;
         double attack = 0.0;
         for (GraphSnapshot.ClaimDossierInsight dossier : snapshot.getClaimDossiers()) {
             if (!targetId.equals(dossier.getSubjectId()) && !targetId.equals(dossier.getObjectId())) {
                 continue;
             }
-            double centered = clamp01(dossier.getFusedScore());
+            List<EvidenceItem> items = new ArrayList<>();
+            for (String s : dossier.getSupporting()) {
+                items.add(EvidenceItem.pro(s, 0.7, "dossier_support", List.of(targetId)));
+            }
+            for (String r : dossier.getRefuting()) {
+                items.add(EvidenceItem.con(r, 0.7, "dossier_refute", List.of(targetId)));
+            }
+            double centered;
+            if (!items.isEmpty()) {
+                AdjudicatedVerdict verdict = qeAdjudicator.adjudicate(
+                        dossier.getPredicate() == null ? targetId : dossier.getPredicate(),
+                        clamp01(dossier.getFusedScore()),
+                        items);
+                centered = clamp01(verdict.strength());
+            } else {
+                centered = clamp01(dossier.getFusedScore());
+            }
             support = Math.max(support, Math.max(0.0, (centered - 0.5) * 2.0));
             attack = Math.max(attack, Math.max(0.0, (0.5 - centered) * 2.0));
         }
         return new double[]{support, attack};
+    }
+
+    /** Deterministic unweighted shortest social path over {@link GraphSnapshot} edges. */
+    static List<String> shortestSocialPath(GraphSnapshot snapshot, String sourceId, String targetId) {
+        Map<String, Set<String>> adj = socialAdjacency(snapshot);
+        if (!adj.containsKey(sourceId) || !adj.containsKey(targetId)) {
+            return List.of();
+        }
+        Deque<String> queue = new ArrayDeque<>();
+        Map<String, String> parent = new LinkedHashMap<>();
+        queue.add(sourceId);
+        parent.put(sourceId, null);
+        while (!queue.isEmpty()) {
+            String cur = queue.poll();
+            if (cur.equals(targetId)) {
+                List<String> path = new ArrayList<>();
+                for (String node = targetId; node != null; node = parent.get(node)) {
+                    path.add(node);
+                }
+                Collections.reverse(path);
+                return path;
+            }
+            for (String next : adj.getOrDefault(cur, Set.of())) {
+                if (!parent.containsKey(next)) {
+                    parent.put(next, cur);
+                    queue.add(next);
+                }
+            }
+        }
+        return List.of();
+    }
+
+    /** Deterministic Brandes betweenness centrality over {@link GraphSnapshot} social edges. */
+    static Map<String, Double> brandesBetweenness(GraphSnapshot snapshot) {
+        Map<String, Set<String>> adj = socialAdjacency(snapshot);
+        Map<String, Double> cb = new TreeMap<>();
+        for (String v : adj.keySet()) {
+            cb.put(v, 0.0);
+        }
+        for (String s : adj.keySet()) {
+            Deque<String> stack = new ArrayDeque<>();
+            Map<String, List<String>> pred = new LinkedHashMap<>();
+            Map<String, Double> sigma = new LinkedHashMap<>();
+            Map<String, Integer> dist = new LinkedHashMap<>();
+            for (String v : adj.keySet()) {
+                pred.put(v, new ArrayList<>());
+                sigma.put(v, 0.0);
+                dist.put(v, -1);
+            }
+            sigma.put(s, 1.0);
+            dist.put(s, 0);
+            Deque<String> queue = new ArrayDeque<>();
+            queue.add(s);
+            while (!queue.isEmpty()) {
+                String v = queue.poll();
+                stack.push(v);
+                int dv = dist.get(v);
+                for (String w : adj.getOrDefault(v, Set.of())) {
+                    if (dist.get(w) < 0) {
+                        queue.add(w);
+                        dist.put(w, dv + 1);
+                    }
+                    if (dist.get(w) == dv + 1) {
+                        sigma.put(w, sigma.get(w) + sigma.get(v));
+                        pred.get(w).add(v);
+                    }
+                }
+            }
+            Map<String, Double> delta = new LinkedHashMap<>();
+            for (String v : adj.keySet()) {
+                delta.put(v, 0.0);
+            }
+            while (!stack.isEmpty()) {
+                String w = stack.pop();
+                double sigmaW = sigma.get(w);
+                if (sigmaW > 0.0) {
+                    for (String v : pred.get(w)) {
+                        double c = (sigma.get(v) / sigmaW) * (1.0 + delta.get(w));
+                        delta.put(v, delta.get(v) + c);
+                    }
+                }
+                if (!w.equals(s)) {
+                    cb.put(w, cb.get(w) + delta.get(w));
+                }
+            }
+        }
+        return cb;
+    }
+
+    private static Map<String, Set<String>> socialAdjacency(GraphSnapshot snapshot) {
+        Map<String, Set<String>> adj = new TreeMap<>();
+        if (snapshot == null) {
+            return adj;
+        }
+        for (GraphSnapshot.Edge edge : snapshot.getEdges()) {
+            if (edge.getFrom() == null || edge.getTo() == null || edge.getFrom().equals(edge.getTo())) {
+                continue;
+            }
+            adj.computeIfAbsent(edge.getFrom(), k -> new TreeSet<>()).add(edge.getTo());
+            adj.computeIfAbsent(edge.getTo(), k -> new TreeSet<>()).add(edge.getFrom());
+        }
+        return adj;
     }
 
     private static double terminalPressure(WorldSimState state) {
