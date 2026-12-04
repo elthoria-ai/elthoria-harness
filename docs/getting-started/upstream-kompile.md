@@ -34,6 +34,9 @@ Elthoria Harness is built specifically to run on top of the upstream **[Kompile 
 2. **One folder-scoped knowledge identity.** `${ELTHORIA_HOME:-~/.elthoria}/kompile-harness` is the single Kompile project and knowledge-base identity (`kompile-harness-knowledge`). Managed documents live in `data/input_documents/elthoria/`, and crawl/graph artifacts persist under `data/crawls/kompile-harness-knowledge/` (including `graph.kgraph`). Elthoria **never** launches a second Kompile server; in child mode (`ELTHORIA_KOMPILE_HARNESS_CHILD=true`), legacy remote Kompile config is force-disabled.
 3. **Separate install roots.** Elthoria installs under `~/.elthoria`; Kompile lives under `~/.kompile`. Upgrading either component never clobbers the other's binaries, credentials, or workspaces.
 
+> [!TIP]
+> For a complete architectural breakdown of how Elthoria's authoritative DB, `elthoria-memory`, journals/Lorebooks, folder-local `.kgraph` KB, and Kompile's persistent `<memory_context>` work together on every turn, read the **[Memory Deep Dive](/concepts/memory)**.
+
 ---
 
 ## Generated harness workspace layout

@@ -57,4 +57,4 @@ The Content Workbench never calls a model or launches a crawler itself. It regis
 - **Atomic guarded roll-table import:** `elthoria_content_playable_import` (`apply`) requires `recordId`, `expectedRevision`, `destination: "table_roller_catalog"`, `expectedDestinationRevision: 0`, `digest`, `expectedDestinationFingerprint`, and `idempotencyKey`. Identical retries replay cleanly; any conflict fails closed.
 - **No play-state side effects:** Content intake, review, publication, qualification, and catalog import never mutate campaigns, combat trackers, or the play dashboard.
 
-Walk through the entire pipeline step by step in **[Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)**.
+Walk through the entire pipeline step by step in **[Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)**, or read the **[Memory Deep Dive](/concepts/memory)** to see how the folder-local knowledge base fits alongside authoritative canon, `elthoria-memory`, Lorebooks, and Kompile persistent memory.

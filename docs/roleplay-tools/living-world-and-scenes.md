@@ -110,4 +110,4 @@ Bridge tactical/sheet NPCs (`NpcMcpTools`) into autonomous living-world actors:
 | `search_lorebook_entries` | Search entries by trigger keyword, content, or GM comment |
 | `get_activated_entries` | Test which Lorebook entries activate for recent conversation text (with exact content, position, and insertion order) so the external GM stays consistent with world lore |
 
-See **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)** and **[Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)**.
+See **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)**, **[Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)**, and the **[Memory Deep Dive](/concepts/memory)**.

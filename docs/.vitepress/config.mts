@@ -47,6 +47,7 @@ export default defineConfig({
 
     nav: [
       { text: 'Getting Started', link: '/getting-started/' },
+      { text: 'Memory', link: '/concepts/memory' },
       { text: 'Walkthroughs', link: '/walkthroughs/' },
       { text: 'Roleplay Tools', link: '/roleplay-tools/' },
       { text: 'CLI & MCP', link: '/reference/cli-and-launcher' },
@@ -64,6 +65,13 @@ export default defineConfig({
           { text: 'Quick Start', link: '/getting-started/' },
           { text: 'Installation, Builds & Spins', link: '/getting-started/installation' },
           { text: 'Upstream Kompile Harness', link: '/getting-started/upstream-kompile' }
+        ]
+      },
+      {
+        text: 'Concepts & Architecture',
+        collapsed: false,
+        items: [
+          { text: 'Memory Deep Dive', link: '/concepts/memory' }
         ]
       },
       {
@@ -108,6 +116,7 @@ export default defineConfig({
           { text: 'Starting & Remote Sign-In', link: 'https://getkompile.github.io/kompile/getting-started/agent-walkthroughs' },
           { text: 'Slash Commands (/)', link: 'https://getkompile.github.io/kompile/cli/slash-commands' },
           { text: 'MCP Architecture & Tools', link: 'https://getkompile.github.io/kompile/mcp/server-architecture' },
+          { text: 'Persistent Memory', link: 'https://getkompile.github.io/kompile/concepts/memory' },
           { text: 'Knowledge Graphs & Reasoning', link: 'https://getkompile.github.io/kompile/concepts/graphs-and-reasoning' },
           { text: 'Local Models (local-runtime)', link: 'https://getkompile.github.io/kompile/local-models/' },
           { text: 'Spins & Extensions', link: 'https://getkompile.github.io/kompile/cli/spins' }
