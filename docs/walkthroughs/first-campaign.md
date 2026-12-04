@@ -72,7 +72,41 @@ Now whenever you start Session 2 next week and run **`/elthoria-recap`**, Elthor
 
 ---
 
-## Step 6: Check the dashboard & verify restart persistence
+## Step 6: Switch cleanly In Character (IC) and Out of Character (OOC)
+
+During live play, you will constantly bounce between talking **in character** to NPCs and pausing **out of character** to check rules, math, or plot options. Practice the rhythm right here on the docks with **Harbor Master Pell**:
+
+### 1. Speak In Character (IC)
+Just act or speak naturally — no special command needed:
+
+> *Rowan steps onto the slick dock planks and meets Harbor Master Pell's eyes. "Two nights dark, Pell. Who holds the brass key to the South Beacon shutter?"*
+
+Your AI GM stays in voice as Pell, answering only from what Pell knows and wants — keeping GM secrets hidden.
+
+### 2. Pause Out of Character (`OOC:`)
+Before Rowan commits to an accusation, step out of the scene with **`OOC:`** so nothing advances or mutates accidentally:
+
+> *`OOC:` What is Rowan's Sense Motive modifier right now, and can he tell if Pell is nervous without making it obvious?*
+
+Or check a rule without breaking the story:
+
+> *`OOC:` `/elthoria-rules` — Does Sense Motive take an action in Pathfinder 1e or can Rowan read Pell's hunch during conversation?*
+
+*(Want to check stats, gear, or maps completely silently without adding anything to chat? Open the **Play Panels** in `elthoria web`, or check **Characters** / **Bonus Calculator** / **Ask the world** in Elthoria Game.)*
+
+### 3. Step Back In Character (`Back IC:`)
+Drop the `OOC:` tag (or lead with **`Back IC:`**) to pick up the exact moment you paused:
+
+> *Back IC: Rowan keeps his tone steady, watches Pell's hands, and asks, "Who paid you to look the other way?" Roll Sense Motive.*
+
+Elthoria rolls Rowan's Sense Motive against Pell's Bluff, updates any relevant notes, and continues the scene in character.
+
+> [!TIP]
+> **GM-only sidebars:** If you are running a group or solo game and want behind-the-screen prep mid-scene, use **`OOC (GM):`** (for example, *"`OOC (GM):` Put a smuggler in stealth at the far end of the pier — don't reveal him to Rowan yet."*). Keep GM panels off shared player screens.
+
+---
+
+## Step 7: Check the dashboard & verify restart persistence
 
 Ask your AI GM:
 

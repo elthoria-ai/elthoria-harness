@@ -4,7 +4,22 @@ This guide shows how Game Masters and solo players use Elthoria during live play
 
 ---
 
-## 1. Running a smooth combat turn (without mental math)
+## 1. Going In Character (IC) and Out of Character (OOC)
+
+In a real session, you constantly shift between roleplaying a scene and pausing for table talk. Keeping the boundary clear guarantees your AI GM never mistakes a rules question for a committed action — and never breaks immersion mid-dialogue:
+
+- **Stay In Character (IC):** Speak or describe your character's actions naturally (e.g., *Rowan taps the lantern glass. "Who ordered the South Beacon snuffed?"*). Add **`/elthoria-turn`** whenever an action needs a roll, movement, or state update. Your AI GM stays in scene and voices NPCs strictly from what they know.
+- **Step Out of Character (`OOC:`):** Prefix table talk with **`OOC:`** or **`(OOC)`** whenever you want to pause the scene without advancing time:
+  - Check numbers or rules: *`OOC:` Break down Rowan's AC* or *`OOC:` `/elthoria-rules` how does cover interact with ranged attacks?*
+  - Fix a mistake: *`OOC:` Hold on — undo that last strike, the smuggler had partial cover.*
+  - Test a branch safely: *`OOC:` Run a what-if preview of exposing the Guild without committing it.*
+- **Ask Behind the Screen (`OOC (GM):`):** Use **`OOC (GM):`** for GM-only prep — hiding stealthed enemies, inspecting NPC motives, or tracing why a faction made a move — without leaking secrets into player-facing narration.
+- **Jump Back In Character:** Simply drop the prefix (or write **`Back IC:`**) and resume right where the scene paused.
+- **Go OOC Silently in the UI:** In **`elthoria web`**, click the side **Play Panels** (**Tactical board**, **Hex board**, **World inspection**) anytime; in **Elthoria Game**, use **Characters**, **Bonus Calculator**, **My Tables**, or the Play Scene **Ask the world** bar (`/news`, `/rumors`, `/where`, `/hooks`, `/fate`) without interrupting the chat transcript at all.
+
+---
+
+## 2. Running a smooth combat turn (without mental math)
 
 When a player stacks three buffs, Power Attack, flanking, and a magic weapon, you don't have to pause the table to verify whether morale and competence bonuses stack:
 
@@ -16,7 +31,7 @@ See the full play-by-play in **[Walkthrough 2: Tactical Combat, Initiative & Ste
 
 ---
 
-## 2. Running hidden enemies without leaking coordinates
+## 3. Running hidden enemies without leaking coordinates
 
 Want an invisible assassin or lurking archer stalking the party across a dock without accidentally revealing their square?
 
@@ -26,7 +41,7 @@ Want an invisible assassin or lurking archer stalking the party across a dock wi
 
 ---
 
-## 3. Improvising when players go completely off-rail
+## 4. Improvising when players go completely off-rail
 
 Players ignored your carefully prepped dungeon and hopped on a midnight ferry to a ruined lighthouse?
 
@@ -38,7 +53,7 @@ See **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living
 
 ---
 
-## 4. Between-session world prep (with safe "what if?" previews)
+## 5. Between-session world prep (with safe "what if?" previews)
 
 Between sessions, your world doesn't freeze — and it doesn't run away behind your back either. Time only advances when you tell it to.
 
@@ -50,7 +65,7 @@ For a deeper plain-English walkthrough of how your AI GM uses maps and the livin
 
 ---
 
-## 5. Bringing your own rulebooks & homebrew PDFs safely
+## 6. Bringing your own rulebooks & homebrew PDFs safely
 
 Have a PDF supplement with new encounter tables, setting lore, and GM-only plot twists?
 
