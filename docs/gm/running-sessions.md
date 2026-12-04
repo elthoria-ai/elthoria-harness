@@ -65,7 +65,38 @@ For a deeper plain-English walkthrough of how your AI GM uses maps and the livin
 
 ---
 
-## 6. Bringing your own rulebooks & homebrew PDFs safely
+## 6. Resuming a saved game & switching vendors mid-session
+
+In Elthoria, **your saved campaign** and **your chat transcript** are both preserved locally — which gives you two clean ways to pick up a game anytime, even on a different AI provider:
+
+### Resuming a saved campaign (fresh chat — best for starting Session 2 next week)
+1. Launch `elthoria web --web-port 9181 --open-browser` (or `elthoria` in the terminal).
+2. Run **`/elthoria-play`** and choose your campaign (or say *"Load Lanterns at Greywater"*).
+3. Run **`/elthoria-recap`** to get a concise, spoiler-free player recap pulled directly from your saved journal, party sheets, active combat, and living-world history.
+- *(In the Elthoria Game UI, simply click your campaign in the **Campaign Selector** to jump right back into **Play Scene**, **Combat Manager**, or **Act Journal**.)*
+
+### Resuming your exact in-progress chat thread (mid-scene or after a restart)
+- **In `elthoria web`:** Click **Open / reattach play session** to reopen your live chat thread alongside the **Tactical board**, **Hex board**, and **World inspection** panels.
+- **In the terminal (`elthoria chat`):**
+  ```bash
+  elthoria chat --list             # List recent chat sessions
+  elthoria chat --continue         # (-c) Resume your most recent session
+  elthoria chat --resume <id>      # (-r) Resume a specific session ID
+
+  # Resume an earlier session on a DIFFERENT AI vendor or model:
+  elthoria chat --resume <id> --provider openrouter --model anthropic/claude-sonnet-4-5
+  elthoria chat --resume <id> --provider openai --auth oauth --model gpt-5.6-sol
+  ```
+
+### Switching vendors mid-conversation (without leaving the scene)
+Hit a subscription limit or want a different model's storytelling voice mid-scene?
+- Type **`/provider`** (or **`/auth`** in terminal) to pick another vendor, account, and model — or type **`/model <vendor>:<model>`** directly (for example `/model openai:gpt-5.6-sol` or `/model openrouter:anthropic/claude-sonnet-4-5`).
+- Set up **`/model failover`** once to fail over automatically to a backup subscription or API key if you hit a quota wall mid-combat.
+- See **[Connecting an AI Provider](/gm/providers)** for full vendor-switching and failover details.
+
+---
+
+## 7. Bringing your own rulebooks & homebrew PDFs safely
 
 Have a PDF supplement with new encounter tables, setting lore, and GM-only plot twists?
 

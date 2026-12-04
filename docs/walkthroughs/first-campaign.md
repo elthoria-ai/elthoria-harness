@@ -106,19 +106,40 @@ Elthoria rolls Rowan's Sense Motive against Pell's Bluff, updates any relevant n
 
 ---
 
-## Step 7: Check the dashboard & verify restart persistence
+## Step 7: Resume your game & switch AI vendors anytime
 
 Ask your AI GM:
 
 > *"Show me the current play dashboard."*
 
-In the terminal (`elthoria`) and browser workspace (`elthoria web`), your party status, active campaign, and world summary refresh automatically after every change.
+In both the terminal (`elthoria`) and browser workspace (`elthoria web`), your party status, active campaign, and world summary refresh automatically after every change.
 
-To see persistence in action, close the browser and stop Elthoria, then launch it again and ask:
+### Resuming after closing Elthoria (two ways)
+Everything — Rowan's sheet, gear, journal entry, maps, and living world — is saved locally under `~/.elthoria/data`. Close the browser and stop Elthoria, then come back anytime:
 
-> *"`/elthoria-play` — list my campaigns, load Lanterns at Greywater, and summarize Rowan Vane and Greywater Reach."*
+1. **Start a fresh session on your saved campaign (great for Session 2 next week):**
+   Launch `elthoria web` (or `elthoria`) and run:
+   > *"`/elthoria-play` — load **Lanterns at Greywater**, then run `/elthoria-recap` so we can pick up right where we left off."*
+2. **Resume the exact in-progress chat thread (same vendor or a different one):**
+   - In **`elthoria web`**, click **Open / reattach play session** to jump right back into the same thread and live panels.
+   - In the terminal:
+     ```bash
+     elthoria chat --continue          # Resume your most recent session
+     elthoria chat --list              # Find an earlier session ID
+     elthoria chat --resume <id>       # Resume that exact session
 
-Everything — Rowan's sheet, gear, journal entry, and living world — is saved locally under `~/.elthoria` and comes right back where you left off.
+     # Or resume that same session on a DIFFERENT vendor/model:
+     elthoria chat --resume <id> --provider openrouter --model anthropic/claude-sonnet-4-5
+     ```
+
+### Switching AI vendors mid-conversation
+Want to switch from Claude to ChatGPT, OpenRouter, Gemini, or GitHub Copilot right in the middle of a scene (or when a subscription hits its limit)?
+
+- **In `elthoria web`:** Click **`AI Providers & Sign-In`** (or type **`/provider`**), or jump straight with **`/model <vendor>:<model>`** (e.g., `/model openai:gpt-5.6-sol` or `/model openrouter:anthropic/claude-sonnet-4-5`).
+- **In the terminal:** Type **`/auth`** (or **`/provider`**) to walk through **vendor → auth route → account → model** without losing your transcript or campaign state.
+- **Automatic backup:** Run **`/model failover`** once to configure a backup vendor/account ladder if a subscription hits a quota wall mid-session.
+
+See **[AI Providers & Sign-In](/gm/providers)** for full details.
 
 ---
 

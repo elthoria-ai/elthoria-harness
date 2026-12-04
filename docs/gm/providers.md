@@ -126,20 +126,55 @@ elthoria auth switch openai personal     # Switch between named accounts (e.g. p
 elthoria auth logout anthropic work      # Remove a stored credential
 ```
 
-### Switching models mid-campaign (nothing gets lost)
+### Switching vendors & models mid-conversation (nothing gets lost)
 
-Because Elthoria stores your character sheets, battle boards, journals, Lorebooks, and house rules locally — **not** inside a vendor's cloud thread — you can switch models or providers between sessions (or even mid-session) without losing continuity:
+Because Elthoria stores your character sheets, battle boards, journals, Lorebooks, and living world locally — **not** inside a vendor's cloud thread — and Kompile keeps a provider-neutral conversation ledger, you can switch **models, named accounts, or entire AI vendors right in the middle of a scene** without restarting chat or losing continuity.
+
+#### In the Browser (`elthoria web`)
+- **Point-and-click:** Click **`AI Providers & Sign-In`** in the top bar (or type **`/provider`** in chat to open **Session configuration → Chat route**), choose another vendor, account, and model, and apply — your very next turn continues on the new vendor with the same transcript and live Play Panels.
+- **Fast one-liner in chat:**
+  - **`/model <vendor>`** — list live models for `<vendor>` without switching yet.
+  - **`/model <vendor>:<model>`** — switch vendors and models immediately mid-conversation:
+
+```text
+/model openrouter:anthropic/claude-sonnet-4-5
+/model openai:gpt-5.6-sol
+/model claude:sonnet
+/model codex:gpt-5.4
+```
+
+#### In the Terminal (`elthoria` / `elthoria chat`)
+- **`/auth`** *(alias: **`/provider`**)* — opens the interactive route picker (**vendor → OAuth/API auth route → stored credential or new sign-in → model**). Press `Esc` anytime to cancel without changing your current route.
+- **`/model`** or **`/model <id>`** — switch models on the current vendor (or step back to pick another vendor). Day-one new model IDs from your provider's live catalog work immediately.
 
 | In-chat command | What it does |
 | --- | --- |
-| **`/auth`** | Sign in to a new provider or switch active accounts without leaving your session |
-| **`/model`** | Pick a different model from the provider's live-discovered catalog (day-one new model IDs work immediately) |
+| **`/auth`** / **`/provider`** | Switch AI vendor, auth route, or named account mid-conversation |
+| **`/model`** / **`/model <vendor>:<model>`** | Pick a different model on the same vendor, or jump directly to another vendor + model |
+| **`/model failover`** *(alias: **`/model ladder`**)* | Configure an automatic backup vendor/account ladder when a subscription hits a quota wall |
+| **`/model ladder status`** | Check configured failover rungs, cooldowns, and active route |
 | **`/status`** | Show the currently active provider, model, and session ID |
 | **`/usage`** | Inspect subscription allowance or OpenRouter/vendor usage telemetry |
 | **`/cost`** | View token usage and estimated session spend |
 
+**What stays safe when you switch mid-conversation:**
+- **Same session & transcript:** Kompile keeps the same session ID and rebuilds the wire history cleanly from its provider-neutral transcript so the new vendor sees the exact scene so far.
+- **Mid-turn safety guard:** If you trigger a vendor switch while an assistant reply is still streaming, Kompile safely asks you to retry once the current reply finishes so the transcript is never corrupted.
+- **Automatic context-window fitting:** Moving from a large-context model (such as Gemini or Claude) to a smaller model automatically keeps your most recent turns verbatim and summarizes older turns so you never overflow the target window.
+- **Elthoria canon is untouched:** Character HP, initiative, stealth positions, maps, and world state live in Elthoria's local database — switching vendors never alters game state.
+
+### Automatic failover when you hit a rate limit mid-session (`/model failover`)
+
+Nothing kills a dramatic boss fight like hitting a monthly or 5-hour subscription quota wall. Run **`/model failover`** once to set an ordered backup ladder — for example:
+
+1. **Rung 1:** Claude Pro/Max (primary)
+2. **Rung 2:** ChatGPT Plus/Pro OAuth (backup subscription)
+3. **Rung 3:** OpenRouter API key (pay-as-you-go fallback)
+
+When the active rung hits a quota error on a replay-safe boundary, Kompile steps to the next rung automatically and keeps your session rolling **without overwriting your saved primary provider** for next session.
+
 > [!TIP]
-> **Tip for long tabletop campaigns:** If you use a frontier model for dramatic scenes and want faster/cheaper turns during routine shopping or travel, run `/model` to step down to a faster model — then step right back up before the boss fight. Your live campaign state and standing GM memory stay identical.
+> **Tip for long tabletop campaigns:** Use a frontier model for dramatic roleplay and boss fights, then run `/model` to step down to a faster/cheaper model during routine tavern shopping or overland travel — and switch right back up for the climax. See **[Kompile Import, Resume & Mid-Conversation Vendor Switching ↗](https://getkompile.github.io/kompile/concepts/import-and-resume)** for full cross-vendor mechanics.
 
 ---
 

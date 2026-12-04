@@ -97,6 +97,7 @@ const developerSidebar = [
       { text: 'Kompile Docs Home', link: 'https://getkompile.github.io/kompile/' },
       { text: 'CLI & Web Harness', link: 'https://getkompile.github.io/kompile/getting-started/cli-vs-web' },
       { text: 'Starting & Remote Sign-In', link: 'https://getkompile.github.io/kompile/getting-started/agent-walkthroughs' },
+      { text: 'Import, Resume & Vendor Switching', link: 'https://getkompile.github.io/kompile/concepts/import-and-resume' },
       { text: 'Slash Commands (/)', link: 'https://getkompile.github.io/kompile/cli/slash-commands' },
       { text: 'MCP Architecture & Tools', link: 'https://getkompile.github.io/kompile/mcp/server-architecture' },
       { text: 'Persistent Memory', link: 'https://getkompile.github.io/kompile/concepts/memory' },

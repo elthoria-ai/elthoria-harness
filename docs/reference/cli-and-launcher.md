@@ -30,6 +30,34 @@ Usage: elthoria [COMMAND] [ARGS...]
 
 ---
 
+## Resuming chat sessions & switching vendors
+
+`elthoria chat` forwards Kompile's session resume and provider-routing flags directly (while keeping the managed `elthoria-gm` role and workspace pinned):
+
+```bash
+# List recent chat sessions in the Elthoria harness workspace
+elthoria chat --list
+
+# Resume the most recent chat session (or a specific session ID)
+elthoria chat --continue
+elthoria chat --resume <session-id>
+
+# Resume a saved chat session on a different vendor/model
+elthoria chat --resume <session-id> --provider openrouter --model anthropic/claude-sonnet-4-5
+elthoria chat --resume <session-id> --provider openai --auth oauth --model gpt-5.6-sol
+elthoria chat --resume <session-id> --provider github-copilot --model gpt-5.6-sol
+```
+
+Inside any live `elthoria` or `elthoria web` session, you can also switch vendors mid-conversation without restarting:
+
+- **`/auth`** *(alias **`/provider`**)* — switch vendor, auth route, named account, and model cleanly from `ConversationLedger` (refused mid-stream until the current reply completes).
+- **`/model <vendor>`** / **`/model <vendor>:<model>`** — inspect a vendor's live catalog or switch vendor + model in one line.
+- **`/model failover`** *(alias **`/model ladder`**)* — configure an automatic multi-vendor/multi-account failover ladder on `QUOTA_EXHAUSTED` / rate-limit boundaries.
+
+For cross-CLI native session reconstruction (`kompile resume --session-id <id> --agent claude|codex|agy|opencode|qwen|gemini|pi|kompile`), batch workspace recovery (`kompile resume-all`), and `CrossAgentResumeCompactor` details, see **[Upstream Kompile Import, Resume & Mid-Conversation Vendor Switching ↗](https://getkompile.github.io/kompile/concepts/import-and-resume)**.
+
+---
+
 ## `elthoria server` flags
 
 Stable launcher flags translate cleanly to Spring Boot properties (raw Spring `--key=value` arguments also work):
