@@ -2,6 +2,9 @@
 
 Elthoria separates **overland hex exploration**, **tactical battle grids**, **ANTLR map DSLs**, and **revision-checked persisted boards** into explicit, auditable tools so map state never drifts between GM narration and what the players see.
 
+> [!TIP]
+> **Looking for the `TTRPGMap.g4` and `HexMap.g4` grammar sections, cell symbol legends, and how ANTLR maps embed into `WorldSimState`?** Read **[ANTLR Map DSLs & World Simulator Data Format](/concepts/antlr-and-world-sim-format)**.
+
 ---
 
 ## Procedural hex worlds & locations (`HexMcpTools`, `EncounterGenerationMcpTools`)

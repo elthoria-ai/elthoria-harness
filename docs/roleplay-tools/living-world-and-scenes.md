@@ -2,6 +2,9 @@
 
 Elthoria's living world simulation (`elthoria-world-simulation-*`) runs a deterministic, explainable campaign world alongside your table sessions: factions maneuver, rumors propagate, travel takes real weeks, story threads surface playable candidates, and every world fact can be traced back to its causal derivation in the historical world graph.
 
+> [!TIP]
+> **Looking for the `WorldSimState` (`elthoria_world_sim_v1`) JSON format, weekly tick pipeline, and durable persistence records?** Read **[ANTLR Map DSLs & World Simulator Data Format](/concepts/antlr-and-world-sim-format)**.
+
 ---
 
 ## World simulation lifecycle & inspection (`WorldSimMcpTools`)

@@ -54,7 +54,8 @@ const developerSidebar = [
     text: 'Architecture Deep Dives',
     collapsed: false,
     items: [
-      { text: 'Memory Architecture Deep Dive', link: '/concepts/memory' }
+      { text: 'Memory Architecture Deep Dive', link: '/concepts/memory' },
+      { text: 'ANTLR DSL & World Sim Data Format', link: '/concepts/antlr-and-world-sim-format' }
     ]
   },
   {
