@@ -90,6 +90,8 @@ Read the full plain-English guide — including a *"Where should I put this?"* c
 
 - **[Connecting an AI Provider (Subscriptions & API Keys)](/gm/providers)** — sign in with an existing subscription (ChatGPT, Claude, Gemini, GitHub Copilot, OpenCode) or a pay-as-you-go API key (OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Fireworks, Together).
 - **[How Your AI GM Remembers Your Campaign](/gm/memory)** — plain-English guide to character canon, session recall, Lorebooks, rulebooks, house rules, and keeping GM secrets spoiler-free.
+- **[How an Elthoria World Works](/gm/how-a-world-works)** — plain-English tour of the six connected world layers: realms & markets, hex regions, settlements & physical props, factions & noble houses, persistent cast, and lore/rumors.
+- **[How Persistent NPCs Work](/gm/persistent-npcs)** — what attributes every NPC carries (traits, needs, skills, resources, reputation, relationships, narrative voice), how side characters earn persistence, off-screen growth, and permanent deaths.
 - **[How Your AI GM Uses Maps & the Living World](/gm/maps-and-living-world)** — plain-English guide to asking your AI GM to generate and edit hex maps and tactical dungeons, track faction moves and rumors, run safe "what-if?" previews, and trace why world events happened.
 - **[How NPCs, Villains & Your World Make Decisions](/gm/how-npcs-and-world-think)** — plain-English guide to non-omniscient NPC planning, social brokers, pros/cons combat recommendations, debunked-rumor cascades, realm pressure-point diagnostics, and tuning campaign tone.
 - **[Random Tables, Fate Oracle & Generators](/gm/tables)** — overview of built-in improvisation tables, custom weighted tables, the 9-tier percentile Fate Oracle, and PDF roll-table imports.

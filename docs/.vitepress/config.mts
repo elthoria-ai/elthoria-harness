@@ -10,8 +10,10 @@ const gmSidebar = [
       { text: 'Start Here (GM Guide)', link: '/gm/' },
       { text: 'AI Providers & Sign-In', link: '/gm/providers' },
       { text: 'How Your AI GM Remembers', link: '/gm/memory' },
-      { text: 'Maps & Living World Guide', link: '/gm/maps-and-living-world' },
+      { text: 'How a Living World Works', link: '/gm/how-a-world-works' },
+      { text: 'How Persistent NPCs Work', link: '/gm/persistent-npcs' },
       { text: 'How NPCs & World Decide', link: '/gm/how-npcs-and-world-think' },
+      { text: 'Maps & Living World Guide', link: '/gm/maps-and-living-world' },
       { text: 'Random Tables & Oracle', link: '/gm/tables' },
       { text: 'Foundry VTT & External VTTs', link: '/gm/vtt' },
       { text: 'Running Sessions, Maps & Prep', link: '/gm/running-sessions' },
@@ -57,8 +59,10 @@ const developerSidebar = [
     collapsed: false,
     items: [
       { text: 'Memory Architecture Deep Dive', link: '/concepts/memory' },
-      { text: 'ANTLR DSL & World Sim Data Format', link: '/concepts/antlr-and-world-sim-format' },
-      { text: 'Agent Reasoning & Decisions', link: '/concepts/agent-reasoning-and-decisions' }
+      { text: 'Living World Architecture', link: '/concepts/world-architecture' },
+      { text: 'Persistent NPCs & Lifecycle', link: '/concepts/persistent-npcs' },
+      { text: 'Agent Reasoning & Decisions', link: '/concepts/agent-reasoning-and-decisions' },
+      { text: 'ANTLR DSL & World Sim Data Format', link: '/concepts/antlr-and-world-sim-format' }
     ]
   },
   {
@@ -104,8 +108,10 @@ const developerSidebar = [
     items: [
       { text: '← Back to For GMs & Players', link: '/gm/' },
       { text: 'How Your AI GM Remembers (GM)', link: '/gm/memory' },
-      { text: 'Maps & Living World Guide (GM)', link: '/gm/maps-and-living-world' },
-      { text: 'How NPCs & World Decide (GM)', link: '/gm/how-npcs-and-world-think' }
+      { text: 'How a Living World Works (GM)', link: '/gm/how-a-world-works' },
+      { text: 'How Persistent NPCs Work (GM)', link: '/gm/persistent-npcs' },
+      { text: 'How NPCs & World Decide (GM)', link: '/gm/how-npcs-and-world-think' },
+      { text: 'Maps & Living World Guide (GM)', link: '/gm/maps-and-living-world' }
     ]
   }
 ]
