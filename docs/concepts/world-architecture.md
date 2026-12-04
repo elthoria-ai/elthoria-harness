@@ -3,7 +3,7 @@
 This deep dive documents how an entire Elthoria living world is structured in `elthoria-world-simulation-model` and orchestrated by `elthoria-world-simulation-engine` — covering the entity hierarchy from continental macro state down to nested scene props, how numeric mechanics and open-schema narrative state stay synchronized, and how downward and upward propagation couple every layer.
 
 > [!TIP]
-> **Looking for the plain-English Game Master overview?** Read **[How an Elthoria World Works](/gm/how-a-world-works)**.
+> **Looking for the plain-English Game Master overview?** Read **[How an Elthoria World Works](/gm/how-a-world-works)**. Want to see how this entire world state is projected and bounded for an LLM context window? Read **[World State as Presented to an LLM](/concepts/llm-world-context)**.
 
 ---
 

@@ -60,6 +60,7 @@ const developerSidebar = [
     collapsed: false,
     items: [
       { text: 'Memory Architecture Deep Dive', link: '/concepts/memory' },
+      { text: 'World State Presented to an LLM', link: '/concepts/llm-world-context' },
       { text: 'Living World Architecture', link: '/concepts/world-architecture' },
       { text: 'Persistent NPCs & Lifecycle', link: '/concepts/persistent-npcs' },
       { text: 'Agent Reasoning & Decisions', link: '/concepts/agent-reasoning-and-decisions' },
