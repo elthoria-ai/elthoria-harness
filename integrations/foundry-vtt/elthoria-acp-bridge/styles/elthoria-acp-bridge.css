@@ -2,7 +2,11 @@
   border: 1px solid #3b4b66;
   border-radius: 6px;
   padding: 8px 10px;
-  background: rgba(20, 27, 37, 0.08);
+  background: rgba(20, 27, 37, 0.1);
+}
+
+.elthoria-gm-card.is-streaming {
+  border-color: #4f86d6;
 }
 
 .elthoria-gm-card-header {
@@ -15,7 +19,15 @@
   border-bottom: 1px solid rgba(128, 128, 128, 0.25);
 }
 
-.elthoria-reveal-btn {
+.elthoria-gm-status {
+  font-size: 11px;
+  opacity: 0.8;
+  margin-bottom: 6px;
+  font-style: italic;
+}
+
+.elthoria-reveal-btn,
+.elthoria-cancel-btn {
   width: auto;
   padding: 2px 8px;
   font-size: 12px;
@@ -25,4 +37,11 @@
 .elthoria-gm-card-body,
 .elthoria-public-narration {
   line-height: 1.45;
+  word-wrap: break-word;
+}
+
+.elthoria-quick-dialog textarea {
+  width: 100%;
+  min-height: 90px;
+  margin-top: 6px;
 }

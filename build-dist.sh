@@ -237,6 +237,7 @@ mkdir -p "${OUTPUT_DIR}" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/skills" \
     "${STAGE_ROOT}/share/elthoria/harness/.web" \
     "${STAGE_ROOT}/share/elthoria/harness/.hex-board-host" \
+    "${STAGE_ROOT}/share/elthoria/integrations/foundry-vtt/elthoria-acp-bridge" \
     "${STAGE_ROOT}/share/elthoria/spin"
 
 python3 - "${KOMPILE_ZIP}" "${STAGE_ROOT}/runtime/kompile" <<'PY'
@@ -318,6 +319,8 @@ cp "${PLAY_PANELS_DIST}/index.html" "${PLAY_PANELS_DIST}/main.js" "${PLAY_PANELS
 cp "${HEX_HOST_DIST}/index.html" "${HEX_HOST_DIST}/main.js" \
     "${STAGE_ROOT}/share/elthoria/harness/.hex-board-host/"
 cp -R "${ROOT}/elthoria-mcp-server/src/main/spin/." "${STAGE_ROOT}/share/elthoria/spin/"
+cp -R "${ROOT}/integrations/foundry-vtt/elthoria-acp-bridge/." \
+    "${STAGE_ROOT}/share/elthoria/integrations/foundry-vtt/elthoria-acp-bridge/"
 printf '%s\n' "${VERSION}" > "${STAGE_ROOT}/share/elthoria/VERSION"
 
 chmod 755 \

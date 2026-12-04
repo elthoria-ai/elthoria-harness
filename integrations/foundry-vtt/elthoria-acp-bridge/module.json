@@ -1,8 +1,8 @@
 {
   "id": "elthoria-acp-bridge",
   "title": "Elthoria GM — ACP v1 Bridge",
-  "description": "Connects Foundry VTT (GM-only) to a local Elthoria Harness over Agent Client Protocol (ACP) v1 WebSockets for grounded narration, rules/rolls, and scene sync.",
-  "version": "0.1.0",
+  "description": "Connects Foundry VTT (GM-only) to a local Elthoria Harness over Agent Client Protocol (ACP) v1 WebSockets for grounded narration, rules/rolls, streaming GM whispers, and spoiler-safe scene sync.",
+  "version": "0.2.0",
   "compatibility": {
     "minimum": "12",
     "verified": "13"
@@ -20,5 +20,9 @@
     "styles/elthoria-acp-bridge.css"
   ],
   "url": "https://github.com/elthoria-ai/elthoria-harness",
+  "readme": "https://elthoria-ai.github.io/elthoria-harness/gm/vtt",
+  "bugs": "https://github.com/elthoria-ai/elthoria-harness/issues",
+  "manifest": "https://elthoria-ai.github.io/elthoria-harness/foundry/module.json",
+  "download": "https://elthoria-ai.github.io/elthoria-harness/foundry/elthoria-acp-bridge.zip",
   "license": "MIT"
 }

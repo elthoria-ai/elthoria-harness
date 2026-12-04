@@ -6,6 +6,43 @@
 export const VTT_SCENE_SYNC_SCHEMA = 'elthoria.vtt-scene-sync.v1';
 
 /**
+ * Resolve a WebSocket connection URL and token, supporting either:
+ *  - separate `url` ("ws://127.0.0.1:9188/acp") + `token` ("secret"), OR
+ *  - a full Connect URL pasted directly into `url` ("ws://127.0.0.1:9188/acp?token=secret").
+ */
+export function resolveConnectionTarget(rawUrl = 'ws://127.0.0.1:9188/acp', rawToken = '') {
+  const trimmedUrl = String(rawUrl ?? '').trim() || 'ws://127.0.0.1:9188/acp';
+  let parsed;
+  try {
+    parsed = new URL(trimmedUrl);
+  } catch {
+    throw new Error(`Invalid Elthoria ACP WebSocket URL: ${trimmedUrl}`);
+  }
+  if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') {
+    throw new Error(`Elthoria ACP URL must use ws:// or wss:// (got ${parsed.protocol})`);
+  }
+  const explicitToken = String(rawToken ?? '').trim();
+  const embeddedToken = (parsed.searchParams.get('token') ?? '').trim();
+  const effectiveToken = explicitToken || embeddedToken;
+  if (!effectiveToken) {
+    throw new Error('Elthoria ACP auth token is required (paste the Auth Token or full Connect URL from `elthoria acp --ws`)');
+  }
+  parsed.searchParams.set('token', effectiveToken);
+
+  const healthUrl = new URL(parsed.toString());
+  healthUrl.protocol = parsed.protocol === 'wss:' ? 'https:' : 'http:';
+  healthUrl.pathname = '/health';
+  healthUrl.search = '';
+
+  return {
+    fullUrl: parsed.toString(),
+    baseUrl: `${parsed.protocol}//${parsed.host}${parsed.pathname}`,
+    healthUrl: healthUrl.toString(),
+    token: effectiveToken
+  };
+}
+
+/**
  * Project a Foundry VTT Canvas/Scene object into Elthoria's provider-neutral
  * `elthoria.vtt-scene-sync.v1` contract.
  *
@@ -28,10 +65,11 @@ export function extractFoundrySceneSyncSnapshot(scene, options = {}) {
       ? scene.tokens.contents
       : [];
 
+  const gridSize = Number(scene.grid?.size ?? scene.dimensions?.size ?? 100) || 100;
+
   const tokens = rawTokens
     .map(tok => {
       const hidden = Boolean(tok.hidden ?? tok.document?.hidden);
-      const gridSize = Number(scene.grid?.size ?? scene.dimensions?.size ?? 100) || 100;
       const x = Math.round(Number(tok.x ?? 0) / gridSize);
       const y = Math.round(Number(tok.y ?? 0) / gridSize);
       const dispositionCode = Number(tok.disposition ?? tok.document?.disposition ?? 0);
@@ -60,7 +98,6 @@ export function extractFoundrySceneSyncSnapshot(scene, options = {}) {
     : gridTypeCode === 4 || gridTypeCode === 5 ? 'HEX_ODD_Q'
       : 'SQUARE';
 
-  const gridSize = Number(scene.grid?.size ?? scene.dimensions?.size ?? 100) || 100;
   const width = Math.max(1, Math.round(Number(scene.width ?? gridSize) / gridSize));
   const height = Math.max(1, Math.round(Number(scene.height ?? gridSize) / gridSize));
 
@@ -96,6 +133,7 @@ export class ElthoriaAcpClient {
     this.nextId = 1;
     this.pending = new Map();
     this.sessionId = null;
+    this.serverInfo = null;
   }
 
   get connected() {
@@ -103,26 +141,37 @@ export class ElthoriaAcpClient {
   }
 
   connect() {
-    if (!this.token || !this.token.trim()) {
-      return Promise.reject(new Error('Elthoria ACP auth token is required'));
+    let target;
+    try {
+      target = resolveConnectionTarget(this.url, this.token);
+    } catch (err) {
+      return Promise.reject(err);
     }
-    const separator = this.url.includes('?') ? '&' : '?';
-    const fullUrl = `${this.url}${separator}token=${encodeURIComponent(this.token.trim())}`;
     return new Promise((resolve, reject) => {
-      const ws = this.webSocketFactory(fullUrl);
+      let settled = false;
+      const ws = this.webSocketFactory(target.fullUrl);
       this.ws = ws;
       ws.onopen = () => {
+        settled = true;
         this.onStatusChange('connected');
         resolve();
       };
       ws.onerror = err => {
         this.onStatusChange('error');
-        reject(err instanceof Error ? err : new Error('Failed to connect to Elthoria ACP bridge'));
+        if (!settled) {
+          settled = true;
+          reject(err instanceof Error ? err : new Error('Failed to connect to Elthoria ACP bridge — verify `elthoria acp --ws` is running and the token matches'));
+        }
       };
-      ws.onclose = () => {
+      ws.onclose = event => {
         this.onStatusChange('disconnected');
+        const reason = event?.reason ? ` (${event.reason})` : '';
+        if (!settled) {
+          settled = true;
+          reject(new Error(`Elthoria ACP WebSocket closed before connecting${reason}`));
+        }
         for (const { reject: fail } of this.pending.values()) {
-          fail(new Error('Elthoria ACP WebSocket closed'));
+          fail(new Error(`Elthoria ACP WebSocket closed${reason}`));
         }
         this.pending.clear();
         this.ws = null;
@@ -142,18 +191,43 @@ export class ElthoriaAcpClient {
     }
   }
 
-  async initialize(clientInfo = { name: 'elthoria-foundry-vtt', version: '0.1.0' }) {
-    return this.request('initialize', {
+  async initialize(clientInfo = { name: 'elthoria-foundry-vtt', version: '0.2.0' }) {
+    const result = await this.request('initialize', {
       protocolVersion: 1,
       clientCapabilities: {},
       clientInfo
     });
+    this.serverInfo = result?.agentInfo ?? null;
+    return result;
   }
 
   async newSession(params = {}) {
     const result = await this.request('session/new', params);
     this.sessionId = result?.sessionId ?? null;
     return result;
+  }
+
+  async listSessions(params = {}) {
+    return this.request('session/list', params);
+  }
+
+  async resumeSession(sessionId, params = {}) {
+    if (!sessionId || !String(sessionId).trim()) {
+      throw new Error('sessionId is required to resume an ACP session');
+    }
+    const result = await this.request('session/resume', { ...params, sessionId: String(sessionId).trim() });
+    this.sessionId = result?.sessionId ?? String(sessionId).trim();
+    return result;
+  }
+
+  async setModel(modelId) {
+    if (!this.sessionId) {
+      throw new Error('ACP session is not open; call newSession() first');
+    }
+    return this.request('session/set_model', {
+      sessionId: this.sessionId,
+      modelId: String(modelId)
+    });
   }
 
   async prompt(text, embeddedContext = null) {

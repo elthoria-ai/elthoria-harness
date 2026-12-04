@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vitepress dev .",
-    "build": "vitepress build .",
+    "package:foundry": "python3 ../tools/release/package-foundry-module.py",
+    "build": "npm run package:foundry && vitepress build .",
     "preview": "vitepress preview ."
   },
   "devDependencies": {
