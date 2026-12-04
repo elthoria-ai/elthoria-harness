@@ -10,6 +10,7 @@ const gmSidebar = [
       { text: 'Start Here (GM Guide)', link: '/gm/' },
       { text: 'AI Providers & Sign-In', link: '/gm/providers' },
       { text: 'How Your AI GM Remembers', link: '/gm/memory' },
+      { text: 'Maps & Living World Guide', link: '/gm/maps-and-living-world' },
       { text: 'Random Tables & Oracle', link: '/gm/tables' },
       { text: 'Foundry VTT & External VTTs', link: '/gm/vtt' },
       { text: 'Running Sessions, Maps & Prep', link: '/gm/running-sessions' },
@@ -100,7 +101,8 @@ const developerSidebar = [
     collapsed: false,
     items: [
       { text: '← Back to For GMs & Players', link: '/gm/' },
-      { text: 'How Your AI GM Remembers (GM)', link: '/gm/memory' }
+      { text: 'How Your AI GM Remembers (GM)', link: '/gm/memory' },
+      { text: 'Maps & Living World Guide (GM)', link: '/gm/maps-and-living-world' }
     ]
   }
 ]

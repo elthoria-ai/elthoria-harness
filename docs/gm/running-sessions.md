@@ -46,6 +46,8 @@ Between sessions, your world doesn't freeze — and it doesn't run away behind y
 - **Preview consequences before committing:** Curious what happens if the party exposes the Dockmasters Guild instead of taking their bribe? Ask Elthoria to **preview** that choice in isolation — you see the ripple effects without changing canon until the players actually make the decision at the table.
 - **Trace surprising twists:** Anytime you wonder *"Wait, why are the Harbor Watch arresting merchants now?"*, ask Elthoria to explain the world fact and get the exact chain of events that led there.
 
+For a deeper plain-English walkthrough of how your AI GM uses maps and the living world together (with ready-to-use GM prompts), see **[How Your AI GM Uses Maps & the Living World](/gm/maps-and-living-world)**.
+
 ---
 
 ## 5. Bringing your own rulebooks & homebrew PDFs safely

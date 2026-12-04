@@ -6,7 +6,7 @@ This deep dive documents the two core text and JSON data formats that bridge **s
 2. **The World Simulator state, tick, and persistence formats (`elthoria-world-simulation-*`)** — `WorldSimState` (`elthoria_world_sim_v1`), how ANTLR map projections embed into simulator state, how numeric macro state and open-schema narrative state co-evolve across weeks, deterministic SHA-256 state hashing, the weekly tick pipeline (`WorldSimEngine` → `WeekResult` + `SimEvent`), and the four-record persistence schema.
 
 > [!TIP]
-> **Looking for the Game Master guide to maps and the living world instead of grammar & JSON schemas?** Read **[Running Sessions, Maps & Prep](/gm/running-sessions)**, **[Walkthrough 3: Living World & Oracle](/walkthroughs/living-world-and-oracle)**, and **[Walkthrough 4: Hex Crawls, Dungeons & Persisted Boards](/walkthroughs/maps-and-exploration)**.
+> **Looking for the plain-English Game Master guide to using maps and the living world with your AI assistant?** Read **[How Your AI GM Uses Maps & the Living World](/gm/maps-and-living-world)**, or try **[Walkthrough 3](/walkthroughs/living-world-and-oracle)** and **[Walkthrough 4](/walkthroughs/maps-and-exploration)**.
 
 ---
 
