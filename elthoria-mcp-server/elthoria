@@ -110,6 +110,7 @@ Commands:
   chat [ARGS...]     Start the $ELTHORIA_ENGINE_NAME chat with the Elthoria GM role (default).
   web [ARGS...]      Open trusted-local play chat with one persistent game runtime.
   auth [ARGS...]     Sign in, list, or switch remote AI providers (OAuth subscriptions & API keys).
+  acp [ARGS...]      Expose Elthoria over Agent Client Protocol v1 (stdio, or --ws for VTTs like Foundry).
   spin build [ARGS]  Assemble a full .kspin with the embedded runtime and all components.
   exec PROMPT...     Run one non-interactive GM turn through the $ELTHORIA_ENGINE_NAME chat.
   crawl [ARGS...]    Crawl the managed local source folder.
@@ -705,6 +706,60 @@ PY
         --product-profile "$profile" "${forwarded[@]}"
 }
 
+run_acp() {
+    local kompile use_ws=false argument
+    local -a ws_args=()
+    local -a acp_args=()
+    while [ "$#" -gt 0 ]; do
+        argument="$1"
+        case "$argument" in
+            --ws)
+                use_ws=true
+                shift
+                ;;
+            --port|--token|--allow-origin|--ready-file)
+                if [ "$#" -lt 2 ]; then
+                    echo "error: $argument requires a value" >&2
+                    return 2
+                fi
+                use_ws=true
+                ws_args+=("$argument" "$2")
+                shift 2
+                ;;
+            --port=*|--token=*|--allow-origin=*|--ready-file=*)
+                use_ws=true
+                ws_args+=("$argument")
+                shift
+                ;;
+            *)
+                acp_args+=("$argument")
+                shift
+                ;;
+        esac
+    done
+    kompile="$(find_kompile)"
+    prepare_harness "$kompile"
+    export KOMPILE_MCP_TRUSTED_WORKSPACE="$ELTHORIA_HARNESS_DIR"
+    if [ "$use_ws" = false ]; then
+        exec "$kompile" acp --working-dir "$ELTHORIA_HARNESS_DIR" "${acp_args[@]}"
+    fi
+    prepare_product_environment
+    local bridge_jar=""
+    if [ -f "$ELTHORIA_DIST_HOME/lib/elthoria-mcp-server.jar" ]; then
+        bridge_jar="$ELTHORIA_DIST_HOME/lib/elthoria-mcp-server.jar"
+    elif [ -f "$SCRIPT_DIR/target/elthoria-mcp-server-1.0-SNAPSHOT.jar" ]; then
+        bridge_jar="$SCRIPT_DIR/target/elthoria-mcp-server-1.0-SNAPSHOT.jar"
+    fi
+    if [ -z "$bridge_jar" ]; then
+        echo "error: elthoria-mcp-server.jar not found for ACP WebSocket bridge" >&2
+        return 1
+    fi
+    exec "$ELTHORIA_JAVA" -cp "$bridge_jar" ai.elthoria.mcp.server.AcpWebSocketBridge \
+        --working-dir "$ELTHORIA_HARNESS_DIR" \
+        "${ws_args[@]}" \
+        -- "$kompile" acp --working-dir "$ELTHORIA_HARNESS_DIR" "${acp_args[@]}"
+}
+
 run_chat() {
     local kompile argument
     reject_chat_identity_options "$@"
@@ -1082,6 +1137,10 @@ case "$command_name" in
         shift
         kompile="$(find_kompile)"
         exec "$kompile" auth "$@"
+        ;;
+    acp)
+        shift
+        run_acp "$@"
         ;;
     exec)
         shift

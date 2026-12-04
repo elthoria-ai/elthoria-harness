@@ -11,6 +11,7 @@ const gmSidebar = [
       { text: 'AI Providers & Sign-In', link: '/gm/providers' },
       { text: 'How Your AI GM Remembers', link: '/gm/memory' },
       { text: 'Random Tables & Oracle', link: '/gm/tables' },
+      { text: 'Foundry VTT & External VTTs', link: '/gm/vtt' },
       { text: 'Running Sessions, Maps & Prep', link: '/gm/running-sessions' },
       { text: 'Quick Start & Setup', link: '/getting-started/' }
     ]
@@ -61,7 +62,8 @@ const developerSidebar = [
     collapsed: false,
     items: [
       { text: 'CLI & Launcher Reference', link: '/reference/cli-and-launcher' },
-      { text: 'MCP Server, Prompts & Resources', link: '/reference/mcp-and-prompts' }
+      { text: 'MCP Server, Prompts & Resources', link: '/reference/mcp-and-prompts' },
+      { text: 'Foundry VTT & Multi-VTT ACP Bridge', link: '/gm/vtt' }
     ]
   },
   {

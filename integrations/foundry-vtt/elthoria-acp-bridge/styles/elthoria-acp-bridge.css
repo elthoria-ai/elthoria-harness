@@ -1,0 +1,28 @@
+.elthoria-gm-card {
+  border: 1px solid #3b4b66;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: rgba(20, 27, 37, 0.08);
+}
+
+.elthoria-gm-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.elthoria-reveal-btn {
+  width: auto;
+  padding: 2px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.elthoria-gm-card-body,
+.elthoria-public-narration {
+  line-height: 1.45;
+}
