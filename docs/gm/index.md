@@ -67,6 +67,25 @@ Once your table is open, you can just talk normally — or use these built-in sh
 
 ---
 
+## How your AI GM remembers your campaign (at a glance)
+
+Instead of dumping everything into one messy chat history, Elthoria separates campaign memory into **five tabletop buckets** — just like an organized GM table:
+
+| Tabletop bucket | What lives here | Why it helps at the table |
+| --- | --- | --- |
+| **1. Official Binder** *(Live Canon)* | Character sheets, exact HP, spell slots, inventory, initiative, maps, and committed world state | **Always wins** if old notes disagree — your GM never guesses stats from prose |
+| **2. Session Recorder** *(Cross-Session Recall)* | Key dialogue and promises from past sessions | Remembers what happened weeks ago as **quoted story history**, never overriding rules |
+| **3. Campaign Wiki & Almanac** *(Journals, Lorebooks & World History)* | Session logs, keyword-triggered Lorebooks, faction timelines, and unverified rumors | Powers spoiler-free `/elthoria-recap` summaries and injects NPC/faction lore only when mentioned |
+| **4. Player Bookshelf** *(Rulebooks & Homebrew PDFs)* | Rulebooks and reviewed player-safe PDF pages | Search your own books live while keeping GM-only adventure spoilers locked in private prep |
+| **5. GM Screen Sticky Notes** *(Table Rules & Style)* | House rules, narration tone, pacing, and *"always ask before rolling"* reminders | Carries automatically across every session — even if you switch AI models mid-campaign |
+
+> [!IMPORTANT]
+> **Two golden rules:** Live game state always wins over recalled chat, and GM-only secrets (hidden enemies, unrevealed villains, adventure modules) stay strictly separate from player-safe recaps and bookshelf search.
+
+Read the full plain-English guide — including a *"Where should I put this?"* cheat sheet and rapid-combat tips — in **[How Your AI GM Remembers Your Campaign](/gm/memory)** (or jump to the **[Developer Memory Deep Dive](/concepts/memory)** for architecture internals).
+
+---
+
 ## Where to go next
 
 - **[How Your AI GM Remembers Your Campaign](/gm/memory)** — plain-English guide to character canon, session recall, Lorebooks, rulebooks, house rules, and keeping GM secrets spoiler-free.
