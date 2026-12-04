@@ -2,6 +2,7 @@
 """Verify a self-contained Elthoria Harness portable any-platform (JBang) archive."""
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -59,6 +60,7 @@ def main() -> None:
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--base", required=True)
     parser.add_argument("--version", required=True)
+    parser.add_argument("--require-product-chat", action="store_true")
     args = parser.parse_args()
 
     archive = args.archive.resolve()
@@ -124,6 +126,40 @@ def main() -> None:
         web_js = (root / "share/elthoria/harness/.web/main.js").read_text(encoding="utf-8")
         if re.search(r"ɵɵdefineComponent|@angular/core|@angular/compiler", web_js):
             raise SystemExit("error: forbidden Angular runtime symbols found in .web/main.js")
+        for required_panel_token in (
+            "elthoria-tactical-board-view",
+            "elthoria-hex-board",
+            "/api/tactical-boards/",
+            "/api/hex-boards/",
+        ):
+            if required_panel_token not in web_js:
+                raise SystemExit(f"error: missing map panel symbol {required_panel_token!r} in .web/main.js")
+
+        required_product_classes = [
+            "ai/kompile/app/web/controllers/ProductChatController.class",
+            "ai/kompile/app/web/controllers/ProductDomainProxyController.class",
+            "ai/kompile/app/web/controllers/ProductDeclarativeDomainProxyController.class",
+            "ai/kompile/app/web/security/ProductChatHttpFilter.class",
+            "ai/kompile/app/services/agent/ProductChatSessionService.class",
+        ]
+        found_product_classes = set()
+        with zipfile.ZipFile(root / "runtime/kompile/lib/kompile-chat-harness.jar") as chat_jar:
+            for entry in chat_jar.namelist():
+                if entry.startswith("BOOT-INF/lib/kompile-app-web-chat-harness-") and entry.endswith(".jar"):
+                    with zipfile.ZipFile(io.BytesIO(chat_jar.read(entry))) as nested:
+                        found_product_classes.update(nested.namelist())
+                elif entry.startswith("BOOT-INF/classes/"):
+                    found_product_classes.add(entry[len("BOOT-INF/classes/"):])
+        missing_product = [c for c in required_product_classes if c not in found_product_classes]
+        if args.require_product_chat and missing_product:
+            raise SystemExit(
+                "error: bundled kompile-chat-harness.jar is missing ProductChat classes required for web map panels: "
+                + ", ".join(missing_product)
+            )
+        if missing_product:
+            print("WARN: bundled kompile-chat-harness.jar lacks ProductChat classes (upgrade Kompile to >=0.1.0-rc.4 or pass --kompile-chat-jar)")
+        else:
+            print("OK: bundled kompile-chat-harness.jar includes full ProductChat & declarative map proxy controllers")
 
         # Verify the JBang Java entrypoint compiles and runs cleanly under plain Java 17+
         java_bin = os.environ.get("ELTHORIA_JAVA") or os.environ.get("JAVA_HOME", "")

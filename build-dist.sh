@@ -11,10 +11,11 @@ OUTPUT_DIR="${ROOT}/target/dist"
 KOMPILE_VERSION="${ELTHORIA_KOMPILE_VERSION:-0.1.0-rc.3}"
 KOMPILE_REPO="${ELTHORIA_KOMPILE_REPO:-GetKompile/kompile}"
 KOMPILE_ZIP=""
+KOMPILE_CHAT_JAR="${ELTHORIA_KOMPILE_CHAT_JAR:-}"
 SKIP_TESTS=false
 SKIP_FRONTEND=false
 SKIP_MAVEN=false
-GAME_JAR=""
+GAME_JAR="${ELTHORIA_GAME_JAR:-}"
 
 usage() {
     cat <<'USAGE'
@@ -25,6 +26,7 @@ Options:
   --output-dir DIR           Directory for built archives and .sha256 checksums (default: target/dist)
   --kompile-version VERSION  Public GetKompile/kompile release version to bundle (default: 0.1.0-rc.3)
   --kompile-zip PATH         Use a pre-downloaded kompile-dist-*-cli-harness-any.zip instead of downloading
+  --kompile-chat-jar PATH    Override runtime/kompile/lib/kompile-chat-harness.jar with a locally built JAR
   --game-jar PATH            Optional compiled elthoria-app.jar to bundle into lib/elthoria-app.jar
   --skip-tests               Skip frontend and Maven unit tests during packaging
   --skip-frontend            Reuse already-built frontend/apps/*/dist assets
@@ -69,6 +71,14 @@ while [ "$#" -gt 0 ]; do
             ;;
         --kompile-zip=*)
             KOMPILE_ZIP="${1#*=}"
+            shift
+            ;;
+        --kompile-chat-jar)
+            KOMPILE_CHAT_JAR="${2:?--kompile-chat-jar requires a value}"
+            shift 2
+            ;;
+        --kompile-chat-jar=*)
+            KOMPILE_CHAT_JAR="${1#*=}"
             shift
             ;;
         --game-jar)
@@ -269,6 +279,15 @@ for script in bin_dir.iterdir():
         os.chmod(script, 0o755)
 PY
 
+if [ -n "${KOMPILE_CHAT_JAR}" ]; then
+    if [ ! -f "${KOMPILE_CHAT_JAR}" ]; then
+        echo "error: --kompile-chat-jar not found: ${KOMPILE_CHAT_JAR}" >&2
+        exit 1
+    fi
+    echo "==> Overriding runtime/kompile/lib/kompile-chat-harness.jar with ${KOMPILE_CHAT_JAR}"
+    cp "${KOMPILE_CHAT_JAR}" "${STAGE_ROOT}/runtime/kompile/lib/kompile-chat-harness.jar"
+fi
+
 cp "${ROOT}/elthoria-mcp-server/elthoria" "${STAGE_ROOT}/bin/elthoria"
 cp "${ROOT}/elthoria-mcp-server/elthoria-server.cmd" "${STAGE_ROOT}/bin/elthoria-server.cmd"
 cp "${ROOT}/elthoria-mcp-server/start-mcp-server.sh" "${STAGE_ROOT}/libexec/elthoria-server"
@@ -408,10 +427,16 @@ cp "${LAUNCHER_JAR}" "${STANDALONE_JAR}"
 
 rm -rf "${STAGE_PARENT}"
 
+VERIFY_FLAGS=()
+if [ -n "${KOMPILE_CHAT_JAR}" ]; then
+    VERIFY_FLAGS+=(--require-product-chat)
+fi
+
 python3 "${ROOT}/tools/release/verify-dist-any.py" \
     --archive "${ARCHIVE}" \
     --base "${BASE}" \
-    --version "${VERSION}"
+    --version "${VERSION}" \
+    "${VERIFY_FLAGS[@]}"
 
 echo "==> Built self-contained JBang / any-platform distribution:"
 ls -lh "${OUTPUT_DIR}"
