@@ -45,6 +45,7 @@ Describe your character naturally to your AI GM:
 - Your AI GM creates Rowan's real character record, adds the feat, equips the weapon, and pulls the **live calculated combat sheet** (AC, HP, saves, attack bonuses, and damage).
 - Whenever a player asks *"Wait, why is Rowan's AC 16?"*, just ask *"Break down Rowan's AC and attack bonus"* — Elthoria shows every contributing modifier by source (base, ability, armor, shield, enhancement, buffs, size) instead of guessing.
 - Later when Rowan levels up, just say *"Level Rowan up to Fighter 2"* (or *"Add a level of Rogue to Rowan"* for multiclassing).
+- **Running a full party instead of a solo hero?** Create additional party members the exact same way (*"Add Mira Thorne, Halfling Cleric 1, and Bramble Voss, Dwarf Wizard 1, to Lanterns at Greywater"*). See **[Creating & Maintaining a Party and Talking to NPCs](/gm/party-and-npcs)** for party-wide buffs, loot splits, long rests, and the **Party Bar**.
 
 ---
 
@@ -102,7 +103,7 @@ Drop the `OOC:` tag (or lead with **`Back IC:`**) to pick up the exact moment yo
 Elthoria rolls Rowan's Sense Motive against Pell's Bluff, updates any relevant notes, and continues the scene in character.
 
 > [!TIP]
-> **GM-only sidebars:** If you are running a group or solo game and want behind-the-screen prep mid-scene, use **`OOC (GM):`** (for example, *"`OOC (GM):` Put a smuggler in stealth at the far end of the pier — don't reveal him to Rowan yet."*). Keep GM panels off shared player screens.
+> **GM-only sidebars & lasting NPC conversations:** If you are running a group or solo game and want behind-the-screen prep mid-scene, use **`OOC (GM):`** (for example, *"`OOC (GM):` Put a smuggler in stealth at the far end of the pier — don't reveal him to Rowan yet."*). For deeper NPC dialogue techniques — grounding NPCs in what they actually know, social skill checks, disposition shifts, and multi-NPC parleys — see **[Creating & Maintaining a Party and Talking to NPCs](/gm/party-and-npcs)**. Keep GM panels off shared player screens.
 
 ---
 
