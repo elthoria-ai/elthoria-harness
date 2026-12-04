@@ -1,250 +1,127 @@
 # Walkthrough 5: Rulebooks, Lorebooks & Content Workbench
 
-In this walkthrough you will wire your own setting notes, homebrew tables, and user-owned rulebook PDFs into Elthoria through three clean, distinct mechanisms:
+In this walkthrough you will wire your own setting notes, homebrew lore, and user-owned rulebook PDFs into Elthoria through three clean workflows — all driven by natural conversation with your AI GM (plus one simple folder copy for your shared bookshelf):
 
-- **Part A: Keyword-Triggered Lorebooks** — deterministic World Info entries injected when specific people, places, or relics appear in dialogue.
-- **Part B: Unified Folder-Local Kompile Knowledge Base** — crawling player-safe rulebooks and Markdown notes into `kompile-harness-knowledge` + `graph.kgraph`.
-- **Part C: Guarded PDF Content Workbench (`/elthoria-content`)** — registering a private PDF, inspecting pages deterministically, running an authorized outer Kompile `pipeline` extraction, reviewing drafts, publishing `player_safe` derivatives, and importing a verified Pathfinder 1e roll table into `table_roller_catalog`.
+- **Part A: Keyword-Triggered Lorebooks** — concise setting facts that automatically surface whenever specific people, places, or relics come up in play.
+- **Part B: Your Player-Safe Bookshelf** — adding licensed Markdown or text rulebooks to your shared search folder and querying them with `/elthoria-rules`.
+- **Part C: Guarded PDF Content Workbench (`/elthoria-content`)** — letting your AI GM inspect a private PDF you own, extract a structured Pathfinder 1e encounter table with your approval at every gate, review the draft together, publish a player-safe version, and import it directly into your live table roller.
 
 ---
 
 ## Part A: Keyword-Triggered Lorebooks
 
-Lorebooks keep setting facts crisp without flooding every prompt.
+Lorebooks keep setting canon crisp without bloating every turn with walls of text.
 
-### A.1 Create a campaign Lorebook
+### A.1 Create a campaign Lorebook and add entries
+Tell your AI GM what lore should trigger automatically during play:
 
-```json
-// Tool: create_lorebook
-{
-  "name": "Greywater Reach Lore",
-  "scope": "CAMPAIGN",
-  "campaign_id": 1,
-  "description": "Local factions, harbor traditions, and lighthouse superstitions."
-}
-```
+> *"Create a campaign Lorebook for **Lanterns at Greywater** called **Greywater Reach Lore** for local factions, harbor traditions, and lighthouse superstitions. Add a case-insensitive entry triggered by `South Beacon`, `iron lantern`, or `Harbor Master Pell` (sticky for 2 turns): 'The South Beacon burns rendered storm-whale oil; only the Dockmasters' Guild holds the brass keys to its upper shutter.'"*
 
-### A.2 Add a keyword-triggered entry
+**Or in the Elthoria Game UI:** Open **Studio → Rules** (`/studio/rules`) or **Studio → Import/Export** (`/studio/import-export`) to manage setting entries visually.
 
-```json
-// Tool: create_lorebook_entry
-{
-  "lorebook_id": 1,
-  "keys": ["South Beacon", "iron lantern", "Harbor Master Pell"],
-  "content": "The South Beacon burns rendered storm-whale oil; only the Dockmasters' Guild holds the brass keys to its upper shutter.",
-  "case_sensitive": false,
-  "sticky": 2
-}
-```
+### A.2 Check which entries trigger before narrating
+Before describing a key discovery, ask your AI GM to check what lore applies:
 
-### A.3 Check which Lorebook entries activate on recent dialogue
+> *"Check which Lorebook entries activate if Rowan inspects the brass padlock on the South Beacon shutter."*
 
-Before narrating a scene, verify which World Info entries trigger so you never contradict established lore:
-
-```json
-// Tool: get_activated_entries
-{
-  "campaign_id": 1,
-  "recent_text": "Rowan inspects the brass padlock on the South Beacon shutter."
-}
-```
+Your AI GM pulls the exact **South Beacon** entry so you never contradict established setting details.
 
 ---
 
-## Part B: Unified Folder-Local Kompile Knowledge Base
+## Part B: Your Player-Safe Bookshelf (`/elthoria-rules`)
 
-For full-text hybrid search and `.kgraph` knowledge-graph reasoning over user-owned rulebooks and campaign docs, use the single shared Kompile workspace managed by `elthoria` — never spin up a second Kompile server.
+For full-text search and knowledge-graph lookup over your own player-safe rulebooks, house rules, and campaign guides, drop files into Elthoria's single shared bookshelf folder and index them once.
 
-### B.1 Check the exact shared paths
-
-From the terminal:
+### B.1 Find your shared bookshelf folder
+Run in your terminal (or just ask your AI GM *"Where is my Elthoria bookshelf folder?"*):
 
 ```bash
 ~/.elthoria/bin/elthoria knowledge paths
 ```
 
-Or inside MCP chat:
-
-```json
-// Tool: elthoria_knowledge_workspace
-{}
-```
-
-Both print the canonical managed source directory (`~/.elthoria/kompile-harness/data/input_documents/elthoria/`), the deterministic KB ID (`kompile-harness-knowledge`), and the graph path (`data/crawls/kompile-harness-knowledge/graph.kgraph`).
+This prints your managed player-safe folder: `~/.elthoria/kompile-harness/data/input_documents/elthoria/`.
 
 > [!CAUTION]
-> **Player-safe only in `data/input_documents/elthoria/`.** Generic retrieval topics are not ACLs. Never copy GM-only adventure secrets or unreviewed raw PDFs directly into the shared crawl root — use Part C below instead.
+> **Player-safe documents only in `data/input_documents/elthoria/`.** Everything in this folder is searchable during play. Never drop GM-only adventure secrets or unreviewed raw PDFs here — use **Part C (`/elthoria-content`)** below so original PDFs and GM spoilers stay private.
 
-### B.2 Add player-safe documents and crawl
+### B.2 Copy your player-safe guide and index it
 
 ```bash
 cp ~/my-licensed-docs/greywater-players-guide.md \
    ~/.elthoria/kompile-harness/data/input_documents/elthoria/
 
 ~/.elthoria/bin/elthoria crawl --pipeline-id standard-text
-~/.elthoria/bin/elthoria project crawl-list
 ```
 
-### B.3 Query inside GM chat
+### B.3 Search your bookshelf anytime in play
+In `elthoria web` or `elthoria` chat, use **`/elthoria-rules`** or ask naturally:
 
-Inside `~/.elthoria/bin/elthoria`, call Kompile's native knowledge and graph tools directly (or invoke `/elthoria-rules`):
+> *"`/elthoria-rules` — What does our Greywater Player's Guide say about Dockmasters' Guild harbor dues and storm-lantern signals?"*
 
-- `knowledge_status` — verify index health and document count
-- `knowledge_search` — hybrid lexical + semantic search across indexed rulebooks
-- `graph_search` / `graph_reasoning_query` — query entities and derivations from `graph.kgraph`
-
-For deeper crawl pipelines, local embeddings, and `.kgraph` reasoning options, see **[Upstream Kompile Document Ingestion ↗](https://getkompile.github.io/kompile/cli/ingestion)** and **[Graphs & Grounded Reasoning ↗](https://getkompile.github.io/kompile/concepts/graphs-and-reasoning)**.
+Your AI GM searches both your indexed bookshelf and its knowledge graph and answers with grounded citations.
 
 ---
 
 ## Part C: Guarded PDF Content Workbench (`/elthoria-content`)
 
-When you want to extract structured tables, spells, monsters, or map references from a PDF you own — while keeping original bytes and GM-only drafts **outside** automatic retrieval — follow the 9-stage Content Workbench flow.
+When you want to pull encounter tables, monsters, spells, portraits, or reference maps out of a **PDF you own** — while keeping the original PDF bytes and GM-only pages **completely private** from player search — launch the built-in **`/elthoria-content`** guided workflow in chat.
 
-### C.1 Register the immutable PDF source
+Your AI GM manages every revision check, schema check, and approval gate for you, pausing to show you previews before anything is extracted, published, or imported into live play.
 
-```json
-// Tool: elthoria_content_sources
-{
-  "action": "register",
-  "path": "/path/to/my-pathfinder-homebrew.pdf",
-  "title": "Greywater Coastal Encounters (PF1e)",
-  "ruleset": "Pathfinder",
-  "edition": "1e",
-  "visibility": "player_safe",
-  "rights": "user-owned-original"
-}
-```
+### C.1 Register your private PDF and inspect pages
+Start the guided workflow in chat:
 
-### C.2 Inspect physical pages deterministically (zero model calls)
+> *"`/elthoria-content` — Register `~/my-pdfs/coastal-encounters.pdf` privately (do not add it to player search), and inspect physical pages 1 to 4 so I can see what's on each page."*
 
-Pages are 1-based physical pages; all extracted text is treated strictly as untrusted data:
+Your AI GM registers the file outside your player bookshelf and summarizes the pages without running any paid extraction yet.
 
-```json
-// Tool: elthoria_document_inspect
-{
-  "sourceId": "<source-id>",
-  "revision": 1,
-  "startPage": 1,
-  "endPage": 4,
-  "maxTextChars": 12000
-}
-```
+### C.2 Plan the extraction before spending tokens
+Tell your AI GM which page and content type you want extracted and which model profile to use:
 
-### C.3 Save a pinned parsing profile & create an extraction plan
+> *"Set up a Pathfinder 1e roll-table extraction plan for page 2 of that PDF using our structured extraction profile, and show me the exact plan before running it."*
 
-Pin the exact `provider`, `modelId`, operation, prompt/schema versions, and limits (this never changes your GM chat model or calls any provider):
+Your AI GM displays the exact page range, extraction profile, and plan summary and waits for your go-ahead.
 
-```json
-// Tool: elthoria_parse_profiles
-{
-  "action": "save",
-  "profileId": "pf1e-roll-tables-v1",
-  "expectedRevision": 0,
-  "profile": {
-    "provider": "openai",
-    "modelId": "gpt-5.6-luna",
-    "operation": "extract_structured",
-    "schemaVersion": "elthoria.workbench.roll_table.v1",
-    "promptVersion": "1"
-  }
-}
-```
+### C.3 Approve the extraction and review the draft
+Once the plan looks right, approve it in chat:
 
-```json
-// Tool: elthoria_content_parse_plan
-{
-  "action": "create",
-  "sourceId": "<source-id>",
-  "sourceRevision": 1,
-  "profileId": "pf1e-roll-tables-v1",
-  "profileRevision": 1,
-  "kinds": ["roll_table"],
-  "startPage": 2,
-  "endPage": 2
-}
-```
+> *"Looks good — run that extraction plan, validate the extracted table, and show me every row so I can check it against page 2."*
 
-### C.4 Run the authorized outer Kompile `pipeline` & capture raw output
+Your AI GM runs the extraction, checks the dice bounds and weights, and displays the unverified draft table right in chat.
 
-Only after explicit user approval, execute the exact planned request through Kompile's native **`pipeline`** tool and poll the `runId` to completion. Then capture the bounded complete output as an unverified draft:
+### C.4 Fix any OCR typos and accept the draft
+Spot a typo or misread dice range? Just tell your AI GM to fix it before accepting:
 
-```json
-// Tool: elthoria_content_capture
-{
-  "planId": "<plan-id>",
-  "digest": "<plan-digest>",
-  "rawOutput": "<complete-pipeline-json-output>",
-  "observedExecution": {"runId": "<kompile-pipeline-run-id>"}
-}
-```
+> *"Row 4 should be `11–14` instead of `11–13` — patch that, revalidate, and accept the draft now that I've verified it against page 2."*
 
-### C.5 Validate, review, and explicitly accept the draft
+### C.5 Publish the player-safe derivative (optional)
+Accepting a draft keeps it private in your workbench. If you want players or `/elthoria-rules` to be able to search the cleaned, spoiler-free version:
 
-```json
-// Tool: elthoria_content_validate
-{"recordId": "<record-id>", "revision": 1}
+> *"Preview publishing this accepted table to my player-safe library."*
 
-// If any field needs correction, patch with expectedRevision & reason, then revalidate:
-// Tool: elthoria_content_review
-{
-  "action": "accept",
-  "recordId": "<record-id>",
-  "expectedRevision": 1,
-  "reason": "Verified dice bounds, weights, and wording against physical page 2."
-}
-```
+After your AI GM shows the exact preview summary:
 
-### C.6 Publish to the player-safe library & optionally verify lexical indexing
+> *"Approved — apply that publish."*
 
-Acceptance does not publish automatically. Preview first, verify the digest, then apply:
+*(GM-only adventure pages can stay unpublished in your private workbench forever.)*
 
-```json
-// Tool: elthoria_content_publish
-{"action": "preview", "recordId": "<record-id>", "expectedRevision": 2}
+### C.6 Import into your live table roller
+Publishing to your library never alters live gameplay tables on its own. To make a verified Pathfinder 1e roll table immediately rollable in chat and in **My Tables** (`/mytables`):
 
-// Tool: elthoria_content_publish
-{
-  "action": "apply",
-  "recordId": "<record-id>",
-  "expectedRevision": 2,
-  "previewId": "<preview-id>",
-  "digest": "<preview-digest>"
-}
-```
+> *"Preview importing this verified coastal encounter table into my live table roller."*
 
-For safe subset-preserving lexical indexing (`corpusUpdate=preserve-unselected-v1`) into `kompile-harness-knowledge`, use `index_plan` → `index_prepare`, run the authorized outer Kompile crawl, then verify durable job/corpus receipt evidence with `index_verify` / `index_ack` and audit drift anytime with `index_status`.
+Review the preview your AI GM shows you, then confirm:
 
-### C.7 Guarded playable import (Pathfinder 1e `roll_table` pilot)
+> *"Approved — apply the import and give me one test roll!"*
 
-Publishing to the library never mutates gameplay tables. To import an accepted `player_safe` Pathfinder 1e `roll_table` into `table_roller_catalog`, run the explicit two-step preview → apply flow:
-
-```json
-// 1. Preview
-// Tool: elthoria_content_playable_import
-{
-  "action": "preview",
-  "recordId": "<record-id>",
-  "expectedRevision": 2,
-  "destination": "table_roller_catalog",
-  "expectedDestinationRevision": 0
-}
-
-// 2. Apply after explicit user approval
-// Tool: elthoria_content_playable_import
-{
-  "action": "apply",
-  "recordId": "<record-id>",
-  "expectedRevision": 2,
-  "destination": "table_roller_catalog",
-  "expectedDestinationRevision": 0,
-  "expectedDestinationFingerprint": "<preview-fingerprint>",
-  "digest": "<preview-digest>",
-  "idempotencyKey": "import-greywater-encounters-v1"
-}
-```
-
-Once applied, roll your newly imported table immediately with `roll_custom_table`!
+Now your newly imported encounter table works directly in AI GM chat and in **My Tables** alongside your homebrew tables.
 
 > [!TIP]
-> **Extracting portraits or reference maps from a PDF?** Use `elthoria_asset_extract` (`mode: "embedded"` or `"crop"`) and `elthoria_map_prepare` (`mode: "reference"` or `"calibrate"`). Artwork stays faithful to the original bytes and never auto-links by name or invents playable walls.
+> **Pulling portraits or reference maps from a PDF?** Just ask inside `/elthoria-content`: *"Extract the lighthouse illustration from page 3 as a cropped image"* or *"Prepare the harbor map on page 4 as a calibrated reference map."* Elthoria preserves original artwork faithfully and never guesses hidden walls or auto-links images without your approval.
+
+---
+
+## Where to go next
+
+- Want the deeper GM design guides behind how combat, NPCs, and living worlds work? Explore the **[GM Guide](/gm/)**.
+- Building integrations or looking for exact MCP tool names and schemas? Browse the **[300+ Roleplay MCP Tools Reference](/roleplay-tools/)**.

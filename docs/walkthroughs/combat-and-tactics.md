@@ -1,283 +1,98 @@
 # Walkthrough 2: Tactical Combat, Initiative & Stealth
 
-In this walkthrough you will run a full tactical encounter at the **South Beacon Pier**: create an NPC ambusher, build and activate a persisted tactical board with difficult terrain, initialize a stealthed foe, roll initiative, use the **DF-QuAD tactical advisor**, resolve attacks/buffs/adjudicated combat movement, and roll back a misclick cleanly with `undo_last_action`.
+In this walkthrough you will run a complete tactical ambush at the **South Beacon Pier**: create an opposing smuggler, open and configure a live tactical battle board with slippery difficult terrain, stalk the party with a hidden stealthed foe, run initiative with the **Tactical Advisor**, execute rules-checked movement and attacks, and undo a mistake cleanly.
 
 ---
 
-## Step 1: Create the opposing NPCs
+## Step 1: Create the opposing NPC
 
-You can either create an NPC from structured fields (`create_npc`) or paste a Pathfinder/D&D text statblock into `parse_npc_statblock`:
+Tell your AI GM what the party is facing (or paste any Pathfinder/d20 statblock directly into chat):
 
-```json
-// Tool: create_npc
-{
-  "campaign_id": 1,
-  "name": "Tide-Stalker Smuggler",
-  "challenge_rating": "1",
-  "hit_points": 15,
-  "armor_class": 14,
-  "initiative_bonus": 3,
-  "notes": "Carries a hooded lantern and shortblade; uses pier pilings for concealment."
-}
-```
+> *"Create an enemy NPC for Lanterns at Greywater named **Tide-Stalker Smuggler** (CR 1, 15 HP, AC 14, Initiative +3) — carries a hooded lantern and shortblade, and uses pier pilings for concealment."*
 
-Record the returned `npc_id` (for example, `21`).
+**Or in the Elthoria Game UI:** Open **NPCs → Create NPC** (or use **Entity Generator** to parse a pasted statblock).
 
 ---
 
-## Step 2: Generate, save, and activate a tactical battle board
+## Step 2: Generate, save, and open the tactical battle board
 
-### 2.1 Generate and persist a tactical grid
+Ask your AI GM to build the pier battle map and mark the slick wet planks as difficult terrain:
 
-```json
-// Tool: generate_grid
-{
-  "width": 12,
-  "height": 10,
-  "theme": "docks",
-  "name": "South Beacon Pier"
-}
-```
+> *"Generate a 12×10 docks tactical battle grid called **South Beacon Pier**, save it to our campaign, activate it with 5-foot square movement, mark the wet planks along the middle of the pier as difficult terrain, and place Rowan on the west end of the pier."*
 
-Persist it to the campaign so it gets a stable `saved_grid_id` and board revision:
-
-```json
-// Tool: save_grid
-{
-  "campaign_id": 1,
-  "name": "South Beacon Pier",
-  "grid_id": "<generated-grid-id>"
-}
-```
-
-Check the persisted grid ID and initial revision with `list_saved_grids` (for example, `saved_grid_id: 5`, `revision: 1`) and inspect its ASCII layout with `get_grid_ascii`.
-
-### 2.2 Read the GM tactical board and configure movement
-
-Read the persisted board before issuing any revision-checked command:
-
-```json
-// Tool: get_tactical_board
-{
-  "saved_grid_id": 5,
-  "campaign_id": 1
-}
-```
+**Using the Tactical Board UI in `elthoria web`:**
+1. Click the **`Tactical board`** tab in the side Play Panels drawer to view the confirmed live board.
+2. Notice the panel defaults to **read-only** so stray clicks never corrupt canon.
+3. To reposition tokens directly with your mouse during GM setup, check **`Enable entity move proposals (GM opt-in; never auto-commit)`**, drag/propose the move, and click **`GM: approve and persist this exact move`** (or **`Discard proposal`**).
 
 > [!WARNING]
-> **GM-only payload.** `get_tactical_board` returns `audience: GM`, `playerSafe: false`. Never render raw GM tactical board responses directly into a player-facing view.
-
-Activate the board and declare explicit `v2` ground movement geometry (`feetPerCell: 5`, explicit `traversableCells`, and wet slick planks as `difficultCells` costing 10 ft orthogonally / 15 ft diagonally):
-
-```json
-// Tool: apply_tactical_board_command
-{
-  "saved_grid_id": 5,
-  "campaign_id": 1,
-  "expected_revision": 1,
-  "command_id": "cmd-pier-configure-move-1",
-  "type": "configure-movement",
-  "profile": {
-    "schema": "square-single-cell-ground.v2",
-    "feetPerCell": 5,
-    "traversableCells": [
-      {"x": 2, "y": 4}, {"x": 3, "y": 4}, {"x": 4, "y": 4}, {"x": 5, "y": 4},
-      {"x": 2, "y": 5}, {"x": 3, "y": 5}, {"x": 4, "y": 5}, {"x": 5, "y": 5}
-    ],
-    "difficultCells": [
-      {"x": 4, "y": 4}, {"x": 4, "y": 5}
-    ]
-  }
-}
-```
-
-Place starting tokens on the grid using `add_entity_to_grid` (GM setup — not combat movement).
+> **GM-only view:** The Tactical Board panel shows hidden enemies, traps, and GM notes — keep it on your GM screen rather than sharing it directly with players.
 
 ---
 
-## Step 3: Set up a stealthed NPC ambusher
+## Step 3: Stalk the party with a hidden stealthed ambusher
 
-Before combat starts, put the Tide-Stalker Smuggler into Elthoria's Pathfinder 1e stealth runtime (`StealthNpcMcpTools`) so their hidden position and Perception DC are tracked authoritatively:
+Before initiative starts, put the smuggler into Elthoria's private stealth tracker so you never accidentally leak their square:
 
-```json
-// Tool: initialize_stealth_npc
-{
-  "campaign_id": 1,
-  "npc_id": 21,
-  "stealth_bonus": 8,
-  "position": {"x": 5, "y": 5}
-}
-```
+> *"Put the Tide-Stalker Smuggler into stealth behind the pilings on the east side of the pier with a +8 Stealth bonus, queue a sneaky move behind the crates, and execute that first step."*
 
-Queue tactical repositioning moves without executing them yet (`plan_stealth_moves`), then execute one step when the smuggler creeps behind a crate:
+When Rowan walks onto the pier and scans the fog, ask:
 
-```json
-// Tool: execute_stealth_move
-{
-  "campaign_id": 1,
-  "npc_id": 21
-}
-```
+> *"Rowan stops to peer through the mist — run his Perception check against the hidden Tide-Stalker Smuggler."*
 
-When Rowan steps onto the pier and scans the fog, resolve Perception against the smuggler's active Stealth result using square perception geometry:
-
-```json
-// Tool: stealth_perception_check
-{
-  "campaign_id": 1,
-  "character_id": 10,
-  "npc_id": 21
-}
-```
-
-- If Rowan **fails**, narrate only the creak of wet timber and salt mist — never leak the smuggler's coordinates from `get_stealth_npc`.
-- If Rowan **succeeds**, reveal the ambusher (`set_stealth_visibility` → `"visible"`) and roll initiative!
+**What happens behind the scenes:**
+- Elthoria checks exact square line-of-sight against opaque pilings/crates (no diagonal corner peeking) and distance penalties against the smuggler's active Stealth roll.
+- If Rowan **fails**, your AI GM narrates only the creak of wet timber and salt mist without revealing coordinates.
+- If Rowan **succeeds**, just say *"Reveal the smuggler and start combat!"*
 
 ---
 
-## Step 4: Start combat & roll initiative
+## Step 4: Start combat and roll initiative
 
-Start a campaign-scoped combat encounter and add both combatants:
+Tell your AI GM:
 
-```json
-// Tool: start_combat
-{
-  "campaign_id": 1,
-  "name": "Ambush at South Beacon Pier"
-}
-```
+> *"Start combat for **Ambush at South Beacon Pier** with Rowan Vane and the Tide-Stalker Smuggler, roll initiative for everyone, and show me the turn order."*
 
-```json
-// Tool: add_combatant
-{"campaign_id": 1, "character_id": 10}
-
-// Tool: add_combatant
-{"campaign_id": 1, "npc_id": 21}
-```
-
-Roll initiative for each combatant (or `reroll_initiative` for everyone at once):
-
-```json
-// Tool: reroll_initiative
-{"campaign_id": 1}
-```
-
-Inspect the live turn order and current acting combatant:
-
-```json
-// Tool: get_combat_status
-{"campaign_id": 1}
-```
+**Or in the Elthoria Game UI:** Open **Combat Manager**, add Rowan and the Tide-Stalker Smuggler, and click **Roll Initiative**.
 
 ---
 
-## Step 5: Run a tactical round (Buffs, DF-QuAD Advice, Attacks & Adjudicated Moves)
+## Step 5: Run a full tactical round
 
-### 5.1 Toggle a combat buff / stance
+### 5.1 Apply a buff and ask the Tactical Advisor
+If Rowan has an ally's blessing or activates a stance:
 
-Rowan activates **Power Attack** (or receives a buff like *Bless*):
+> *"Apply **Bless** to Rowan."*
 
-```json
-// Tool: apply_buff_to_character
-{
-  "character_id": 10,
-  "buff_name": "Bless"
-}
-```
+When it is the smuggler's turn and you want an in-character tactical call:
 
-Because buffs immediately feed into `BonusCalculationMcpTools` and `CombatActionMcpTools`, Rowan's next attack roll automatically includes the `+1 morale` bonus.
+> *"It's the Tide-Stalker Smuggler's turn — ask the Tactical Advisor to recommend his best legal move given he's cautious and values escape over a slugfest."*
 
-### 5.2 Ask the DF-QuAD tactical advisor (optional)
+Elthoria weighs expected impact, battlefield fit, hit confidence, counterattack exposure, and resource cost — and explains *why* it ranked each option.
 
-Need tactical options for an NPC (or advice for a player)? Ask `recommend_combat_action` for explainable DF-QuAD rankings of legal actions:
+### 5.2 Execute a full combat turn (`/elthoria-turn`)
+Use **`/elthoria-turn`** or describe the player's turn naturally:
 
-```json
-// Tool: recommend_combat_action
-{
-  "campaign_id": 1,
-  "actor_id": 21
-}
-```
+> *"`/elthoria-turn` — Rowan moves east across the wet pier planks into melee range of the Tide-Stalker Smuggler, strikes with his Harbor Longsword (including Bless), applies damage if he hits, and advances to the next turn."*
 
-### 5.3 Execute adjudicated combat movement or NPC melee
-
-For rules-checked ground movement across the configured pier grid (respecting the `10 ft` / `15 ft` difficult terrain cost on wet planks), use `execute_combat_command` instead of a raw board-editor move:
-
-```json
-// Tool: execute_combat_command
-{
-  "campaign_id": 1,
-  "saved_grid_id": 5,
-  "command_id": "cmd-round1-rowan-move",
-  "command_type": "adjudicate_pc_move",
-  "actor_id": 10,
-  "path": [{"x": 2, "y": 4}, {"x": 3, "y": 4}, {"x": 4, "y": 4}]
-}
-```
-
-> [!TIP]
-> **Idempotent retries:** If a tool call times out over the network, retry with the **exact same `command_id`** and identical payload. The service receipt guarantees the move or attack is never double-applied.
-
-### 5.4 Roll weapon attack, damage, and apply HP
-
-```json
-// Tool: roll_weapon_attack
-{
-  "character_id": 10,
-  "weapon_id": 1,
-  "target_ac": 14
-}
-```
-
-If the attack hits, roll damage and apply it:
-
-```json
-// Tool: roll_damage
-{
-  "character_id": 10,
-  "weapon_id": 1
-}
-```
-
-*(For casters, use `cast_spell` to expend a slot/prepared copy, or `use_resource` for ki points, rage rounds, or channel energy.)*
-
-### 5.5 Advance the turn
-
-```json
-// Tool: next_turn
-{"campaign_id": 1}
-```
-
-Advancing past the last combatant increments the round counter and fires `RoundAdvanceListener` for timed effects.
+**What happens behind the scenes:**
+- Elthoria validates Rowan's path using **rules-checked 5-foot movement** (charging 10 ft straight / 15 ft diagonally for entering the slick difficult planks — distinct from GM setup dragging).
+- Automatically includes Rowan's `+1 morale` bonus from *Bless*, checks critical threats/confirmations, rolls exact damage, updates the smuggler's HP (and dying/stabilization state if dropped to 0 or below), updates the live **Tactical board**, and advances initiative — automatically ticking down timed buffs whenever a full round wraps.
 
 ---
 
-## Step 6: Recover from an accidental mutation (`undo_last_action`)
+## Step 6: Undo a mistake cleanly
 
-Applied damage to the wrong target or moved the wrong piece? Check recent undoable mutations and roll back cleanly:
+Forgot the smuggler had partial cover or applied damage to the wrong creature? Just say:
 
-```json
-// Tool: get_undoable_actions
-{"limit": 5}
+> *"Wait — undo that last hit! Show me what changed and let's re-roll with cover."*
 
-// Tool: undo_last_action
-{}
-```
+Elthoria rolls back the last committed action cleanly without manual HP or board repairs.
+
+When the fight finishes, just say *"End combat and record the outcome in our session journal."*
 
 ---
 
-## Step 7: End combat and clean up stealth state
+## Next step
 
-Once the smuggler flees or surrenders:
-
-```json
-// Tool: dismiss_stealth_npc
-{"campaign_id": 1, "npc_id": 21}
-
-// Tool: end_combat
-{"campaign_id": 1}
-```
-
-Record the outcome in the journal (`create_journal_entry`) or feed it directly into the living world simulation (`report_world_event`) so harbor rumors pick up the story next week!
-
-Continue with **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)**.
+Ready to interrogate the smuggler, ask the Fate Oracle who paid him, and advance the living frontier by a week? Continue to **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)**.

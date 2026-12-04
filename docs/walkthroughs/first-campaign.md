@@ -1,211 +1,93 @@
 # Walkthrough 1: Launching Your First Campaign
 
-In this walkthrough you will bootstrap a brand-new local campaign (**Lanterns at Greywater**), build and equip your first player character, inspect their full calculated combat sheet, create a blank living world simulation, record an opening journal entry, and confirm everything persists across restarts.
-
-> [!TIP]
-> **Using an isolated sandbox?** Set `ELTHORIA_HOME=/tmp/elthoria-sandbox` before running `~/.elthoria/bin/elthoria` so you can experiment freely without touching your main `~/.elthoria` campaigns.
+In this walkthrough you will launch Elthoria, create a brand-new campaign (**Lanterns at Greywater**), build and equip your first hero, start a blank living world, record Session 1 in the campaign journal, and confirm everything stays saved when you close and reopen the app.
 
 ---
 
-## Step 1: Launch the Elthoria GM harness (or standalone server)
+## Step 1: Open Elthoria and connect your AI provider
 
-### Option A — Interactive Kompile GM Chat
+Start the browser workspace (chat + interactive side panels):
 
 ```bash
-~/.elthoria/bin/elthoria doctor
-~/.elthoria/bin/elthoria
+elthoria web --web-port 9181 --open-browser
 ```
 
-Once chat opens, you can prompt the GM naturally (or run `/elthoria-play`). Under the hood, Kompile invokes Elthoria tools via `mcp_tool_call` with the `mcp__elthoria__` prefix.
+*(Prefer a keyboard-only terminal? Run `elthoria` instead.)*
 
-### Option B — Direct MCP client (stdio)
+On first launch, click **`AI Providers & Sign-In`** in the top bar and sign in with your ChatGPT, Claude, Gemini, GitHub Copilot, OpenCode, or API-key provider. See **[AI Providers & Sign-In](/gm/providers)** if you need a quick setup guide.
 
-If you are driving `elthoria server --transport stdio --port 0` from Claude Desktop, Codex, or your own MCP harness, first pull the GM playbook prompt so your agent knows the exact rules:
-
-1. `initialize`
-2. `tools/list` (or call `list_tool_categories` / `search_tools`)
-3. `prompts/get` → `elthoria_gm_manual` (or `elthoria_gm_quickstart`)
+> [!TIP]
+> **Want a throwaway test workspace?** Set `ELTHORIA_HOME=/tmp/elthoria-sandbox` before launching so your test campaign stays completely separate from your real campaigns.
 
 ---
 
-## Step 2: Create the campaign (`create_game`)
+## Step 2: Create the campaign
 
-`create_game` creates a clean, empty campaign with zero bundled third-party data:
+In chat, run **`/elthoria-play`** or simply tell your AI GM:
 
-```json
-// Tool: create_game
-{
-  "name": "Lanterns at Greywater",
-  "description": "A coastal frontier mystery where harbor lanterns vanish on fogbound nights.",
-  "game_system": "Pathfinder 1e"
-}
-```
+> *"Create a new Pathfinder 1e campaign called **Lanterns at Greywater** — a coastal frontier mystery where harbor lanterns vanish on fogbound nights — and set it as our active session."*
 
-Record the returned `id` (for example, `campaign_id: 1`).
+**Or in the Elthoria Game UI:** Click **New Campaign** on the **Campaign Selector** screen, enter the title and system, and open it.
 
-> [!IMPORTANT]
-> `create_game` intentionally **does not** auto-select an active campaign or seed a world. Always pass `campaign_id` explicitly (or pin it in stdio mode in Step 3).
+**What happens behind the scenes:** Elthoria creates a clean, empty campaign (with zero third-party filler data) and pins it as your active session so every roll, character sheet, and board automatically belongs to *Lanterns at Greywater*.
 
 ---
 
-## Step 3: Pin session context (stdio only)
+## Step 3: Build, equip, and check your hero
 
-When running a single-client **stdio** server (such as the default Kompile harness), pin your new campaign so dashboard refreshes and campaign-scoped queries target it automatically:
+Describe your character naturally to your AI GM:
 
-```json
-// Tool: set_session_context
-{
-  "campaign_id": 1
-}
-```
+> *"Create a level-1 Human Fighter named **Rowan Vane** (Neutral Good) with STR 16, DEX 14, CON 14, INT 10, WIS 12, CHA 10. Give him the **Power Attack** feat, create and equip a **Harbor Longsword** (1d8, 19–20/×2), and show me his calculated combat sheet."*
 
-Verify the pinned state with `get_session_context`. *(If you are on a shared SSE server, skip process-wide pinning and pass `campaign_id: 1` explicitly on each call.)*
+**Or in the Elthoria Game UI:** Open **Characters → New Character**, fill in Rowan's stats and feats, equip his gear under **Equipment / Inventory**, and check **Bonus Calculator** for the full breakdown.
 
----
-
-## Step 4: Build, level, and equip a hero
-
-Create a level-1 fighter named **Rowan Vane**, verify their starting stats, equip gear, and inspect the live calculated combat sheet:
-
-### 4.1 Create the character
-
-```json
-// Tool: create_character
-{
-  "campaign_id": 1,
-  "name": "Rowan Vane",
-  "race": "Human",
-  "character_class": "Fighter",
-  "alignment": "Neutral Good",
-  "strength": 16,
-  "dexterity": 14,
-  "constitution": 14,
-  "intelligence": 10,
-  "wisdom": 12,
-  "charisma": 10
-}
-```
-
-Record the returned `character_id` (for example, `10`).
-
-### 4.2 Add a feat and optional multiclass level
-
-```json
-// Tool: add_feat
-{
-  "character_id": 10,
-  "feat_name": "Power Attack"
-}
-```
-
-When Rowan levels up later in the campaign, use `add_class_level` (multiclassing works automatically):
-
-```json
-// Tool: add_class_level
-{
-  "character_id": 10,
-  "class_name": "Fighter",
-  "levels": 1
-}
-```
-
-### 4.3 Equip armor and a weapon
-
-Check available items (`list_weapons`, `list_armor`) or author custom frontier gear (`create_weapon`, `create_armor`), then equip:
-
-```json
-// Tool: create_weapon
-{
-  "name": "Harbor Longsword",
-  "damage_dice": "1d8",
-  "critical_range": "19-20",
-  "critical_multiplier": 2,
-  "weapon_type": "MELEE"
-}
-```
-
-```json
-// Tool: equip_weapon
-{
-  "character_id": 10,
-  "weapon_id": 1
-}
-```
-
-### 4.4 Inspect the calculated combat sheet & bonus breakdown
-
-Never compute AC, attack bonuses, or saving throws manually in prose — query the rules engine:
-
-```json
-// Tool: get_combat_sheet
-{
-  "character_id": 10
-}
-```
-
-If a player asks *why* Rowan's AC or attack bonus is a specific number, call `calculate_armor_class` or `calculate_attack_bonus` for a source-by-source breakdown (base, ability, armor, shield, enhancement, buffs, size).
+**What you see:**
+- Your AI GM creates Rowan's real character record, adds the feat, equips the weapon, and pulls the **live calculated combat sheet** (AC, HP, saves, attack bonuses, and damage).
+- Whenever a player asks *"Wait, why is Rowan's AC 16?"*, just ask *"Break down Rowan's AC and attack bonus"* — Elthoria shows every contributing modifier by source (base, ability, armor, shield, enhancement, buffs, size) instead of guessing.
+- Later when Rowan levels up, just say *"Level Rowan up to Fighter 2"* (or *"Add a level of Rogue to Rowan"* for multiclassing).
 
 ---
 
-## Step 5: Seed a blank living world (`create_world_sim`)
+## Step 4: Start a blank living world
 
-Give the campaign a persistent living world simulation that starts clean so you can populate settlements, factions, and NPCs as you play:
+Ask your AI GM to attach a living world that starts as a clean slate you build as you play:
 
-```json
-// Tool: create_world_sim
-{
-  "campaign_id": 1,
-  "name": "Greywater Reach",
-  "blank_canvas": true
-}
-```
+> *"Create a blank-canvas living world for this campaign called **Greywater Reach**, and add **Greywater Harbor** — a misty timber-and-slate fishing port guarded by three iron beacon towers — as our first settlement."*
 
-Add an initial settlement and local faction directly to the world simulation:
+**Or in the Elthoria Game UI:** Open **Studio → Worlds**, create **Greywater Reach** in blank-canvas mode, and add **Greywater Harbor**.
 
-```json
-// Tool: add_world_entity
-{
-  "campaign_id": 1,
-  "entity_type": "SETTLEMENT",
-  "name": "Greywater Harbor",
-  "description": "A misty timber-and-slate fishing port guarded by three iron beacon towers."
-}
-```
+**What happens behind the scenes:** Your campaign now has a persistent living-world simulation ready to track factions, settlements, NPCs, rumors, and weekly travel — and time will never tick forward until you ask.
 
 ---
 
-## Step 6: Record the opening journal entry
+## Step 5: Record Session 1 in the campaign journal
 
-Persist session canon in the campaign journal so `/elthoria-recap` and `search_journal` always have grounded history:
+Capture tonight's opening hook in your durable session log:
 
-```json
-// Tool: create_journal_entry
-{
-  "game_id": 1,
-  "title": "Session 1 — The Darkened South Beacon",
-  "entry_type": "SESSION_NOTES",
-  "content": "Rowan Vane arrived at Greywater Harbor at dusk. Harbor Master Pell reported that the South Beacon lantern went dark two nights ago and the watchman never returned."
-}
-```
+> *"Add a Session Notes journal entry titled **Session 1 — The Darkened South Beacon**: Rowan Vane arrived at Greywater Harbor at dusk. Harbor Master Pell reported that the South Beacon lantern went dark two nights ago and the watchman never returned."*
+
+**Or in the Elthoria Game UI:** Open the **Act Journal** panel and add a new **Session Notes** entry.
+
+Now whenever you start Session 2 next week and run **`/elthoria-recap`**, Elthoria builds a clean, spoiler-free player recap directly from your journal and public world history.
 
 ---
 
-## Step 7: Verify the pinned dashboard & restart persistence
+## Step 6: Check the dashboard & verify restart persistence
 
-Read the player-safe play dashboard:
+Ask your AI GM:
 
-```json
-// Tool: get_play_dashboard
-{}
-```
+> *"Show me the current play dashboard."*
 
-In the Kompile TUI, this summary stays pinned automatically and refreshes after every gameplay mutation.
+In the terminal (`elthoria`) and browser workspace (`elthoria web`), your party status, active campaign, and world summary refresh automatically after every change.
 
-To verify persistence (just as `stdio-smoke.sh` does), exit and restart `~/.elthoria/bin/elthoria`, then call `list_games`, `list_characters`, and `get_world_sim_overview`. Your campaign, Rowan Vane's sheet, Greywater Reach, and the opening journal entry are all preserved on disk under `~/.elthoria`.
+To see persistence in action, close the browser and stop Elthoria, then launch it again and ask:
+
+> *"`/elthoria-play` — list my campaigns, load Lanterns at Greywater, and summarize Rowan Vane and Greywater Reach."*
+
+Everything — Rowan's sheet, gear, journal entry, and living world — is saved locally under `~/.elthoria` and comes right back where you left off.
 
 ---
 
-## What to do next
+## Next step
 
-- Ready to spring an ambush at the South Beacon? Continue with **[Walkthrough 2: Tactical Combat, Initiative & Stealth](/walkthroughs/combat-and-tactics)**.
-- Want to ask the oracle what happened to the watchman and advance the frontier by a week? Jump to **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)**.
+Ready to spring a fogbound ambush on the pier? Continue to **[Walkthrough 2: Tactical Combat, Initiative & Stealth](/walkthroughs/combat-and-tactics)**.

@@ -1,221 +1,112 @@
 # Walkthrough 3: Living World, Oracle & Custom Tables
 
-In this walkthrough you will use Elthoria as a **living-world sandbox and solo/co-op oracle engine**: author a custom weighted table, resolve uncertain story questions with `fate_check` tied to your world's live chaos factor, promote an NPC into an autonomous world agent, preview a story candidate counterfactually before committing it, plan overland travel, advance a simulated week, and trace why a rumor or conflict emerged.
+In this walkthrough you will use Elthoria as a **living-world sandbox and solo/co-op oracle**: create a custom weighted coastal weather table, ask the Fate Oracle uncertain story questions tied to your world's live chaos level, promote an NPC into an autonomous living-world mover, inspect and safely "what-if" preview upcoming story choices in the **World inspection** panel, plan overland travel, advance a simulated week, and trace why a rumor or faction move happened.
 
 ---
 
-## Step 1: Inspect the living world overview
+## Step 1: Check the living world overview
 
-Always open a sandbox or solo session by checking the authoritative simulation state:
+At the start of a sandbox or solo session, ask your AI GM what is stirring across **Greywater Reach**:
 
-```json
-// Tool: get_world_sim_overview
-{"campaign_id": 1}
-```
+> *"Give me the current **Greywater Reach** living-world overview — active conflicts, local rumors, and open story threads."*
 
-Inspect active pressures, rumors, and open threads:
-
-```json
-// Tool: get_world_conflicts
-{"campaign_id": 1}
-
-// Tool: get_world_rumors
-{"campaign_id": 1}
-
-// Tool: get_world_threads
-{"campaign_id": 1}
-```
+**Or in the UI:**
+- In **`elthoria web`**, click the **`World inspection`** tab in the side Play Panels drawer to browse live **Story Candidates** and the **Decision Workbench**.
+- In **Elthoria Game**, open **Studio → Worlds** to browse factions, settlements, rumors, and active threads visually.
 
 ---
 
 ## Step 2: Create and roll a custom weighted table
 
-Create an original coastal weather table for **Greywater Reach** (using only user-authored content):
+Create an original coastal weather table for **Greywater Reach** just by describing the odds in chat:
 
-```json
-// Tool: create_table
-{
-  "name": "Greywater Harbor Weather",
-  "description": "Autumn fog and squall table for Greywater Reach"
-}
-```
+> *"Create a custom random table called **Greywater Harbor Weather** for autumn storms with three weighted outcomes: 20% Clear crisp dusk, 60% Thick harbor fog, and 20% Gale-force squall. Then roll on it now."*
 
-Add weighted rows (using the returned `table_id`, e.g., `1`):
+Need quick sensory flavor while improvising a dockside scene? Ask your AI GM to combine your new table with Elthoria's built-in descriptor tables:
 
-```json
-// Tool: add_table_entry
-{"table_id": 1, "entry_value": "Clear crisp dusk", "weight": 20}
+> *"Give me a quick sensory roll combining terrain descriptors, harbor sounds, and our Greywater Harbor Weather table."*
 
-// Tool: add_table_entry
-{"table_id": 1, "entry_value": "Thick harbor fog", "weight": 60}
-
-// Tool: add_table_entry
-{"table_id": 1, "entry_value": "Gale-force squall", "weight": 20}
-```
-
-Verify the entries with `get_table`, then roll without mutating campaign state:
-
-```json
-// Tool: roll_custom_table
-{"table_id": 1}
-```
-
-Need sensory texture on the fly? Combine built-in neutral descriptor tables and your custom table in one batch call:
-
-```json
-// Tool: bulk_roll_tables
-{
-  "tables": ["TERRAIN_DESCRIPTORS", "SOUNDS", "Greywater Harbor Weather"]
-}
-```
+**Or in the Elthoria Game UI:** Open **My Tables** (`/mytables`), create **Greywater Harbor Weather**, enter the weighted rows, and click **Roll**.
 
 ---
 
-## Step 3: Ask the Fate Oracle (`fate_check`) & trigger random events
+## Step 3: Ask the Fate Oracle & handle random twists
 
-Rowan questions the captured smuggler: *"Did the Dockmasters' Guild actually pay to extinguish the South Beacon?"*
+Rowan questions the captured smuggler on the pier: *"Did the Dockmasters' Guild actually pay to extinguish the South Beacon?"*
 
-Because a living world simulation is running, **prefer `fate_check`** over `lookup_chaos_factor` — it reads the simulation's live chaos factor automatically and can record the ruling as world canon:
+Ask your AI GM to resolve it with the **Fate Oracle** (which automatically reads your world's live chaos factor and can lock the answer into world canon):
 
-```json
-// Tool: fate_check
-{
-  "campaign_id": 1,
-  "question": "Did the Dockmasters' Guild pay to extinguish the South Beacon?",
-  "odds": "LIKELY",
-  "record_as_canon": true
-}
-```
+> *"Ask the Fate Oracle with **Likely** odds: Did the Dockmasters' Guild pay to extinguish the South Beacon? Record the answer as world canon."*
 
-If `fate_check` flags a **random event** (or if you want an unexpected complication while exploring the harbor), roll on the neutral event and meaning tables:
-
-```json
-// Tool: roll_random_event
-{}
-
-// Tool: roll_event_meaning
-{}
-```
-
-If the scene escalates sharply (say, an alarm bell rings across the harbor), adjust the world's chaos factor:
-
-```json
-// Tool: set_world_sim_chaos_factor
-{
-  "campaign_id": 1,
-  "chaos_factor": 6
-}
-```
+- If the Oracle triggers a **random event** — or if you want an unexpected complication while exploring the harbor — just ask:
+  > *"Roll a random event and an event meaning prompt to twist this scene."*
+- If the tension spikes sharply (say, an alarm bell rings out across Greywater Harbor), tell your AI GM:
+  > *"Raise Greywater Reach's chaos factor to 6."*
 
 ---
 
-## Step 4: Promote a campaign NPC into a simulated world agent
+## Step 4: Promote an NPC into a living-world mover
 
-Promote **Harbor Master Pell** (or the captured **Tide-Stalker Smuggler**) into the living simulation so they pursue goals between sessions:
+Turn **Tide-Stalker Smuggler** (or **Harbor Master Pell**) from a one-scene encounter into a persistent autonomous agent who acts between sessions — see **[Persistent NPCs & Agents](/gm/persistent-npcs)** for how they think and evolve:
 
-```json
-// Tool: register_npc_agent
-{
-  "campaign_id": 1,
-  "npc_id": 21,
-  "agent_type": "FACTION_OPERATIVE",
-  "party_disposition": "HOSTILE",
-  "goal": "Smuggle contraband crates past the darkened South Beacon before the autumn fleet arrives"
-}
-```
+> *"Promote the **Tide-Stalker Smuggler** into a persistent living-world faction operative who is hostile to the party, with the goal: smuggle contraband crates past the darkened South Beacon before the autumn fleet arrives."*
 
-Check their world context anytime with `get_npc_world_context`, or record a personal turning point (such as turning informant) with `apply_npc_personal_event`.
+Later in the campaign, you can ask your AI GM anytime:
+
+- *"What is the Tide-Stalker Smuggler up to in the wider world right now?"*
+- *"Record a personal turning point: the smuggler cut a secret deal with Rowan to turn informant."*
 
 ---
 
-## Step 5: Inspect story candidates & preview choices counterfactually
+## Step 5: Inspect story candidates & run a safe "what-if" preview
 
-Rather than guessing what political or faction moves are grounded in the simulation, pull the deterministic, **player-safe** story candidates:
+Instead of guessing which political fallout or rumor threads fit the current world state, inspect Elthoria's deterministic, **player-safe** story candidates:
 
-```json
-// Tool: get_world_story_candidates
-{"campaign_id": 1}
-```
+### In `elthoria web` (**World inspection** panel)
+1. Click the **`World inspection`** tab in the side Play Panels drawer.
+2. Browse the **Story Candidates** list to see the grounded story hooks available right now.
+3. Open the **Decision Workbench** section to inspect the pros, cons, and supporting facts behind a candidate before presenting it to the table.
 
-Inspect *why* a candidate appeared using only its grounded facts:
+### Or in AI GM chat
+1. Ask what's brewing:
+   > *"Show me the current player-safe story candidates for Greywater Reach and explain why the Dockmasters' Guild candidate appeared."*
+2. Run a **counterfactual "what-if" preview** on an isolated copy of the world without changing canon:
+   > *"Run a safe what-if preview: what happens in the world if Rowan publicly confronts the Dockmasters' Guild? Don't commit it yet."*
+3. Once your players actually make their choice at the table, commit (or pass on) the branch:
+   > *"The party confronts the Dockmasters' Guild publicly — commit that story choice to canon."*
+   *(Or say: "The party ignores that lead — decline that candidate.")*
 
-```json
-// Tool: explain_world_story_candidate
-{
-  "campaign_id": 1,
-  "candidate_id": "<candidate-id>"
-}
-```
-
-Want to see what happens if the party confronts the Dockmasters' Guild publicly — **without committing it yet**? Run a counterfactual preview on an isolated clone of the world simulation:
-
-```json
-// Tool: preview_world_story_choice
-{
-  "campaign_id": 1,
-  "candidate_id": "<candidate-id>"
-}
-```
-
-Once the players make their decision, commit (or explicitly decline) the still-current candidate:
-
-```json
-// Tool: choose_world_story_candidate
-{
-  "campaign_id": 1,
-  "candidate_id": "<candidate-id>"
-}
-// Or if declined:
-// Tool: reject_world_story_candidate
-```
-
-*(You can also report freeform table outcomes back into the sim using `report_world_event`, and sanity-check drafted GM narration against canon with `validate_narration` before speaking.)*
+> [!TIP]
+> Want to double-check a dramatic speech or clue before reading it aloud? Ask your AI GM: *"Sanity-check this narration against established Greywater canon before I read it to the players."*
 
 ---
 
-## Step 6: Plan party travel and advance one simulated week
+## Step 6: Plan overland travel and advance one week
 
-Schedule an overland journey from **Greywater Harbor** to **Saltmarsh Watchtower**:
+Time in Elthoria never slips forward behind your back — the world advances only when play calls for it. When the party sets out along the coast:
 
-```json
-// Tool: plan_party_travel
-{
-  "campaign_id": 1,
-  "destination": "Saltmarsh Watchtower"
-}
-```
+> *"Plan overland travel from **Greywater Harbor** to **Saltmarsh Watchtower**, then advance the living world by one week."*
 
-Because the launcher disables automatic background ticks, time only moves when play calls for it. Advance one deterministic week:
-
-```json
-// Tool: advance_world_week
-{"campaign_id": 1}
-```
+**Or in the Elthoria Game UI:** Open **Studio → Worlds** to review regional routes and advance the simulation clock.
 
 ---
 
-## Step 7: Review the week's digest & trace causal explanations
+## Step 7: Read the weekly recap & trace why twists happened
 
-Read what changed across the frontier during the elapsed week:
+After the week turns over, ask your AI GM what shifted across **Greywater Reach**:
 
-```json
-// Tool: get_world_latest_week
-{"campaign_id": 1}
+> *"Give me the weekly digest and event log for Greywater Reach."*
 
-// Tool: get_world_event_log
-{"campaign_id": 1}
-```
+Spot an unexpected faction move, supply shortage, or new harbor rumor? Ask Elthoria to trace its exact causal chain — see **[How NPCs & the World Think](/gm/how-npcs-and-world-think)** for how grounded explanations work:
 
-Spot a surprising faction shift or new rumor? Ask Elthoria to explain the causal derivation directly from the world graph:
+> *"Why did the Dockmasters' Guild raise harbor tariffs this week? Trace the exact facts behind that decision."*
 
-```json
-// Tool: explain_world_fact
-{
-  "campaign_id": 1,
-  "fact_id": "<fact-id>"
-}
-```
+Ready to prep next session? Ask:
 
-Or query historical state across past weeks with `query_historical_world_graph` and generate grounded hooks for next session with `generate_quest_hooks` (and `materialize_quest_hook` once chosen).
+> *"Generate three grounded quest hooks from this week's events, and materialize the strongest one into our campaign."*
 
-Continue with **[Walkthrough 4: Hex Crawls, Dungeons & Persisted Boards](/walkthroughs/maps-and-exploration)**.
+---
+
+## Next step
+
+Ready to lay out the full coastal hex crawl, tweak hex terrain directly on the live map, and link a procedural dungeon to the sunken lighthouse? Continue to **[Walkthrough 4: Hex Crawls, Dungeons & Persisted Boards](/walkthroughs/maps-and-exploration)**.

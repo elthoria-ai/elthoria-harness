@@ -1,173 +1,82 @@
 # Walkthrough 4: Hex Crawls, Dungeons & Persisted Boards
 
-In this walkthrough you will generate an overland hex campaign map, inspect and edit hexes safely using revision-checked board commands, generate and link a procedural dungeon tactical grid to a frontier hex, round-trip maps through Elthoria's ANTLR DSL, and attach an optional same-runtime local GM board UI.
+In this walkthrough you will generate an overland coastal hex map for **Greywater Reach**, enrich a frontier hex with rumors and points of interest, edit hex terrain safely right in the **`Hex board`** panel of `elthoria web`, generate and link a procedural dungeon map to that hex, and keep both live boards open beside your AI GM chat.
+
+*(For the full picture of how hex regions, tactical grids, and the living world fit together, see **[Maps, Hexes & Living Worlds](/gm/maps-and-living-world)**.)*
 
 ---
 
-## Step 1: Generate an overland hex campaign map (`generate_world_map`)
+## Step 1: Generate an overland hex campaign map
 
-Create a complete procedural hex map with terrain, hydrology, settlements, roads, factions, POIs, and encounter tables, saved directly to your campaign:
+Ask your AI GM to generate and save the regional hex crawl for **Lanterns at Greywater**:
 
-```json
-// Tool: generate_world_map
-{
-  "campaign_id": 1,
-  "title": "Greywater Coast Hex Crawl",
-  "width": 12,
-  "height": 10,
-  "seed": 4207
-}
-```
+> *"Generate a 12×10 overland hex map called **Greywater Coast Hex Crawl** (seed 4207) with coastline, rivers, settlements, roads, factions, points of interest, and encounter tables, and save it to our campaign."*
 
-Record the returned `map_id` (for example, `3`). You can list maps anytime with `list_hex_campaign_maps` or inspect the structured `HexMap.g4` DSL with `get_hex_map_antlr_text`.
+**Or in the Elthoria Game UI:** Open **Studio → Maps** (`/studio/maps`) to generate, browse, and organize your campaign's hex maps visually.
+
+Now open the **`Hex board`** tab in `elthoria web`'s side Play Panels drawer to see the saved overland map immediately.
 
 ---
 
-## Step 2: Author or enrich a specific hex location
+## Step 2: Enrich a specific frontier hex
 
-Inspect a hex by coordinates first:
+Pick a coastal hex — say `(4, 6)` — and ask your AI GM to inspect what the generator placed there and customize it into a memorable adventure site:
 
-```json
-// Tool: get_hex_location_by_coords
-{
-  "map_id": 3,
-  "x": 4,
-  "y": 6
-}
-```
+> *"Inspect hex `(4, 6)` on the Greywater Coast Hex Crawl, then update it to be **Sunken Beacon Ruins** — a moderate-danger ruin described as half-submerged basalt lighthouse foundations exposed only at low tide, and mark it explored."*
 
-Update its narrative metadata (name, POI type, danger level, rumors, explored state) without disturbing tactical grids:
-
-```json
-// Tool: update_hex_location_data
-{
-  "map_id": 3,
-  "x": 4,
-  "y": 6,
-  "name": "Sunken Beacon Ruins",
-  "poi_type": "RUIN",
-  "danger_level": "MODERATE",
-  "description": "Half-submerged basalt lighthouse foundations exposed only at low tide.",
-  "explored": true
-}
-```
+Updating a hex's name, danger level, description, or explored flag keeps all linked tactical maps and terrain intact.
 
 ---
 
-## Step 3: Edit persisted hex terrain with optimistic concurrency (`HexBoardMcpTools`)
+## Step 3: Edit hex terrain safely on the live Hex board
 
-When making persisted hex-board edits during play, always follow the **read → revision-checked command → verify** cycle:
+Suppose a sudden storm surge floods the shoals around hex `(4, 6)` into coastal swamp. You can make that GM terrain edit right in **`elthoria web`** — or ask your AI GM in chat.
 
-### 3.1 Read the player-safe persisted hex board
+### Option A — Directly in `elthoria web` (**Hex board** panel)
+1. Click the **`Hex board`** tab in the side Play Panels drawer.
+2. Notice the map starts **read-only** so accidental clicks never rewrite geography.
+3. Check **`Enable GM hex terrain edits (opt-in; never auto-commit)`**.
+4. Enter **`Coordinate`**: `4,6` and **`Terrain`**: `swamp` (or click the hex directly).
+5. Click **`GM: apply terrain edit`**.
 
-```json
-// Tool: get_hex_board
-{
-  "map_id": 3,
-  "campaign_id": 1
-}
-```
-
-Note the returned `revision` (for example, `1`).
-
-### 3.2 Apply a revision-checked terrain edit
-
-```json
-// Tool: apply_hex_board_command
-{
-  "map_id": 3,
-  "campaign_id": 1,
-  "expected_revision": 1,
-  "command_id": "cmd-hex-flood-4-6",
-  "type": "set-terrain",
-  "x": 4,
-  "y": 6,
-  "terrain": "S"
-}
-```
+### Option B — In AI GM chat
+> *"Storm surge flooded hex `(4, 6)` on Greywater Coast Hex Crawl — change its terrain to swamp and confirm the updated board."*
 
 > [!NOTE]
-> `apply_hex_board_command` is a **GM terrain edit**, not rules-validated party travel. If a revision conflict is returned because another edit landed first, re-read with `get_hex_board` and confirm before issuing a new command — never silently rebase.
+> **GM edits vs. party travel:** Changing terrain on the Hex board is a **GM world edit**, separate from rules-checked party overland travel. Every edit is revision-checked behind the scenes so two edits can never silently overwrite each other.
 
 ---
 
 ## Step 4: Generate a procedural dungeon & link it to the hex
 
-### Option A — Generate 3 tailored tactical proposals for the hex
+When the party reaches the **Sunken Beacon Ruins** at hex `(4, 6)`, you can either ask for quick encounter proposals or generate a full multi-room procedural dungeon:
 
-```json
-// Tool: generate_encounter_for_hex
-{
-  "map_id": 3,
-  "campaign_id": 1,
-  "x": 4,
-  "y": 6
-}
-```
+### Option A — Ask for tailored encounter proposals
+> *"Give me three tailored tactical encounter proposals for hex `(4, 6)` (**Sunken Beacon Ruins**) on the Greywater Coast Hex Crawl."*
 
-### Option B — Generate a procedural dungeon layout directly and inspect ASCII/DSL
+### Option B — Generate, customize, and link a procedural dungeon
+> *"Generate a 24×18 coastal ruin procedural dungeon with 6 rooms for the Sunken Beacon vaults and show me the map layout."*
 
-```json
-// Tool: generate_procedural_layout
-{
-  "width": 24,
-  "height": 18,
-  "theme": "coastal_ruin",
-  "room_count": 6
-}
-```
+Want to tweak a corridor before saving? Describe the edit in plain English:
 
-Inspect both the visual ASCII map (showing rooms, passages, traps, and loot markers) and the `TTRPGMap.g4` ANTLR DSL:
+> *"Turn the narrow passage at `(8, 5)` and `(9, 5)` into a flooded water trench, save the dungeon map, and link it to hex `(4, 6)` on the Greywater Coast Hex Crawl."*
 
-```json
-// Tool: get_grid_text
-{
-  "grid_id": "<generated-grid-id>"
-}
-```
+**Or in the Elthoria Game UI:** Open **Grid Generator** (`/grid-generator`) or **Studio → Maps** (`/studio/maps`) to paint terrain tiles, place doors/water/traps, save the battle grid, and attach it to a hex visually.
 
-Tweak individual cells or rectangular areas (such as adding a flooded trench or secret alcove) in one batch:
-
-```json
-// Tool: update_grid_cells_batch
-{
-  "grid_id": "<generated-grid-id>",
-  "updates": [
-    {"x": 8, "y": 5, "terrain": "WATER"},
-    {"x": 9, "y": 5, "terrain": "WATER"}
-  ]
-}
-```
-
-Save the grid (`save_grid`, returning e.g. `saved_grid_id: 9`) and link it directly to the Sunken Beacon hex:
-
-```json
-// Tool: link_grid_to_hex
-{
-  "map_id": 3,
-  "x": 4,
-  "y": 6,
-  "saved_grid_id": 9
-}
-```
-
-Now whenever the party enters hex `(4, 6)` during play, the Sunken Beacon dungeon grid is linked as its tactical encounter map!
+Now whenever the party travels back to hex `(4, 6)`, the Sunken Beacon dungeon grid is ready as its linked tactical encounter map.
 
 ---
 
-## Step 5: Attach a local GM UI to the same running runtime (optional)
+## Step 5: View live boards side-by-side while you play
 
-If you want to view the persisted hex or tactical board in a local browser panel while staying in your Kompile chat session, **do not** start a second Elthoria server or second database owner. Instead, query same-runtime attachment metadata:
+In **`elthoria web`**, click **`All panels`** in the side Play Panels drawer (or switch between **`Tactical board`**, **`Hex board`**, and **`World inspection`**) to keep your maps and world state visible right next to your AI GM chat.
 
-```json
-// Tool: get_play_connection
-{}
-```
+- **One workspace, one database:** `elthoria web` automatically connects to your active Elthoria campaign runtime — you never need to launch a second server or copy files between windows.
+- **GM privacy:** Keep the **Tactical board** panel on your GM display whenever hidden enemies, traps, or secret doors are active on the map.
+- **Want to verify the live board anytime in terminal chat?** Just ask your AI GM: *"Show me the current tactical board and party dashboard."*
 
-When `status` is `READY` and `apiBaseUrl` is non-null:
+---
 
-- Point your local GM board viewer at `apiBaseUrl` (remember: for a private stdio child, this URL expires when the chat process exits; `runtimeId` is correlation metadata, not authentication).
-- To request an inline display of an already-activated tactical board in a GM surface, call `show_tactical_board` (read-only; **`audience: GM`, `playerSafe: false`**).
-- Remember that calling `show_tactical_board` is a display request only — never canon. Always verify state via `get_tactical_board` / `get_hex_board` and `get_play_dashboard`.
+## Next step
 
-Continue with **[Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)**.
+Ready to add keyword-triggered Lorebooks, index your own player-safe campaign guides, and import encounter tables from your own PDFs with step-by-step approval? Continue to **[Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)**.
