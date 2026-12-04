@@ -36,13 +36,10 @@ first_jar() {
 if [ -f "$HERE/../lib/elthoria-mcp-server.jar" ]; then
     DIST_HOME="$(cd "$HERE/.." && pwd)"
     LAUNCHER_JAR="${ELTHORIA_SERVER_JAR:-$DIST_HOME/lib/elthoria-mcp-server.jar}"
-    GAME_VERSION="${ELTHORIA_GAME_VERSION:-1.0-SNAPSHOT}"
-    MAVEN_REPO="${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}"
-    if [ -n "${ELTHORIA_APP_JAR:-}" ]; then
-        APP_JAR="$ELTHORIA_APP_JAR"
-    elif [ -f "$DIST_HOME/lib/elthoria-app.jar" ]; then
-        APP_JAR="$DIST_HOME/lib/elthoria-app.jar"
-    else
+    APP_JAR="${ELTHORIA_APP_JAR:-$DIST_HOME/lib/elthoria-app.jar}"
+    if [ -z "${ELTHORIA_APP_JAR:-}" ] && [ ! -f "$APP_JAR" ]; then
+        GAME_VERSION="${ELTHORIA_GAME_VERSION:-1.0-SNAPSHOT}"
+        MAVEN_REPO="${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}"
         APP_JAR="$MAVEN_REPO/org/example/campaign-builder/$GAME_VERSION/campaign-builder-$GAME_VERSION.jar"
     fi
     LIBS_DIR="${ELTHORIA_LIBS:-$DIST_HOME/lib/deps}"
