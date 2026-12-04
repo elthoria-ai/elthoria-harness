@@ -14,6 +14,7 @@ const gmSidebar = [
       { text: 'How Persistent NPCs Work', link: '/gm/persistent-npcs' },
       { text: 'How NPCs & World Decide', link: '/gm/how-npcs-and-world-think' },
       { text: 'Maps & Living World Guide', link: '/gm/maps-and-living-world' },
+      { text: 'Combat, Movement & Stealth', link: '/gm/combat' },
       { text: 'Random Tables & Oracle', link: '/gm/tables' },
       { text: 'Foundry VTT & External VTTs', link: '/gm/vtt' },
       { text: 'Running Sessions, Maps & Prep', link: '/gm/running-sessions' },
@@ -62,6 +63,7 @@ const developerSidebar = [
       { text: 'Living World Architecture', link: '/concepts/world-architecture' },
       { text: 'Persistent NPCs & Lifecycle', link: '/concepts/persistent-npcs' },
       { text: 'Agent Reasoning & Decisions', link: '/concepts/agent-reasoning-and-decisions' },
+      { text: 'Combat & Stealth Architecture', link: '/concepts/combat-architecture' },
       { text: 'ANTLR DSL & World Sim Data Format', link: '/concepts/antlr-and-world-sim-format' }
     ]
   },
@@ -111,7 +113,8 @@ const developerSidebar = [
       { text: 'How a Living World Works (GM)', link: '/gm/how-a-world-works' },
       { text: 'How Persistent NPCs Work (GM)', link: '/gm/persistent-npcs' },
       { text: 'How NPCs & World Decide (GM)', link: '/gm/how-npcs-and-world-think' },
-      { text: 'Maps & Living World Guide (GM)', link: '/gm/maps-and-living-world' }
+      { text: 'Maps & Living World Guide (GM)', link: '/gm/maps-and-living-world' },
+      { text: 'Combat, Movement & Stealth (GM)', link: '/gm/combat' }
     ]
   }
 ]

@@ -2,6 +2,9 @@
 
 Elthoria owns initiative order, round numbers, the current actor, action/resource expenditure, adjudicated combat commands, and hidden-NPC stealth state machines. A tracker is always **campaign-scoped** and never leaks across campaigns.
 
+> [!TIP]
+> **Looking for how the combat rules engine, square geometry, and stealth state machine work?** Read **[Combat, Rules Engine & Stealth Runtime Deep Dive](/concepts/combat-architecture)** (Developers) or **[How Combat, Movement & Stealth Work](/gm/combat)** (Game Masters).
+
 ---
 
 ## Initiative & encounter lifecycle (`CombatMcpTools`)
@@ -27,7 +30,7 @@ Elthoria owns initiative order, round numbers, the current actor, action/resourc
 
 | Tool | Purpose |
 | --- | --- |
-| `recommend_combat_action` | Rank legal combat actions using explainable **DF-QuAD** tactical reasoning (`CombatTacticalDecisionService`) |
+| `recommend_combat_action` | Rank legal combat actions using explainable **QE (Quadratic-Energy) nested QBAF** tactical reasoning (`CombatTacticalDecisionService`) |
 | `roll_weapon_attack` | Roll an attack with a specific equipped weapon including all active bonuses |
 | `roll_damage` | Roll damage for a weapon attack (including strength, enhancement, and bonus effects) |
 | `get_attack_bonus_breakdown` | Inspect every modifier contributing to an attack roll |
