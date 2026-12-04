@@ -1,5 +1,8 @@
 # Memory Deep Dive: Canon, Campaign Memory, Lore & Kompile Persistence
 
+> [!TIP]
+> **Running a tabletop game rather than building on Elthoria?** Read the plain-English, jargon-free guide: **[How Your AI GM Remembers Your Campaign (GM Guide)](/gm/memory)**.
+
 Long-running tabletop campaigns break naive "throw everything into one vector database" AI memory designs. A character's current hit points cannot be *approximately* 14; a drunken tavern rumor cannot silently overwrite a character's death; GM-only prep cannot leak into player-safe retrieval; and raw multi-paragraph roleplay dialogue cannot be allowed to bloat a reasoning graph or smuggle prompt injections into future turns.
 
 Elthoria Harness solves this by pairing **authoritative RPG state and structured campaign memory** inside Elthoria with **upstream Kompile's cross-agent persistent memory, auto-injection, and knowledge-graph engine**. Every piece of information lives in the layer that matches its authority, lifetime, and visibility.

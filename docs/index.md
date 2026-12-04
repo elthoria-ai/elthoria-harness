@@ -11,14 +11,14 @@ hero:
     alt: Elthoria Harness Logo
   actions:
     - theme: brand
+      text: For Game Masters
+      link: /gm/
+    - theme: alt
+      text: For Developers
+      link: /developers/
+    - theme: alt
       text: Start a Campaign
       link: /walkthroughs/first-campaign
-    - theme: alt
-      text: Explore Roleplay Tools
-      link: /roleplay-tools/
-    - theme: alt
-      text: Upstream Kompile Harness ↗
-      link: https://getkompile.github.io/kompile/
 
 features:
   - title: Deterministic Rules & Character Sheets
@@ -50,6 +50,15 @@ features:
 <InstallWidget />
 
 <div class="vp-doc" style="max-width: 820px; margin: 0 auto 48px;">
+
+## Choose your path
+
+| If you are… | Start here | Highlighted guides |
+| --- | --- | --- |
+| **A Game Master or Solo Player** running tabletop campaigns | **[For Game Masters & Players](/gm/)** | [How Your AI GM Remembers](/gm/memory) · [Running Sessions & Prep](/gm/running-sessions) · [5 Tabletop Walkthroughs](/walkthroughs/) |
+| **A Developer or Integrator** hosting, extending, or building on Elthoria | **[For Developers](/developers/)** | [Memory Architecture Deep Dive](/concepts/memory) · [MCP Server & Tools](/roleplay-tools/) · [Upstream Kompile Integration](/getting-started/upstream-kompile) |
+
+---
 
 ## Real-world GM scenarios: how the harness assists you at the table
 
