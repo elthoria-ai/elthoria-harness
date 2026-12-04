@@ -74,16 +74,16 @@ npm --prefix frontend/packages/integration-runtime ci
 npm --prefix frontend/packages/integration-runtime test
 ```
 
-### 5. Portable JBang / any-platform distribution (`./build-dist.sh any`)
+### 5. Self-contained JBang / any-platform distribution (`./build-dist.sh any`)
 
-Mirroring Kompile's `cli-harness-any` / JBang distribution, `elthoria-harness` builds a single portable `elthoria-harness-<version>-any.zip` archive containing the launcher, `elthoria-mcp-server.jar` + runtime dependencies, packaged GM role & skills, `product-chat-policy.json` (Tactical Board, Hex Board, and World Inspection), compiled zero-Angular web panels, and a zero-dependency JBang entrypoint (`jbang/Elthoria.java` + `jbang-catalog.json`):
+`./build-dist.sh any` builds one self-contained `elthoria-harness-<version>-any.zip` archive in a single command — automatically downloading and SHA-256-verifying Kompile's public `cli-harness-any` runtime (`runtime/kompile/`), bundling `elthoria-mcp-server.jar` + runtime dependencies, packaged GM role & skills, `product-chat-policy.json` (Tactical Board, Hex Board, and World Inspection), compiled zero-Angular web panels, and the JBang entrypoint (`jbang/Elthoria.java` + `jbang-catalog.json`):
 
 ```bash
 # Build and smoke-verify target/dist/elthoria-harness-<version>-any.zip + .sha256
+# (Zero separate Kompile installation required!)
 ./build-dist.sh any
 
 # Or run directly from GitHub Releases on any OS with JBang (auto-provisions Java 17+):
-jbang elthoria@elthoria-ai/elthoria-harness --help
 jbang elthoria-web@elthoria-ai/elthoria-harness --web-port 9181 --open-browser
 jbang elthoria-chat@elthoria-ai/elthoria-harness
 jbang elthoria-server@elthoria-ai/elthoria-harness --transport stdio --port 0

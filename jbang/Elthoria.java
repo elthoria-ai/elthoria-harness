@@ -161,6 +161,7 @@ public final class Elthoria {
         makeExecutable(extracted.resolve("bin/elthoria"));
         makeExecutable(extracted.resolve("libexec/elthoria-server"));
         makeExecutable(extracted.resolve("install.sh"));
+        makeBinDirExecutable(extracted.resolve("runtime/kompile/bin"));
         return extracted;
     }
 
@@ -263,9 +264,24 @@ public final class Elthoria {
         }
         ProcessBuilder pb = new ProcessBuilder(command).inheritIO();
         pb.environment().put("ELTHORIA_DIST_HOME", distRoot.toString());
+        Path bundledKompile = distRoot.resolve("runtime/kompile");
+        if (Files.isRegularFile(bundledKompile.resolve("bin/kompile"))) {
+            pb.environment().putIfAbsent("KOMPILE_INSTALL_DIR", bundledKompile.toString());
+        }
         pb.environment().putIfAbsent("ELTHORIA_JAVA",
                 Path.of(System.getProperty("java.home"), isWindows() ? "bin/java.exe" : "bin/java").toString());
         return pb.start().waitFor();
+    }
+
+    private static void makeBinDirExecutable(Path binDir) throws IOException {
+        if (isWindows() || !Files.isDirectory(binDir)) {
+            return;
+        }
+        try (var stream = Files.list(binDir)) {
+            for (Path entry : stream.toList()) {
+                makeExecutable(entry);
+            }
+        }
     }
 
     private static void printInfo(Path distRoot) throws IOException {

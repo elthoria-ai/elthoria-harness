@@ -9,27 +9,26 @@ Get Elthoria running locally in a few minutes as either a **Kompile-backed AI Ga
 
 ## Prerequisites
 
-- **Java 17+** (and Maven + Python 3.10+ when building distributions from source)
-- **An installed [Kompile CLI ↗](https://getkompile.github.io/kompile/getting-started/installation)** with at least one authenticated model provider (required for `elthoria` / `elthoria chat` / `elthoria web`; optional if you only run `elthoria server` for another MCP client)
-- **A local filesystem root** for Elthoria state (defaults to `~/.elthoria`)
-
-No Angular toolchain, Node.js runtime, browser bundle, GPU, or remote Kompile server is required for headless play.
+- **Zero separate Kompile installation required** — the portable `elthoria-harness-<version>-any.zip` distribution bundles Kompile CLI + Web Chat (`runtime/kompile/`), Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World web panels in one package.
+- **Zero pre-installed JDK required when using [JBang](https://www.jbang.dev)** — JBang auto-provisions Java 17+ on Linux, macOS, and Windows. (When building from source, Java 17+, Maven, Node 22, and Python 3.10+ are used.)
+- **A model provider key or OAuth login** (configured inside `elthoria` chat/web on first launch).
 
 ---
 
-## 1. Install and verify your Elthoria distribution
-
-Elthoria installs into its own dedicated `~/.elthoria` root and never overwrites `~/.kompile`:
+## 1. Run in one command (JBang / any OS)
 
 ```bash
-# From a built distribution (see Installation for source build steps)
-./elthoria-mcp-server/install.sh
+# Web Play UI (Chat + Tactical Board + Hex Board + World Inspection)
+jbang elthoria-web@elthoria-ai/elthoria-harness --web-port 9181 --open-browser
 
-# Verify the resolved Kompile binary, harness templates, and server artifacts
-~/.elthoria/bin/elthoria doctor
+# Or interactive GM terminal chat
+jbang elthoria-chat@elthoria-ai/elthoria-harness
+
+# Or build the self-contained archive locally in one go:
+./build-dist.sh any
 ```
 
-Set `ELTHORIA_INSTALL_DIR` if you want an isolated local installation directory (for example during testing or staging).
+Everything is cached/installed under `${ELTHORIA_HOME:-~/.elthoria}` and leaves any separate `~/.kompile` installation completely untouched. Verify health anytime with `jbang elthoria@elthoria-ai/elthoria-harness doctor` (or `./bin/elthoria doctor` inside an unpacked archive).
 
 ---
 

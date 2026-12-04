@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Elthoria Harness
   text: The Authoritative State Engine for AI-Assisted Tabletop Roleplay
-  tagline: Deterministic rules, combat & stealth tracking, living world simulation, procedural maps, and 300+ MCP roleplay tools — layered cleanly onto the Kompile harness.
+  tagline: Self-contained AI tabletop GM harness with deterministic rules, combat & stealth tracking, living world simulation, zero-Angular tactical & hex boards, and 300+ MCP tools — with Kompile bundled in one download.
   image:
     light: /images/logo/elthoria-logo-blue.svg
     dark: /images/logo/elthoria-logo-white.svg
@@ -41,8 +41,8 @@ features:
     details: Guarded PDF inspection, pinned parsing profiles, reviewable library publication, Pathfinder 1e roll-table catalog import, keyword-triggered Lorebooks, and one folder-local Kompile KB.
     link: /roleplay-tools/content-workbench-and-rag
     linkText: Content workbench & RAG
-  - title: Built on the Upstream Kompile Harness
-    details: Kompile owns model routing, auth, memory, Enforcer, Judge, subagents, crawling, and local models. Elthoria adds the stateful RPG domain server and GM play workflows without duplicating the platform.
+  - title: Self-Contained with Kompile Bundled
+    details: Ships in one portable any-platform distribution with Kompile CLI + Web Chat bundled under runtime/kompile — no separate Kompile installation, no Angular toolchain, and automatic Java 17+ provisioning via JBang.
     link: /getting-started/upstream-kompile
     linkText: How Elthoria & Kompile fit together
 ---

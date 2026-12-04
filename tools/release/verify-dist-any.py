@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify an Elthoria Harness portable any-platform (JBang) distribution archive."""
+"""Verify a self-contained Elthoria Harness portable any-platform (JBang) archive."""
 import argparse
 import hashlib
 import json
@@ -22,6 +22,9 @@ REQUIRED_FILES = [
     "libexec/elthoria-spin-build.py",
     "jbang/Elthoria.java",
     "lib/elthoria-mcp-server.jar",
+    "runtime/kompile/bin/kompile",
+    "runtime/kompile/lib/kompile-cli.jar",
+    "runtime/kompile/lib/kompile-chat-harness.jar",
     "share/elthoria/VERSION",
     "share/elthoria/harness/.mcp.json",
     "share/elthoria/harness/product-mcp.json",
@@ -52,7 +55,7 @@ def verify_sha256(archive: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Smoke-verify an Elthoria Harness any-platform archive")
+    parser = argparse.ArgumentParser(description="Smoke-verify a self-contained Elthoria Harness any-platform archive")
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--base", required=True)
     parser.add_argument("--version", required=True)
@@ -87,7 +90,13 @@ def main() -> None:
         if not deps:
             raise SystemExit("error: lib/deps contains no runtime dependency JARs")
 
-        for executable in ("bin/elthoria", "libexec/elthoria-server", "install.sh", "jbang/Elthoria.java"):
+        for executable in (
+            "bin/elthoria",
+            "libexec/elthoria-server",
+            "install.sh",
+            "jbang/Elthoria.java",
+            "runtime/kompile/bin/kompile",
+        ):
             if not os.access(root / executable, os.X_OK):
                 raise SystemExit(f"error: expected executable permission on {executable}")
 
@@ -96,6 +105,7 @@ def main() -> None:
         assert dist_info["version"] == args.version, dist_info
         assert dist_info["platform"] == "any", dist_info
         assert dist_info["execution"] == "jbang-jvm", dist_info
+        assert dist_info["components"]["kompile"]["bundled"] is True, dist_info
         assert dist_info["components"]["webPanels"]["zeroAngular"] is True, dist_info
         assert dist_info["components"]["webPanels"]["hexBoardTab"] is True, dist_info
 
@@ -122,6 +132,9 @@ def main() -> None:
         java_cmd = java_bin if (java_bin and os.path.isfile(java_bin)) else "java"
         env = dict(os.environ)
         env["ELTHORIA_DIST_HOME"] = str(root)
+        env["ELTHORIA_HOME"] = str(dest / "elthoria-home")
+        env.pop("ELTHORIA_KOMPILE", None)
+        env.pop("KOMPILE_INSTALL_DIR", None)
         proc = subprocess.run(
             [java_cmd, str(root / "jbang/Elthoria.java"), "version"],
             cwd=str(root),
@@ -136,7 +149,22 @@ def main() -> None:
         if expected_line not in proc.stdout:
             raise SystemExit(f"error: unexpected version output: {proc.stdout!r} (expected {expected_line!r})")
 
-    print(f"Verified {archive.name} ({args.version}, any-platform JBang distribution): OK")
+        # Verify bundled Kompile CLI executes without any external Kompile installation
+        kompile_proc = subprocess.run(
+            [str(root / "runtime/kompile/bin/kompile"), "--version"],
+            cwd=str(root),
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+        if kompile_proc.returncode != 0:
+            raise SystemExit(
+                f"error: bundled runtime/kompile/bin/kompile --version failed ({kompile_proc.returncode}): "
+                f"{kompile_proc.stderr}"
+            )
+
+    print(f"Verified self-contained {archive.name} ({args.version}, bundled Kompile + JBang/any): OK")
 
 
 if __name__ == "__main__":

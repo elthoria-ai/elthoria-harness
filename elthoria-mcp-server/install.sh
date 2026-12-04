@@ -22,9 +22,11 @@ required=(
     "share/elthoria/harness/AGENTS.md"
 )
 
-if [ ! -x "$KOMPILE_ROOT/bin/kompile" ]; then
-    echo "error: existing Kompile installation not found at $KOMPILE_ROOT" >&2
-    echo "Set KOMPILE_INSTALL_DIR to the distribution that Elthoria should reuse." >&2
+if [ -x "$DIST_ROOT/runtime/kompile/bin/kompile" ]; then
+    KOMPILE_ROOT="$DIST_ROOT/runtime/kompile"
+elif [ ! -x "$KOMPILE_ROOT/bin/kompile" ]; then
+    echo "error: Kompile runtime not found (neither bundled in $DIST_ROOT/runtime/kompile nor at $KOMPILE_ROOT)" >&2
+    echo "Build the self-contained distribution with ./build-dist.sh any, or set KOMPILE_INSTALL_DIR." >&2
     exit 1
 fi
 if ! command -v python3 >/dev/null 2>&1; then

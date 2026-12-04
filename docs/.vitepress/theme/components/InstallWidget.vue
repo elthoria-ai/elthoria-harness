@@ -2,35 +2,41 @@
 import { withBase } from 'vitepress'
 import { computed, ref } from 'vue'
 
-type Surface = 'gm-chat' | 'mcp-server' | 'source-install'
+type Surface = 'jbang' | 'mcp-server' | 'source-build'
+type Mode = 'web' | 'chat'
 type Transport = 'stdio' | 'sse'
 
-const surface = ref<Surface>('gm-chat')
+const surface = ref<Surface>('jbang')
+const mode = ref<Mode>('web')
 const transport = ref<Transport>('stdio')
 const copied = ref(false)
 
 const command = computed(() => {
-  if (surface.value === 'gm-chat') {
-    return '~/.elthoria/bin/elthoria'
+  if (surface.value === 'jbang') {
+    return mode.value === 'web'
+      ? 'jbang elthoria-web@elthoria-ai/elthoria-harness --web-port 9181 --open-browser'
+      : 'jbang elthoria-chat@elthoria-ai/elthoria-harness'
   }
   if (surface.value === 'mcp-server') {
     return transport.value === 'stdio'
-      ? '~/.elthoria/bin/elthoria server --transport stdio --port 0'
-      : '~/.elthoria/bin/elthoria server --transport sse --port 8083 --server.address=127.0.0.1'
+      ? 'jbang elthoria-server@elthoria-ai/elthoria-harness --transport stdio --port 0'
+      : 'jbang elthoria-server@elthoria-ai/elthoria-harness --transport sse --port 8083 --server.address=127.0.0.1'
   }
-  return './mvnw -pl elthoria-mcp-server -am package -Delthoria.dist -DskipTests && ./elthoria-mcp-server/install.sh'
+  return './build-dist.sh any'
 })
 
 const summaryText = computed(() => {
-  if (surface.value === 'gm-chat') {
-    return 'Starts the Kompile-backed Elthoria GM chat with the elthoria-gm role, pinned play dashboard, and unified ~/.elthoria/kompile-harness knowledge workspace.'
+  if (surface.value === 'jbang') {
+    return mode.value === 'web'
+      ? 'One self-contained download — bundles Kompile CLI + Web Chat, Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World panels. Auto-provisions Java 17+ via JBang.'
+      : 'Launches the self-contained Elthoria GM terminal chat with bundled Kompile runtime, pinned play dashboard, and unified ~/.elthoria/kompile-harness knowledge workspace.'
   }
   if (surface.value === 'mcp-server') {
     return transport.value === 'stdio'
       ? 'Runs an isolated stdio MCP server (ideal for .mcp.json, Claude Desktop, or per-client harnesses) exposing 300+ roleplay tools.'
       : 'Runs a shared localhost SSE MCP server at http://127.0.0.1:8083/mcp/sse for Codex, Antigravity (agy), or multi-client local tooling.'
   }
-  return 'Packages the composed headless distribution and installs ~/.elthoria/bin/elthoria without modifying your existing ~/.kompile home.'
+  return 'Builds the complete self-contained elthoria-harness-<version>-any.zip in one command — automatically bundling Kompile, Elthoria MCP server, and zero-Angular web panels.'
 })
 
 async function copyCommand() {
@@ -53,12 +59,12 @@ async function copyCommand() {
         <button
           type="button"
           class="kompile-tab-btn"
-          :class="{ active: surface === 'gm-chat' }"
+          :class="{ active: surface === 'jbang' }"
           role="tab"
-          :aria-selected="surface === 'gm-chat'"
-          @click="surface = 'gm-chat'"
+          :aria-selected="surface === 'jbang'"
+          @click="surface = 'jbang'"
         >
-          GM Harness (Chat)
+          Quick Start (JBang)
         </button>
         <button
           type="button"
@@ -73,16 +79,35 @@ async function copyCommand() {
         <button
           type="button"
           class="kompile-tab-btn"
-          :class="{ active: surface === 'source-install' }"
+          :class="{ active: surface === 'source-build' }"
           role="tab"
-          :aria-selected="surface === 'source-install'"
-          @click="surface = 'source-install'"
+          :aria-selected="surface === 'source-build'"
+          @click="surface = 'source-build'"
         >
-          Build &amp; Install
+          Build From Source
         </button>
       </div>
 
-      <div v-if="surface === 'mcp-server'" class="kompile-channel-controls" aria-label="MCP transport">
+      <div v-if="surface === 'jbang'" class="kompile-channel-controls" aria-label="Interface">
+        <span>UI:</span>
+        <button
+          type="button"
+          class="kompile-channel-pill"
+          :class="{ active: mode === 'web' }"
+          @click="mode = 'web'"
+        >
+          Web Play
+        </button>
+        <button
+          type="button"
+          class="kompile-channel-pill"
+          :class="{ active: mode === 'chat' }"
+          @click="mode = 'chat'"
+        >
+          Terminal
+        </button>
+      </div>
+      <div v-else-if="surface === 'mcp-server'" class="kompile-channel-controls" aria-label="MCP transport">
         <span>Transport:</span>
         <button
           type="button"
@@ -104,11 +129,11 @@ async function copyCommand() {
       <div v-else class="kompile-channel-controls">
         <a
           class="kompile-release-badge"
-          href="https://getkompile.github.io/kompile/getting-started/installation"
+          href="https://github.com/elthoria-ai/elthoria-harness/releases"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Requires Kompile CLI
+          Self-contained · Kompile bundled
         </a>
       </div>
     </div>
@@ -127,10 +152,10 @@ async function copyCommand() {
         </div>
 
         <div class="kompile-install-sublinks">
-          <a :href="withBase('/getting-started/installation')">Install &amp; spin packaging</a>
+          <a :href="withBase('/getting-started/installation')">All install options</a>
           <a :href="withBase('/walkthroughs/first-campaign')">First campaign walkthrough</a>
-          <a href="https://getkompile.github.io/kompile/" target="_blank" rel="noopener noreferrer">
-            Upstream Kompile docs
+          <a href="https://github.com/elthoria-ai/elthoria-harness/releases" target="_blank" rel="noopener noreferrer">
+            GitHub Releases
           </a>
         </div>
       </div>

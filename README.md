@@ -55,33 +55,24 @@ Elthoria splits **reasoning & chat infrastructure** from **authoritative tableto
 
 ### Prerequisites
 
-- **Java 17+** (plus Maven and Python 3.10+ when building from source)
-- **An installed [Kompile CLI](https://getkompile.github.io/kompile/getting-started/installation)** with at least one authenticated model provider (required for `elthoria` chat/web/exec; optional if you only run `elthoria server` for another MCP client)
+- **No separate Kompile installation required** — `./build-dist.sh any` and GitHub Releases ship a **self-contained** distribution bundling Kompile CLI + Web Chat (`runtime/kompile/`), Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World panels in one package.
+- **No pre-installed JDK required** when using [JBang](https://www.jbang.dev) (auto-provisions Java 17+ on Linux, macOS, and Windows). Building from source uses Java 17+, Maven, Node 22, and Python 3.10+.
 
-No Node.js, Angular, browser bundle, GPU, or remote Kompile server is required for headless play.
+### 1. Run via JBang (self-contained, any OS) or build in one go
 
-### 1. Run via JBang (any OS, zero JDK required) or install locally
-
-Using [JBang](https://www.jbang.dev) directly from GitHub Releases (auto-provisions Java 17+ and downloads `elthoria-harness-any.zip` into `~/.elthoria`, leaving `~/.kompile` untouched — see [JBANG.md](JBANG.md)):
+Using [JBang](https://www.jbang.dev) directly from GitHub Releases (auto-provisions Java 17+ and downloads the self-contained `elthoria-harness-any.zip` with Kompile bundled into `~/.elthoria`, leaving `~/.kompile` untouched — see [JBANG.md](JBANG.md)):
 
 ```bash
-jbang elthoria@elthoria-ai/elthoria-harness --help
 jbang elthoria-web@elthoria-ai/elthoria-harness --web-port 9181 --open-browser
 jbang elthoria-chat@elthoria-ai/elthoria-harness
 jbang elthoria-server@elthoria-ai/elthoria-harness --transport stdio --port 0
+jbang elthoria@elthoria-ai/elthoria-harness doctor
 ```
 
-Or build the portable `any` distribution locally (`elthoria-harness-<version>-any.zip`, `elthoria-play-panels.zip`, `elthoria-mcp-server.jar` + `.sha256` checksums):
+Or build the self-contained `any` distribution locally in one command (downloads & verifies Kompile's public `cli-harness-any` runtime, builds the zero-Angular web panels, builds `elthoria-mcp-server`, and packages `target/dist/elthoria-harness-<version>-any.zip` + `.sha256`):
 
 ```bash
 ./build-dist.sh any
-```
-
-Or install into `~/.elthoria` from a composed build:
-
-```bash
-./elthoria-mcp-server/install.sh
-~/.elthoria/bin/elthoria doctor
 ```
 
 ### 2. Run as your AI Game Master (CLI, Web, or One-Shot)

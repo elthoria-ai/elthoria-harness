@@ -1,7 +1,9 @@
 # Running Elthoria Harness via JBang (any-platform JVM distribution)
 
-The portable `elthoria-harness-<version>-any.zip` distribution runs on Linux, macOS, and Windows
-using pure Java 17+ JARs and zero-Angular web play panels — no native binaries or pre-installed JDK required.
+The portable `elthoria-harness-<version>-any.zip` distribution is **self-contained** and runs on
+Linux, macOS, and Windows — bundling Kompile CLI + Web Chat (`runtime/kompile/`), Elthoria MCP server
++ runtime dependencies, GM role & skills, and zero-Angular Tactical/Hex/World web panels in one
+download. No separate Kompile installation, native binaries, Angular toolchain, or pre-installed JDK required.
 
 When no system or configured Java runtime is present, `libexec/elthoria-server` and
 `bin/elthoria-server.cmd` automatically reuse any cached JBang JDK or bootstrap Java 17 into

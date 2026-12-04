@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Build the portable JBang / any-platform JVM distribution for Elthoria Harness.
-# Mirrors Kompile's build-dist.sh (cli-harness-any) without requiring native images,
-# Angular, or an adjacent elthoria-game checkout.
+# Build the self-contained portable JBang / any-platform JVM distribution for Elthoria Harness.
+# Bundles Kompile's public cli-harness-any runtime, Elthoria MCP server + deps, GM role/skills,
+# and zero-Angular web play panels in one go — zero separate Kompile install or Angular required.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VARIANT="harness-any"
 VERSION=""
 OUTPUT_DIR="${ROOT}/target/dist"
+KOMPILE_VERSION="${ELTHORIA_KOMPILE_VERSION:-0.1.0-rc.3}"
+KOMPILE_REPO="${ELTHORIA_KOMPILE_REPO:-GetKompile/kompile}"
+KOMPILE_ZIP=""
 SKIP_TESTS=false
 SKIP_FRONTEND=false
 SKIP_MAVEN=false
@@ -18,13 +21,15 @@ usage() {
 Usage: ./build-dist.sh [any|harness-any] [OPTIONS]
 
 Options:
-  --version VERSION       Version embedded in archives and VERSION metadata (default: root pom.xml version)
-  --output-dir DIR        Directory for built archives and .sha256 checksums (default: target/dist)
-  --game-jar PATH         Optional compiled elthoria-app.jar to bundle into lib/elthoria-app.jar
-  --skip-tests            Skip frontend and Maven unit tests during packaging
-  --skip-frontend         Reuse already-built frontend/apps/*/dist assets
-  --skip-maven            Reuse already-built elthoria-mcp-server/target JARs
-  -h, --help              Show this help
+  --version VERSION          Version embedded in archives and VERSION metadata (default: root pom.xml version)
+  --output-dir DIR           Directory for built archives and .sha256 checksums (default: target/dist)
+  --kompile-version VERSION  Public GetKompile/kompile release version to bundle (default: 0.1.0-rc.3)
+  --kompile-zip PATH         Use a pre-downloaded kompile-dist-*-cli-harness-any.zip instead of downloading
+  --game-jar PATH            Optional compiled elthoria-app.jar to bundle into lib/elthoria-app.jar
+  --skip-tests               Skip frontend and Maven unit tests during packaging
+  --skip-frontend            Reuse already-built frontend/apps/*/dist assets
+  --skip-maven               Reuse already-built elthoria-mcp-server/target JARs
+  -h, --help                 Show this help
 USAGE
 }
 
@@ -48,6 +53,22 @@ while [ "$#" -gt 0 ]; do
             ;;
         --output-dir=*)
             OUTPUT_DIR="${1#*=}"
+            shift
+            ;;
+        --kompile-version)
+            KOMPILE_VERSION="${2:?--kompile-version requires a value}"
+            shift 2
+            ;;
+        --kompile-version=*)
+            KOMPILE_VERSION="${1#*=}"
+            shift
+            ;;
+        --kompile-zip)
+            KOMPILE_ZIP="${2:?--kompile-zip requires a value}"
+            shift 2
+            ;;
+        --kompile-zip=*)
+            KOMPILE_ZIP="${1#*=}"
             shift
             ;;
         --game-jar)
@@ -104,8 +125,33 @@ if [ -n "${GAME_JAR}" ] && [ ! -f "${GAME_JAR}" ]; then
     exit 1
 fi
 
-echo "==> Building Elthoria Harness (${VARIANT}) version=${VERSION}"
+echo "==> Building self-contained Elthoria Harness (${VARIANT}) version=${VERSION} (bundling Kompile ${KOMPILE_VERSION})"
 
+# 1. Resolve & SHA-256 verify the public Kompile cli-harness-any runtime
+if [ -z "${KOMPILE_ZIP}" ]; then
+    CACHE_DIR="${ELTHORIA_BUILD_CACHE_DIR:-${RUNNER_TEMP:-${HOME}/.cache/elthoria-build}/kompile}"
+    mkdir -p "${CACHE_DIR}"
+    KOMPILE_ASSET="kompile-dist-${KOMPILE_VERSION}-cli-harness-any.zip"
+    KOMPILE_ZIP="${CACHE_DIR}/${KOMPILE_ASSET}"
+    KOMPILE_SHA="${KOMPILE_ZIP}.sha256"
+    KOMPILE_URL="https://github.com/${KOMPILE_REPO}/releases/download/v${KOMPILE_VERSION}/${KOMPILE_ASSET}"
+    if [ ! -f "${KOMPILE_ZIP}" ] || [ ! -f "${KOMPILE_SHA}" ]; then
+        echo "==> Downloading public Kompile runtime ${KOMPILE_ASSET}..."
+        curl -fsSL -o "${KOMPILE_ZIP}.part" "${KOMPILE_URL}"
+        curl -fsSL -o "${KOMPILE_SHA}.part" "${KOMPILE_URL}.sha256"
+        mv "${KOMPILE_ZIP}.part" "${KOMPILE_ZIP}"
+        mv "${KOMPILE_SHA}.part" "${KOMPILE_SHA}"
+    fi
+    (
+        cd "${CACHE_DIR}"
+        sha256sum -c "$(basename "${KOMPILE_SHA}")"
+    )
+elif [ ! -f "${KOMPILE_ZIP}" ]; then
+    echo "error: --kompile-zip not found: ${KOMPILE_ZIP}" >&2
+    exit 1
+fi
+
+# 2. Build zero-Angular frontend SDKs + web play panels
 if [ "${SKIP_FRONTEND}" != "true" ]; then
     if [ ! -d "${ROOT}/frontend/node_modules" ] || [ "${CI:-}" = "true" ]; then
         npm --prefix "${ROOT}/frontend" ci --no-audit --no-fund
@@ -131,6 +177,7 @@ for required_web in \
     fi
 done
 
+# 3. Build Elthoria MCP server + pure-Java runtime dependencies
 if [ "${SKIP_MAVEN}" != "true" ]; then
     MVN_BIN="${MVN_BIN:-mvn}"
     if ! command -v "${MVN_BIN}" >/dev/null 2>&1 && [ -x "${ROOT}/mvnw" ]; then
@@ -165,6 +212,7 @@ if [ ! -d "${LIBS_DIR}" ]; then
     exit 1
 fi
 
+# 4. Stage self-contained portable distribution tree (including runtime/kompile)
 BASE="elthoria-harness-${VERSION}-any"
 STAGE_PARENT="${OUTPUT_DIR}/.staging"
 STAGE_ROOT="${STAGE_PARENT}/${BASE}"
@@ -174,11 +222,52 @@ mkdir -p "${OUTPUT_DIR}" \
     "${STAGE_ROOT}/libexec" \
     "${STAGE_ROOT}/jbang" \
     "${STAGE_ROOT}/lib/deps" \
+    "${STAGE_ROOT}/runtime/kompile" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/roles" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/skills" \
     "${STAGE_ROOT}/share/elthoria/harness/.web" \
     "${STAGE_ROOT}/share/elthoria/harness/.hex-board-host" \
     "${STAGE_ROOT}/share/elthoria/spin"
+
+python3 - "${KOMPILE_ZIP}" "${STAGE_ROOT}/runtime/kompile" <<'PY'
+import os
+import shutil
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+zip_path = Path(sys.argv[1])
+dest = Path(sys.argv[2])
+
+with tempfile.TemporaryDirectory(prefix="elthoria-kompile-unpack-") as tmp:
+    tmp_path = Path(tmp)
+    with zipfile.ZipFile(zip_path) as zf:
+        for info in zf.infolist():
+            target = (tmp_path / info.filename).resolve()
+            if not str(target).startswith(str(tmp_path.resolve())):
+                raise SystemExit(f"error: unsafe entry in Kompile archive: {info.filename}")
+            zf.extract(info, tmp_path)
+            if not info.is_dir():
+                mode = info.external_attr >> 16
+                if mode:
+                    os.chmod(target, mode & 0o777)
+
+    # Unwrap top-level kompile-dist-*-cli-harness-any/ directory
+    children = [p for p in tmp_path.iterdir() if p.is_dir()]
+    source_root = children[0] if len(children) == 1 and (children[0] / "lib").is_dir() else tmp_path
+    if not (source_root / "lib/kompile-cli.jar").is_file():
+        raise SystemExit(f"error: Kompile archive missing lib/kompile-cli.jar under {source_root}")
+    shutil.copytree(source_root, dest, dirs_exist_ok=True)
+
+# Ensure canonical bin/kompile entry point exists and is executable
+bin_dir = dest / "bin"
+if not (bin_dir / "kompile").is_file() and (bin_dir / "kompile.sh").is_file():
+    shutil.copy2(bin_dir / "kompile.sh", bin_dir / "kompile")
+for script in bin_dir.iterdir():
+    if script.is_file() and not script.name.endswith(".cmd"):
+        os.chmod(script, 0o755)
+PY
 
 cp "${ROOT}/elthoria-mcp-server/elthoria" "${STAGE_ROOT}/bin/elthoria"
 cp "${ROOT}/elthoria-mcp-server/elthoria-server.cmd" "${STAGE_ROOT}/bin/elthoria-server.cmd"
@@ -220,7 +309,7 @@ chmod 755 \
 
 GIT_COMMIT="$(git -C "${ROOT}" rev-parse --short=12 HEAD 2>/dev/null || echo 'unknown')"
 
-python3 - "${STAGE_ROOT}" "${VERSION}" "${GIT_COMMIT}" "${BUNDLED_APP}" <<'PY'
+python3 - "${STAGE_ROOT}" "${VERSION}" "${KOMPILE_VERSION}" "${GIT_COMMIT}" "${BUNDLED_APP}" <<'PY'
 import json
 import sys
 from datetime import datetime, timezone
@@ -228,8 +317,9 @@ from pathlib import Path
 
 stage_root = Path(sys.argv[1])
 version = sys.argv[2]
-git_commit = sys.argv[3]
-bundled_app = sys.argv[4] == "true"
+kompile_version = sys.argv[3]
+git_commit = sys.argv[4]
+bundled_app = sys.argv[5] == "true"
 
 info = {
     "schemaVersion": "elthoria.dist-info.v1",
@@ -244,6 +334,14 @@ info = {
     "components": {
         "launcher": {"path": "bin/elthoria", "jbang": True, "native": False},
         "jbangEntrypoint": {"path": "jbang/Elthoria.java", "catalog": "jbang-catalog.json"},
+        "kompile": {
+            "version": kompile_version,
+            "path": "runtime/kompile",
+            "bundled": True,
+            "variant": "cli-harness-any",
+            "cliJar": "runtime/kompile/lib/kompile-cli.jar",
+            "webChatJar": "runtime/kompile/lib/kompile-chat-harness.jar"
+        },
         "mcpServer": {"path": "lib/elthoria-mcp-server.jar", "jar": True, "native": False},
         "webPanels": {"path": "share/elthoria/harness/.web", "zeroAngular": True, "hexBoardTab": True},
         "hexBoardHost": {"path": "share/elthoria/harness/.hex-board-host", "zeroAngular": True},
@@ -264,7 +362,6 @@ rm -f "${ARCHIVE}" "${ARCHIVE}.sha256" \
     "${STANDALONE_JAR}" "${STANDALONE_JAR}.sha256"
 
 python3 - "${STAGE_PARENT}" "${BASE}" "${ARCHIVE}" "${PLAY_PANELS_DIST}" "${PANELS_ARCHIVE}" <<'PY'
-import os
 import stat
 import sys
 import zipfile
@@ -277,7 +374,7 @@ panels_dir = Path(sys.argv[4])
 panels_archive = Path(sys.argv[5])
 
 def zip_directory(root_dir: Path, prefix: str, out_zip: Path) -> None:
-    with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+    with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for path in sorted(root_dir.rglob("*")):
             rel = path.relative_to(root_dir).as_posix()
             arcname = f"{prefix}/{rel}" if prefix else rel
@@ -316,5 +413,5 @@ python3 "${ROOT}/tools/release/verify-dist-any.py" \
     --base "${BASE}" \
     --version "${VERSION}"
 
-echo "==> Built portable JBang / any-platform distribution:"
+echo "==> Built self-contained JBang / any-platform distribution:"
 ls -lh "${OUTPUT_DIR}"

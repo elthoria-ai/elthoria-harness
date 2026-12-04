@@ -41,6 +41,14 @@ else
     SERVER_LAUNCHER="$ELTHORIA_DIST_HOME/libexec/elthoria-server"
 fi
 
+# Self-contained distributions bundle Kompile under runtime/kompile so users
+# never need a separate Kompile installation.
+if [ -z "${KOMPILE_SPIN_HOME:-}" ] && [ -z "${ELTHORIA_KOMPILE:-}" ] \
+        && [ -z "${KOMPILE_INSTALL_DIR:-}" ] \
+        && [ -x "$ELTHORIA_DIST_HOME/runtime/kompile/bin/kompile" ]; then
+    export KOMPILE_INSTALL_DIR="$ELTHORIA_DIST_HOME/runtime/kompile"
+fi
+
 # A packaged spin supplies these generic lifecycle bindings. Its embedded runtime
 # must win over the operator's unrelated global Kompile installation.
 if [ -n "${KOMPILE_SPIN_HOME:-}" ]; then
@@ -158,6 +166,8 @@ find_kompile() {
     local candidate=""
     if [ -n "${ELTHORIA_KOMPILE:-}" ]; then
         candidate="$(resolve_command "$ELTHORIA_KOMPILE" || true)"
+    elif [ -x "$ELTHORIA_DIST_HOME/runtime/kompile/bin/kompile" ]; then
+        candidate="$ELTHORIA_DIST_HOME/runtime/kompile/bin/kompile"
     elif [ -n "${KOMPILE_INSTALL_DIR:-}" ] && [ -x "$KOMPILE_INSTALL_DIR/bin/kompile" ]; then
         candidate="$KOMPILE_INSTALL_DIR/bin/kompile"
     else
@@ -168,8 +178,8 @@ find_kompile() {
     fi
 
     if [ -z "$candidate" ] || [ ! -x "$candidate" ]; then
-        echo "error: Kompile is required but no executable was found." >&2
-        echo "Set ELTHORIA_KOMPILE or install Kompile under ~/.kompile/bin." >&2
+        echo "error: Kompile runtime not found (neither bundled under $ELTHORIA_DIST_HOME/runtime/kompile nor installed)." >&2
+        echo "Build the self-contained distribution with ./build-dist.sh any, or set ELTHORIA_KOMPILE." >&2
         return 1
     fi
     printf '%s\n' "$candidate"
