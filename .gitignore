@@ -48,12 +48,16 @@ campaign-builder/node_modules/.*
 /elthoria-app/src/main/frontend/examples/*/dist/
 # Local runtime and tooling state (never part of source snapshots)
 .kompile/
+!elthoria-mcp-server/src/main/harness/.kompile/
+!elthoria-mcp-server/src/main/harness/.kompile/**
 /data/
 /config/
 /scripts/
 /kompile.project.json
 node_modules/
 dist/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
 .angular/
 __pycache__/
 *.pyc

@@ -1,0 +1,16 @@
+{
+  "name": "@elthoria/elthoria-play-panels",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-contained zero-Angular managed iframe play panels for Elthoria web chat (tactical board, hex board, and world inspection).",
+  "type": "module",
+  "dependencies": {
+    "@elthoria/hex-board": "0.1.0",
+    "@elthoria/hex-board-view": "1.0.0",
+    "@elthoria/tactical-grid": "0.1.0",
+    "@elthoria/tactical-grid-view": "1.0.0",
+    "@elthoria/world-simulation-api": "1.0.0",
+    "@elthoria/world-simulation-http": "1.0.0",
+    "rxjs": "^7.8.1"
+  }
+}

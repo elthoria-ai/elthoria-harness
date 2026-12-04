@@ -1,0 +1,11 @@
+{
+  "name": "@elthoria/hex-board-host",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone zero-Angular browser host for Elthoria persisted hex maps.",
+  "type": "module",
+  "dependencies": {
+    "@elthoria/hex-board": "0.1.0",
+    "@elthoria/hex-board-view": "1.0.0"
+  }
+}

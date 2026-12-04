@@ -1,0 +1,45 @@
+{
+  "name": "@elthoria/world-simulation-api",
+  "version": "1.0.0",
+  "description": "Framework-neutral, versioned read, reasoning, and command contracts for Elthoria world simulations.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/api/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/api/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./read-api": {
+      "types": "./dist/types/read-api/index.d.ts",
+      "import": "./dist/read-api.js",
+      "require": "./dist/read-api.cjs"
+    },
+    "./command-api": {
+      "types": "./dist/types/command-api/index.d.ts",
+      "import": "./dist/command-api.js",
+      "require": "./dist/command-api.cjs"
+    },
+    "./reasoning-api": {
+      "types": "./dist/types/reasoning-api/index.d.ts",
+      "import": "./dist/reasoning-api.js",
+      "require": "./dist/reasoning-api.cjs"
+    },
+    "./contracts": {
+      "types": "./dist/types/contracts/index.d.ts",
+      "import": "./dist/contracts.js",
+      "require": "./dist/contracts.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md"],
+  "peerDependencies": {
+    "@elthoria/world-travel": "^1.0.0",
+    "rxjs": "^7.8.0"
+  },
+  "engines": { "node": ">=18.10" }
+}

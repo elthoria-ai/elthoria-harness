@@ -29,6 +29,53 @@
     "dashboard": "mcp__elthoria__get_play_dashboard",
     "knowledge": "mcp__elthoria__elthoria_knowledge_workspace"
   },
+  "domainProxy": {
+    "runtimeHeader": "X-Elthoria-Runtime-Id",
+    "connectionSchema": "elthoria.play-connection.v1",
+    "routes": [
+      {
+        "path": "/api/tactical-boards/{savedGridId}",
+        "methods": ["GET"],
+        "queryParams": ["campaignId"]
+      },
+      {
+        "path": "/api/tactical-boards/{savedGridId}/commands",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-boards/{mapId}",
+        "methods": ["GET"],
+        "queryParams": ["campaignId"]
+      },
+      {
+        "path": "/api/hex-boards/{mapId}/commands",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/world-sim/{simulationId}/story-candidates",
+        "methods": ["GET"],
+        "queryParams": ["campaignId", "limit"]
+      },
+      {
+        "path": "/api/world-sim/{simulationId}/decision-workbench",
+        "methods": ["GET"],
+        "queryParams": ["campaignId"]
+      }
+    ]
+  },
+  "ui": {
+    "subtitle": "trusted-local GM play",
+    "panelProtocol": "elthoria.play-panels.v1",
+    "panelTitle": "Elthoria board and reasoning",
+    "sessionLabel": "play session",
+    "approvalsLabel": "GM content approvals",
+    "scopeFields": [
+      { "key": "campaignId", "label": "Campaign ID", "type": "number" },
+      { "key": "simulationId", "label": "Simulation ID", "type": "number" },
+      { "key": "savedGridId", "label": "Saved grid ID", "type": "number" },
+      { "key": "mapId", "label": "Map ID", "type": "number" }
+    ]
+  },
   "idleTimeoutSeconds": 1800,
   "turnTimeoutSeconds": 300
 }

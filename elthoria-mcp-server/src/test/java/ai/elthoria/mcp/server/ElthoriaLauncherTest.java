@@ -268,17 +268,19 @@ class ElthoriaLauncherTest {
     }
 
     @Test
-    void sourceServerFindsGameInSeparateRepositoryAndHonorsOverride() throws Exception {
+    void sourceServerResolvesGameArtifactFromMavenRepoAndHonorsAppJarOverride() throws Exception {
         assumeUnix();
         Path module = Files.createDirectories(tempDir.resolve("harness/elthoria-mcp-server"));
         Path script = module.resolve("start-mcp-server.sh");
         Files.copy(launcher().resolveSibling("start-mcp-server.sh"), script);
         Files.createDirectories(module.resolve("target"));
         Path server = Files.createFile(module.resolve("target/elthoria-mcp-server-1.0-SNAPSHOT.jar"));
-        Path game = Files.createDirectories(tempDir.resolve("elthroia-game/elthoria-app/target"));
-        Path defaultApp = Files.createFile(game.resolve("campaign-builder-1.0-SNAPSHOT.jar"));
-        Path customGame = Files.createDirectories(tempDir.resolve("custom-game/elthoria-app/target"));
-        Path customApp = Files.createFile(customGame.resolve("campaign-builder-2.0.jar"));
+        // Even if a sibling source checkout exists, start-mcp-server.sh must resolve from Maven repo, not sibling source.
+        Path siblingGame = Files.createDirectories(tempDir.resolve("elthoria-game/elthoria-app/target"));
+        Files.createFile(siblingGame.resolve("campaign-builder-1.0-SNAPSHOT.jar"));
+        Path mavenRepo = Files.createDirectories(tempDir.resolve("m2/org/example/campaign-builder/1.0-SNAPSHOT"));
+        Path defaultApp = Files.createFile(mavenRepo.resolve("campaign-builder-1.0-SNAPSHOT.jar"));
+        Path customApp = Files.createFile(tempDir.resolve("custom-campaign-builder-2.0.jar"));
         Path capture = tempDir.resolve("split-java-args.txt");
         Path fakeJava = executable("split-java", """
                 #!/usr/bin/env bash
@@ -288,8 +290,9 @@ class ElthoriaLauncherTest {
             Map<String, String> environment = new java.util.HashMap<>(Map.of(
                     "ELTHORIA_JAVA", fakeJava.toString(),
                     "ELTHORIA_CAPTURE", capture.toString(),
-                    "ELTHORIA_HOME", tempDir.resolve("split-home").toString()));
-            if (override) environment.put("ELTHORIA_GAME_DIR", tempDir.resolve("custom-game").toString());
+                    "ELTHORIA_HOME", tempDir.resolve("split-home").toString(),
+                    "MAVEN_REPO_LOCAL", tempDir.resolve("m2").toString()));
+            if (override) environment.put("ELTHORIA_APP_JAR", customApp.toString());
             ProcessResult result = run(List.of("bash", script.toString(), "--transport", "stdio"), environment);
             assertEquals(0, result.exitCode(), result.output());
             List<String> arguments = Files.readAllLines(capture);

@@ -1,0 +1,31 @@
+{
+  "name": "elthoria-harness-frontend",
+  "private": true,
+  "description": "Framework-neutral board, world-simulation SDKs and managed web play apps for Elthoria Harness.",
+  "workspaces": [
+    "packages/world-travel",
+    "packages/world-simulation-api",
+    "packages/world-simulation-http",
+    "packages/hex-board",
+    "packages/hex-board-view",
+    "packages/tactical-grid",
+    "packages/tactical-grid-view",
+    "apps/hex-board-host",
+    "apps/elthoria-play-panels"
+  ],
+  "scripts": {
+    "build:sdks": "node tools/build-all.cjs --sdks",
+    "build:play-panels": "node tools/build-all.cjs --play-panels",
+    "build:hex-board-host": "node tools/build-all.cjs --hex-board-host",
+    "build": "node tools/build-all.cjs",
+    "test": "node tools/build-all.cjs && node --test test/*.spec.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.19.12",
+    "rxjs": "^7.8.1",
+    "typescript": "5.1.3"
+  },
+  "engines": {
+    "node": ">=18.10"
+  }
+}

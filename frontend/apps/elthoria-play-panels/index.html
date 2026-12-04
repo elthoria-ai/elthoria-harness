@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Elthoria trusted-local play panels</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <h1 id="panel-heading">Elthoria play panels</h1>
+    <p class="warning">Trusted local GM view — not player authorization or player-safe content. No automatic model calls, engine advance, or movement adjudication.</p>
+    <p id="scope-label">Not attached</p>
+    <p id="panel-status" role="status" aria-live="polite">Waiting for the authorized same-origin chat parent. No board is loaded.</p>
+    <p id="panel-error" role="alert"></p>
+    <nav id="panel-tabs" class="panel-tabs" data-full-pane role="tablist" aria-label="Play panel views">
+      <button type="button" role="tab" class="panel-tab" data-tab="all" aria-selected="true">All panels</button>
+      <button type="button" role="tab" class="panel-tab" data-tab="tactical" aria-selected="false">Tactical board</button>
+      <button type="button" role="tab" class="panel-tab" data-tab="hex" aria-selected="false">Hex board</button>
+      <button type="button" role="tab" class="panel-tab" data-tab="world" aria-selected="false">World inspection</button>
+    </nav>
+    <section id="tactical-board-section" data-panel-group="tactical" aria-labelledby="board-heading">
+      <h2 id="board-heading">Confirmed tactical board</h2>
+      <p id="board-label">No confirmed saved board loaded.</p>
+      <div class="board-scroll"><elthoria-tactical-board-view></elthoria-tactical-board-view></div>
+      <div id="movement-controls" data-full-pane>
+        <label><input id="allow-proposals" type="checkbox" disabled> Enable entity move proposals (GM opt-in; never auto-commit)</label>
+        <p id="proposal-label">No pending move proposal.</p>
+        <button id="approve-move" type="button" disabled>GM: approve and persist this exact move</button>
+        <button id="reject-move" type="button" disabled>Discard proposal</button>
+      </div>
+    </section>
+    <section id="hex-board-section" data-full-pane data-panel-group="hex" aria-labelledby="hex-board-heading">
+      <h2 id="hex-board-heading">Confirmed hex board</h2>
+      <p id="hex-board-label">No confirmed hex map loaded.</p>
+      <div class="board-scroll"><elthoria-hex-board></elthoria-hex-board></div>
+      <div id="hex-controls" data-full-pane>
+        <label><input id="allow-hex-edits" type="checkbox" disabled> Enable GM hex terrain edits (opt-in; never auto-commit)</label>
+        <div class="hex-edit-fields">
+          <label class="inline-field">Coordinate <input id="hex-coordinate" type="text" placeholder="0,0" disabled></label>
+          <label class="inline-field">Terrain <input id="hex-terrain" type="text" value="forest" disabled></label>
+          <button id="approve-hex-edit" type="button" disabled>GM: apply terrain edit</button>
+        </div>
+      </div>
+    </section>
+    <section id="world-inspection" data-full-pane data-panel-group="world" aria-label="World inspection">
+      <h2>Scoped world inspection</h2>
+      <p id="inspection-label">No simulation selected. No candidates or decisions are loaded.</p>
+      <div id="inspectors"></div>
+    </section>
+  </main>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

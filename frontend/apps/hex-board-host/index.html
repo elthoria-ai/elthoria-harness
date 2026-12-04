@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:* http://localhost:*; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Elthoria hex-board host</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; margin: 2rem; background: #faf7ef; color: #24221d; }
+    form { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1rem 0; }
+    label { display: flex; gap: .3rem; align-items: center; }
+    input { max-width: 16rem; }
+    elthoria-hex-board { display: block; max-width: 100%; overflow: auto; min-height: 150px; }
+    #status { overflow-wrap: anywhere; }
+    small { display: block; max-width: 70rem; }
+  </style>
+</head>
+<body>
+  <h1>Elthoria hex board — zero-Angular host</h1>
+  <p>Connect to a trusted local Elthoria GM server and an existing persisted campaign hex map.</p>
+  <form id="connection">
+    <label>API origin <input name="baseUrl" value="http://127.0.0.1:8083" type="url" required></label>
+    <label>Campaign <input name="campaignId" type="number" min="1" required></label>
+    <label>Map <input name="mapId" type="number" min="1" required></label>
+    <button>Connect</button>
+  </form>
+  <button id="refresh" type="button">Refresh canonical state</button>
+  <label><input id="poll" type="checkbox"> Poll every two seconds for agent changes</label>
+  <p id="status" role="status">No board loaded</p>
+  <elthoria-hex-board></elthoria-hex-board>
+  <form id="editor">
+    <label>Source coordinate <input id="coordinate" name="coordinate" placeholder="0,0" required></label>
+    <label>Terrain <input name="terrain" value="forest" required></label>
+    <button>Submit GM terrain edit</button>
+  </form>
+  <small>Trusted GM map editing only. This does not enforce tactical movement or initiative. Snapshots omit GM notes and unrevealed location names. That is data minimization, not remote authentication. Conflicts are not retried automatically; refresh and review before resubmitting.</small>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

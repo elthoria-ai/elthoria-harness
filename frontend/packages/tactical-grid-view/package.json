@@ -1,0 +1,33 @@
+{
+  "name": "@elthoria/tactical-grid-view",
+  "version": "1.0.0",
+  "description": "Framework-neutral DOM tactical grid renderer and custom element with immutable revision-bound intents.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./custom-element": {
+      "types": "./dist/types/custom-element.d.ts",
+      "import": "./dist/custom-element.js",
+      "require": "./dist/custom-element.cjs"
+    },
+    "./browser": {
+      "types": "./dist/types/custom-element.d.ts",
+      "import": "./dist/custom-element.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md"],
+  "dependencies": {
+    "@elthoria/tactical-grid": "0.1.0"
+  },
+  "engines": { "node": ">=18.10" }
+}

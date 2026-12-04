@@ -1,0 +1,22 @@
+{
+  "name": "@elthoria/world-travel",
+  "version": "1.0.0",
+  "description": "Provider-neutral world travel contracts and reactive workflow controller for Elthoria hosts.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md"],
+  "peerDependencies": { "rxjs": "^7.8.0" },
+  "engines": { "node": ">=18.10" }
+}

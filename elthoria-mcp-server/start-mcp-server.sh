@@ -36,7 +36,15 @@ first_jar() {
 if [ -f "$HERE/../lib/elthoria-mcp-server.jar" ]; then
     DIST_HOME="$(cd "$HERE/.." && pwd)"
     LAUNCHER_JAR="${ELTHORIA_SERVER_JAR:-$DIST_HOME/lib/elthoria-mcp-server.jar}"
-    APP_JAR="${ELTHORIA_APP_JAR:-$DIST_HOME/lib/elthoria-app.jar}"
+    GAME_VERSION="${ELTHORIA_GAME_VERSION:-1.0-SNAPSHOT}"
+    MAVEN_REPO="${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}"
+    if [ -n "${ELTHORIA_APP_JAR:-}" ]; then
+        APP_JAR="$ELTHORIA_APP_JAR"
+    elif [ -f "$DIST_HOME/lib/elthoria-app.jar" ]; then
+        APP_JAR="$DIST_HOME/lib/elthoria-app.jar"
+    else
+        APP_JAR="$MAVEN_REPO/org/example/campaign-builder/$GAME_VERSION/campaign-builder-$GAME_VERSION.jar"
+    fi
     LIBS_DIR="${ELTHORIA_LIBS:-$DIST_HOME/lib/deps}"
 else
     shopt -s nullglob
@@ -48,6 +56,82 @@ else
     APP_JAR="${ELTHORIA_APP_JAR:-$MAVEN_REPO/org/example/campaign-builder/$GAME_VERSION/campaign-builder-$GAME_VERSION.jar}"
     LIBS_DIR="${ELTHORIA_LIBS:-$HERE/target/libs}"
 fi
+
+resolve_jbang_java() {
+    local _elthoria_home="${ELTHORIA_HOME:-$HOME/.elthoria}"
+    local _jbang_roots=()
+    if [ -n "${JBANG_DIR:-}" ]; then
+        _jbang_roots+=("${JBANG_DIR}")
+    fi
+    _jbang_roots+=("${HOME}/.jbang" "${_elthoria_home}/runtime/jbang")
+
+    local _root _cand
+    for _root in "${_jbang_roots[@]}"; do
+        for _cand in \
+            "${_root}/currentjdk/bin/java" \
+            "${_root}/cache/jdks/17/bin/java" \
+            "${_root}/cache/jdks/21/bin/java"; do
+            if [ -x "${_cand}" ]; then
+                printf '%s\n' "${_cand}"
+                return 0
+            fi
+        done
+    done
+
+    if [ "${ELTHORIA_NO_AUTO_JAVA:-0}" = "1" ]; then
+        return 1
+    fi
+
+    local _jbang_bin=""
+    if command -v jbang >/dev/null 2>&1; then
+        _jbang_bin="$(command -v jbang)"
+    elif [ -x "${HOME}/.jbang/bin/jbang" ]; then
+        _jbang_bin="${HOME}/.jbang/bin/jbang"
+    elif [ -x "${_elthoria_home}/runtime/jbang/bin/jbang" ]; then
+        _jbang_bin="${_elthoria_home}/runtime/jbang/bin/jbang"
+    fi
+
+    local _target_ver="${ELTHORIA_JAVA_VERSION:-17}"
+    local _jdk_home=""
+    if [ -n "${_jbang_bin}" ]; then
+        _jdk_home="$("${_jbang_bin}" jdk home "${_target_ver}" 2>/dev/null | tr -d '\r' || true)"
+        if [ -z "${_jdk_home}" ] || [ ! -x "${_jdk_home}/bin/java" ]; then
+            echo "No Java runtime found — installing Java ${_target_ver} via JBang..." >&2
+            "${_jbang_bin}" jdk install "${_target_ver}" >&2 || return 1
+            _jdk_home="$("${_jbang_bin}" jdk home "${_target_ver}" 2>/dev/null | tr -d '\r' || true)"
+        fi
+        if [ -n "${_jdk_home}" ] && [ -x "${_jdk_home}/bin/java" ]; then
+            printf '%s\n' "${_jdk_home}/bin/java"
+            return 0
+        fi
+        return 1
+    fi
+
+    local _bootstrap_dir="${JBANG_DIR:-${_elthoria_home}/runtime/jbang}"
+    if command -v curl >/dev/null 2>&1; then
+        echo "No Java runtime found — bootstrapping Java ${_target_ver} via JBang into ${_bootstrap_dir}..." >&2
+        curl -fsSL https://sh.jbang.dev \
+            | JBANG_DIR="${_bootstrap_dir}" JBANG_DEFAULT_JAVA_VERSION="${_target_ver}" \
+              bash -s - jdk install "${_target_ver}" >&2 || return 1
+    elif command -v wget >/dev/null 2>&1; then
+        echo "No Java runtime found — bootstrapping Java ${_target_ver} via JBang into ${_bootstrap_dir}..." >&2
+        wget -qO- https://sh.jbang.dev \
+            | JBANG_DIR="${_bootstrap_dir}" JBANG_DEFAULT_JAVA_VERSION="${_target_ver}" \
+              bash -s - jdk install "${_target_ver}" >&2 || return 1
+    else
+        return 1
+    fi
+
+    for _cand in \
+        "${_bootstrap_dir}/cache/jdks/${_target_ver}/bin/java" \
+        "${_bootstrap_dir}/currentjdk/bin/java"; do
+        if [ -x "${_cand}" ]; then
+            printf '%s\n' "${_cand}"
+            return 0
+        fi
+    done
+    return 1
+}
 
 resolve_java() {
     if [ -n "${ELTHORIA_JAVA:-}" ] && [ -x "$ELTHORIA_JAVA" ]; then
@@ -61,6 +145,8 @@ resolve_java() {
     elif [ -n "${KOMPILE_INSTALL_DIR:-}" ] \
             && [ -x "$KOMPILE_INSTALL_DIR/runtime/bin/java" ]; then
         printf '%s\n' "$KOMPILE_INSTALL_DIR/runtime/bin/java"
+    elif resolve_jbang_java; then
+        return 0
     else
         return 1
     fi

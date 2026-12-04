@@ -1,0 +1,41 @@
+{
+  "description": "JBang catalog for Elthoria Harness — run Elthoria roleplay web chat, terminal GM chat, and MCP server on any OS/architecture with automatic Java 17+ provisioning via JBang.",
+  "catalogs": {},
+  "aliases": {
+    "elthoria": {
+      "script-ref": "jbang/Elthoria.java",
+      "description": "Elthoria Harness CLI — launch web play chat, terminal GM chat, MCP server, and diagnostics",
+      "java": "17+",
+      "java-options": [
+        "-Dfile.encoding=UTF-8"
+      ]
+    },
+    "elthoria-web": {
+      "script-ref": "jbang/Elthoria.java",
+      "description": "Elthoria roleplay web chat — Kompile web harness with zero-Angular Tactical Board, Hex Board, and World Inspection panels",
+      "java": "17+",
+      "java-options": [
+        "-Dfile.encoding=UTF-8"
+      ],
+      "arguments": ["web"]
+    },
+    "elthoria-chat": {
+      "script-ref": "jbang/Elthoria.java",
+      "description": "Elthoria interactive GM terminal chat",
+      "java": "17+",
+      "java-options": [
+        "-Dfile.encoding=UTF-8"
+      ],
+      "arguments": ["chat"]
+    },
+    "elthoria-server": {
+      "script-ref": "jbang/Elthoria.java",
+      "description": "Elthoria standalone MCP server (stdio or localhost SSE)",
+      "java": "17+",
+      "java-options": [
+        "-Dfile.encoding=UTF-8"
+      ],
+      "arguments": ["server"]
+    }
+  }
+}

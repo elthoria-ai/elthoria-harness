@@ -1,0 +1,1 @@
+export const ELTHORIA_WORLD_TRAVEL_VERSION = '1.0.0';
