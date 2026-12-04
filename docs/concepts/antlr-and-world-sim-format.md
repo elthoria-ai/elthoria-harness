@@ -495,6 +495,7 @@ Below is a compact, field-accurate skeleton showing how the spatial ANTLR projec
 
 ## Related developer documentation
 
+- **[Agent Reasoning & Decision-Making Deep Dive](/concepts/agent-reasoning-and-decisions)** — Full technical walkthrough of epistemic Bayesian ToM, nested QE QBAFs, MRE/WoE/Sensitivity, `WHY_NOT`, `BeliefReviser`, quantitative `SCENARIO`/`SOLVE_TARGET`, and multi-engine weight learning.
 - **[Memory Architecture Deep Dive](/concepts/memory)** — How Kompile memory, `CampaignMemoryPort`, and the living world simulation form the five-layer campaign memory stack.
 - **[Living World, Scenes & Lore Tools](/roleplay-tools/living-world-and-scenes)** — Complete MCP tool reference for `WorldSimMcpTools`, `WorldNarrativeMcpTools`, `NpcAgentMcpTools`, and `SceneExperienceMcpTools`.
 - **[Maps, Hexes & Tactical Boards Tools](/roleplay-tools/maps-and-boards)** — MCP tool reference for `HexMcpTools`, `GridMcpTools`, revision-checked boards, and zero-Angular browser board views.

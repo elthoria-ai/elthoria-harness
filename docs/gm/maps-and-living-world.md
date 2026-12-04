@@ -113,6 +113,7 @@ Here is how maps and the living world reinforce each other across two sessions w
 
 ## Ready to try it step by step?
 
+- **[How NPCs, Villains & Your World Make Decisions](/gm/how-npcs-and-world-think)** — see how non-omniscient NPCs plan, weigh risks, find social brokers, and adapt when lies are debunked.
 - **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)** — hands-on tutorial for advancing weeks, previewing story branches, and tracing world facts.
 - **[Walkthrough 4: Hex Crawls, Dungeons & Persisted Boards](/walkthroughs/maps-and-exploration)** — hands-on tutorial for generating hex maps, linking tactical grids, and editing live boards.
 - **[Running Sessions: Combat, Stealth, Maps & Prep](/gm/running-sessions)** — quick tabletop playbook for live sessions.
