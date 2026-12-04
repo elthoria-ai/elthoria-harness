@@ -3,145 +3,121 @@ layout: home
 
 hero:
   name: Elthoria Harness
-  text: The Authoritative State Engine for AI-Assisted Tabletop Roleplay
-  tagline: Self-contained AI tabletop GM harness with deterministic rules, combat & stealth tracking, living world simulation, zero-Angular tactical & hex boards, and 300+ MCP tools — with Kompile bundled in one download.
+  text: The AI Game Master Workspace That Never Forgets Your Campaign
+  tagline: Keep exact character sheets, combat math, hidden enemies, tactical & hex maps, living world history, and house rules in one self-contained download — no coding required.
   image:
     light: /images/logo/elthoria-logo-blue.svg
     dark: /images/logo/elthoria-logo-white.svg
     alt: Elthoria Harness Logo
   actions:
     - theme: brand
-      text: For Game Masters
+      text: Start Playing (GM Guide)
       link: /gm/
+    - theme: alt
+      text: How Memory Works
+      link: /gm/memory
     - theme: alt
       text: For Developers
       link: /developers/
-    - theme: alt
-      text: Start a Campaign
-      link: /walkthroughs/first-campaign
 
 features:
-  - title: Deterministic Rules & Character Sheets
-    details: Pathfinder-style ability breakdowns, typed bonus stacking, buffs & conditions, spell preparation and slots, equipment, NPC statblock parsing, and full combat sheets via MCP.
-    link: /roleplay-tools/characters-and-rules
-    linkText: Characters & rules tools
-  - title: Tactical Combat, Initiative & Stealth
-    details: Campaign-scoped initiative tracker, DF-QuAD tactical action advisor, adjudicated combat commands with idempotency receipts, and an AI stealth NPC state machine with Perception checks.
-    link: /roleplay-tools/combat-and-stealth
-    linkText: Combat & stealth tools
-  - title: Living World Simulation & Oracle
-    details: Deterministic weekly world simulation with factions, conflicts, rumors, travel plans, counterfactual story-choice previews, and a generic percentile fate oracle bound to live chaos factor.
-    link: /roleplay-tools/living-world-and-scenes
-    linkText: World sim & oracle tools
-  - title: Hex Maps, Dungeons & Persisted Boards
-    details: Procedural hex world generation, ASCII + ANTLR map DSLs, revision-checked hex and tactical boards, encounter linking, and same-runtime GM board attachment.
-    link: /roleplay-tools/maps-and-boards
-    linkText: Maps & boards tools
-  - title: Content Workbench & Unified Knowledge
-    details: Guarded PDF inspection, pinned parsing profiles, reviewable library publication, Pathfinder 1e roll-table catalog import, keyword-triggered Lorebooks, and one folder-local Kompile KB.
-    link: /roleplay-tools/content-workbench-and-rag
-    linkText: Content workbench & RAG
-  - title: Self-Contained with Kompile Bundled
-    details: Ships in one portable cross-platform download with Kompile CLI + Web Chat bundled under runtime/kompile — no separate Kompile installation, no Angular toolchain, and automatic runtime provisioning on first launch.
-    link: /getting-started/upstream-kompile
-    linkText: How Elthoria & Kompile fit together
+  - title: Real Character Sheets & Exact Rules Math
+    details: Tracks hit points, spell slots, buffs, conditions, equipment, and Pathfinder-style bonus stacking deterministically — your AI GM never guesses stats or botches attack math.
+    link: /gm/running-sessions
+    linkText: Running smooth sessions
+  - title: Tactical Combat, Initiative & Hidden Enemies
+    details: Manage turn order, battle-grid movement, one-step undo when someone forgets a reaction, and stealthed ambushers without accidentally leaking enemy coordinates to players.
+    link: /walkthroughs/combat-and-tactics
+    linkText: Combat & stealth walkthrough
+  - title: Campaign Memory Across Months of Play
+    details: Separates live character canon, past-session recall, spoiler-free recaps, keyword-triggered Lorebooks, rulebooks, and your table's house rules so continuity never breaks.
+    link: /gm/memory
+    linkText: How your AI GM remembers
+  - title: Living World, Fate Oracle & Sandbox Prep
+    details: Advance factions, rumors, and overland travel a week at a time, preview "what if?" consequences safely before committing canon, and roll on custom encounter tables.
+    link: /walkthroughs/living-world-and-oracle
+    linkText: Living world & oracle guide
+  - title: Persistent Hex Worlds & Tactical Battle Boards
+    details: Generate overland hex regions and dungeon battle grids on the fly and save them to your campaign — when the party returns six sessions later, everything is still where you left it.
+    link: /walkthroughs/maps-and-exploration
+    linkText: Maps & boards walkthrough
+  - title: Bring Your Own Rulebooks & Homebrew PDFs
+    details: Inspect and review your own PDFs privately, publish only player-safe lore to shared search, and import verified encounter tables straight into your live table roller.
+    link: /walkthroughs/lore-and-content-workbench
+    linkText: Lore & PDF workbench
 ---
 
 <InstallWidget />
 
 <div class="vp-doc" style="max-width: 820px; margin: 0 auto 48px;">
 
-## Choose your path
+## How your AI GM remembers your campaign (at a glance)
 
-| If you are… | Start here | Highlighted guides |
+Instead of cramming your entire campaign into one messy chat log, Elthoria organizes your game like a real GM table:
+
+| Tabletop bucket | What lives here | Why it helps at the table |
 | --- | --- | --- |
-| **A Game Master or Solo Player** running tabletop campaigns | **[For Game Masters & Players](/gm/)** | [How Your AI GM Remembers](/gm/memory) · [Running Sessions & Prep](/gm/running-sessions) · [5 Tabletop Walkthroughs](/walkthroughs/) |
-| **A Developer or Integrator** hosting, extending, or building on Elthoria | **[For Developers](/developers/)** | [Memory Architecture Deep Dive](/concepts/memory) · [MCP Server & Tools](/roleplay-tools/) · [Upstream Kompile Integration](/getting-started/upstream-kompile) |
+| **1. Official Binder** *(Live Canon)* | Character sheets, exact HP, spell slots, inventory, initiative, maps, and committed world state | **Always wins** if old notes disagree — your GM checks real stats instead of guessing |
+| **2. Session Recorder** *(Cross-Session Recall)* | Key dialogue and promises from earlier sessions | Remembers what happened weeks ago as quoted story history, never overriding rules |
+| **3. Campaign Wiki & Almanac** *(Journals, Lorebooks & World History)* | Session logs, keyword-triggered Lorebooks, faction timelines, and unverified rumors | Powers spoiler-free `/elthoria-recap` summaries and surfaces NPC/faction lore only when mentioned |
+| **4. Player Bookshelf** *(Rulebooks & Homebrew PDFs)* | Rulebooks and reviewed player-safe PDF pages | Search your own books live while keeping GM-only adventure spoilers locked in private prep |
+| **5. GM Screen Sticky Notes** *(Table Rules & Style)* | House rules, narration tone, pacing, and *"always ask before rolling"* reminders | Sticks automatically across every session — even if you switch AI models mid-campaign |
+
+- **Plain-English GM guide:** [How Your AI GM Remembers Your Campaign](/gm/memory)
+- **Under-the-hood engineering:** [Developer Memory Architecture Deep Dive](/concepts/memory)
 
 ---
 
-## Real-world GM scenarios: how the harness assists you at the table
-
-Elthoria is built for the real bottlenecks that slow down tabletop sessions, break continuity across months of play, or derail prose-only AI chat. Here are six concrete situations you hit as a Game Master — and exactly how the harness handles each one.
+## Real-world GM moments Elthoria handles for you
 
 ### 1. Mid-combat crunch & bonus-stacking disputes
 > *"Wait — Rowan has **Bless**, **Power Attack**, and flanking, and just drank **Bull's Strength**. What's the exact attack modifier, did it hit AC 17, and who's up next?"*
 
-- **How you use it:** Tell the harness *"Apply Bull's Strength and Power Attack to Rowan, check his attack breakdown, roll his longsword strike against the Smuggler, and advance the turn."* (Or run `/elthoria-turn`.)
-- **What the harness does:** Calls `apply_buff_to_character` / `toggle_character_buff` → `get_attack_bonus_breakdown` (applying typed stacking rules deterministically instead of LLM arithmetic) → `roll_weapon_attack` & `roll_damage` → `update_hit_points` → `next_turn`, while automatically refreshing the pinned `get_play_dashboard`.
-- **When someone forgets a reaction:** Call `undo_last_action` to roll back the hit or turn cleanly without manually editing a sheet.
-- **Full guide:** [Walkthrough 2: Tactical Combat, Initiative & Stealth](/walkthroughs/combat-and-tactics)
+Tell your GM what happened (or run `/elthoria-turn`). Elthoria applies the buffs, computes exact bonus stacking, rolls attack and damage, updates HP, advances initiative, and refreshes your party dashboard. Forgot a reaction or damage reduction? Just say *"Undo that last hit."* — **[Walkthrough 2: Tactical Combat, Initiative & Stealth](/walkthroughs/combat-and-tactics)**
 
 ### 2. Players go completely off-rail in a sandbox
 > *"They ignored the guild bounty, hired a skiff at midnight, and sailed straight to an unmapped coastal ruin you haven't prepped."*
 
-- **How you use it:** Ask *"Roll coastal atmosphere and weather, check the oracle on whether smugglers are already anchored at the ruin, generate a tactical dungeon layout for hex (4, 6), and stat out a CR 2 sentry."*
-- **What the harness does:** Batches `bulk_roll_tables` / `generate_exploration_set` (mixing built-in neutral tables with your custom weighted tables), resolves `fate_check` using the living world's live chaos factor (logging the ruling as canon), generates and links a playable battle map via `generate_procedural_layout` + `save_grid` + `link_grid_to_hex`, and persists the new NPC via `create_npc` or `parse_npc_statblock`.
-- **Why it helps:** Everything improvised at 10 PM is saved with real IDs, coordinates, and journal links — so when the party returns six sessions later, the ruins, hex terrain, and survivors are still exactly where you left them.
-- **Full guides:** [Walkthrough 3: Living World & Oracle](/walkthroughs/living-world-and-oracle) · [Walkthrough 4: Hex Crawls & Boards](/walkthroughs/maps-and-exploration)
+Ask the **Fate Oracle** a yes/no question weighted by your campaign's Chaos Factor, roll on custom encounter or rumor tables, and generate a persistent hex region or dungeon grid on the spot. When the party sails back six sessions later, the ruins and survivors are still exactly where you left them. — **[Walkthrough 3: Living World & Oracle](/walkthroughs/living-world-and-oracle)** · **[Walkthrough 4: Maps & Exploration](/walkthroughs/maps-and-exploration)**
 
-### 3. Running a stealthed assassin without accidentally leaking spoilers
-> *"An invisible or hidden rogue is stalking the party across wet pier planks, and you want fair Pathfinder 1e Perception checks without exposing the foe's coordinates."*
+### 3. Hidden enemies without accidental spoilers
+> *"An invisible rogue is stalking the party across wet pier planks, and you want fair Perception checks without giving away their square."*
 
-- **How you use it:** Put the ambusher into Elthoria's stealth runtime (`initialize_stealth_npc`), queue their stalking path (`plan_stealth_moves` / `execute_stealth_move`), and ask the harness to resolve each PC's Perception check as they cross the pier.
-- **What the harness does:** Evaluates `stealth_perception_check` against the NPC's active Stealth total and `SquarePerceptionGeometry`, runs tactical movement rules (`execute_combat_command` with `adjudicate_npc_move` over `square-single-cell-ground.v2` difficult terrain), and enforces strict separation between GM-only snapshots (`get_tactical_board` / `get_stealth_npc`, marked `audience: GM`, `playerSafe: false`) and player-safe dashboard summaries (`get_play_dashboard`).
-- **Full guide:** [Walkthrough 2: Tactical Combat, Initiative & Stealth](/walkthroughs/combat-and-tactics)
+Track hidden creatures privately in Elthoria's stealth tracker, queue their movement, and roll Perception checks against their real Stealth total and line of sight while player-facing dashboards and recaps stay spoiler-free. — **[Running Sessions: Combat, Stealth, Maps & Prep](/gm/running-sessions)**
 
-### 4. Between-session prep: advancing the world while the party travels
-> *"The party spends two weeks marching north. What do the rival factions do, what rumors reach the tavern, and what happens if they side with the Dockmasters instead of the Harbor Watch?"*
+### 4. Between-session world prep & safe "what if?" previews
+> *"The party spends two weeks marching north. What do the rival factions do, and what happens if they expose the Dockmasters Guild?"*
 
-- **How you use it:** Schedule travel (`plan_party_travel`), advance time deliberately (`advance_world_week` — background auto-ticks are disabled so time only moves on your cue), then ask *"Show me this week's digest, active rumors, and grounded story candidates — and preview what happens if the party exposes the guild."*
-- **What the harness does:** Queries `get_world_latest_week`, `get_world_rumors`, and `get_world_story_candidates`, clones the simulation in isolation via `preview_world_story_choice` to show counterfactual consequences **without mutating canon**, commits only what the players actually pick (`choose_world_story_candidate`), and traces any surprising outcome back to its causal derivation via `explain_world_fact` and `query_historical_world_graph`.
-- **Full guide:** [Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)
+Advance the living world one week at a time (time never moves behind your back), read the weekly digest and fresh tavern rumors, and **preview** major player choices in isolation to see the fallout before committing anything to canon. — **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)**
 
-### 5. Instant session recaps & catching lore contradictions after 12+ sessions
-> *"Wait — didn't Harbor Master Pell lose the brass key in Session 4? Give me a spoiler-free recap for the players and verify my opening monologue doesn't contradict canon."*
+### 5. Instant spoiler-free recaps & catching lore contradictions
+> *"Give the players a quick recap of Sessions 1–4 and make sure my opening monologue doesn't contradict anything that already happened."*
 
-- **How you use it:** Run `/elthoria-recap` before players sit down, and check active World Info triggers before narrating a big reveal.
-- **What the harness does:** Pulls chronological facts from `get_game_journal_entries` and `get_world_event_log`, checks which keyword-triggered Lorebook entries fire on recent dialogue (`get_activated_entries`), searches your indexed campaign docs via Kompile's local `knowledge_search` and `graph_reasoning_query`, and validates drafted GM prose against authoritative world state with `validate_narration`.
-- **Full guide:** [Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)
+Run `/elthoria-recap` for a player-safe summary pulled from your campaign journal and world timeline, trigger Lorebook entries automatically when keywords come up, and verify drafted GM narration against world history before reading it aloud. — **[How Your AI GM Remembers Your Campaign](/gm/memory)**
 
 ### 6. Bringing your own rulebook PDFs & homebrew tables safely into play
-> *"You own a 40-page Pathfinder 1e homebrew supplement PDF with encounter tables, monster notes, and GM-only plot twists. You want the encounter tables rollable and the player lore searchable — without leaking GM secrets."*
+> *"You own a 40-page homebrew supplement PDF with encounter tables, player lore, and GM-only plot twists."*
 
-- **How you use it:** Run `/elthoria-content` inside the Kompile harness.
-- **What the harness does:** Registers immutable originals outside shared retrieval (`elthoria_content_sources`), inspects physical pages deterministically (`elthoria_document_inspect`), builds an explicit extraction plan for Kompile's outer `pipeline` tool (`elthoria_content_parse_plan`), validates and reviews untrusted captures (`elthoria_content_validate` / `elthoria_content_review`), publishes only accepted `player_safe` derivatives into `data/input_documents/elthoria/` (`elthoria_content_publish`), and atomically imports verified Pathfinder 1e roll tables into `table_roller_catalog` (`elthoria_content_playable_import`) so you can roll them live with `roll_custom_table`.
-- **Full guide:** [Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)
+Run `/elthoria-content` to register the PDF privately, review extracted drafts, publish **only player-safe pages** to shared search, and import verified Pathfinder 1e encounter tables straight into your live table roller. — **[Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)**
 
 ---
 
-## What the Elthoria harness assumes
+## Next steps for Game Masters
 
-Elthoria is built around three practical rules for running long-form, stateful tabletop campaigns with AI Game Masters and solo players:
+1. **[Start Here: GM Guide](/gm/)** — 2-minute launch and the five everyday GM slash commands.
+2. **[How Your AI GM Remembers Your Campaign](/gm/memory)** — canon, recaps, Lorebooks, house rules, and spoiler safety.
+3. **[Running Sessions, Maps & Prep](/gm/running-sessions)** — combat, stealth, sandbox tools, and between-session world prep.
+4. **[Hands-On Walkthroughs](/walkthroughs/)** — five step-by-step sessions from first campaign through hex maps and homebrew PDFs.
 
-- **The server owns canon; the model owns narration.** Never ask an LLM to remember hit points, spell slots, bonus stacking, initiative order, hex coordinates, or faction treaties in prose. Every roll (`roll_dice`, `roll_weapon_attack`, `fate_check`), every state mutation (`update_hit_points`, `advance_world_week`, `apply_tactical_board_command`), and every lookup (`get_play_dashboard`, `get_world_sim_overview`) goes through deterministic MCP tools backed by persistent storage.
-- **Query before narrating; roll before resolving; verify before claiming canon.** Every GM turn follows the same loop: inspect live state, roll uncertain outcomes, commit mutations explicitly, refresh `get_play_dashboard`, and narrate only what actually succeeded. Proposed actions and failed commands never silently become canon, and reversible mutations can be rolled back cleanly with `undo_action` / `undo_last_action`.
-- **Separate the reasoning harness from the roleplay state engine.** Elthoria deliberately stays a headless RPG domain runtime and MCP server (`~/.elthoria`) while the upstream **[Kompile Harness](https://getkompile.github.io/kompile/)** owns model providers, OAuth/API credentials, chat transcripts, persistent memory, policy enforcement, local model serving, and document crawling/knowledge graphs.
+---
 
-## What Elthoria Harness is not
+## Building, hosting, or extending Elthoria?
 
-- **Not a replacement for the upstream Kompile CLI or Web Harness.** For model setup, provider authentication, slash commands, subagent tiering, Enforcer/Judge policies, peer sync, or local GPU models, use the upstream **[Kompile Documentation](https://getkompile.github.io/kompile/)**.
-- **Not a prose-only "AI dungeon" prompt wrapper.** Elthoria enforces explicit campaign IDs, revision-checked board edits, idempotent combat commands, visibility boundaries (`gm_only` vs. `player_safe`), and deterministic bonus math.
-- **Not a bundle of proprietary third-party rulebooks or datasets.** Built-in random tables are neutral original examples. Users bring their own reviewed rulebooks, PDFs, and custom CSV/Markdown tables into their local `~/.elthoria` workspace.
+The site defaults to the **Game Master guide**, with a dedicated **[For Developers](/developers/)** track covering:
 
-## How Elthoria layers onto upstream Kompile
-
-| Layer | Owned by | What it provides | Learn more |
-| --- | --- | --- | --- |
-| **Roleplay State & MCP Tools** | **Elthoria Harness** (`~/.elthoria`) | 300+ RPG tools: characters, rules/bonuses, combat/initiative/stealth, dice/oracle/tables, living world sim, hex/tactical boards, journals, lorebooks, and the PDF content workbench. | [Roleplay Tools Overview](/roleplay-tools/) |
-| **Reasoning Harness, Chat & Models** | **Upstream Kompile** (`~/.kompile`) | Interactive TUI (`kompile chat`), browser workspace (`kompile chat --web`), cloud/local model routing, OAuth/API auth, Enforcer, Judge, subagents, skills, and reminders. | [Kompile Docs ↗](https://getkompile.github.io/kompile/) |
-| **Knowledge Base, RAG & Graphs** | **Shared Folder Identity** (`~/.elthoria/kompile-harness`) | One folder-scoped Kompile project (`kompile-harness-knowledge`) crawling `data/input_documents/elthoria/` into `data/crawls/.../graph.kgraph` — no second Kompile backend. | [Upstream Kompile Bridge](/getting-started/upstream-kompile) |
-| **Memory & Recall (5 Layers)** | **Elthoria + Kompile** (`elthoria-memory` & `~/.kompile/memory`) | Authoritative canon, epistemic campaign facts, bounded `<untrusted-memory>` turn recall, journals/Lorebooks, folder-local KB, and Kompile `<memory_context>` + BM25/dense search. | [Memory Deep Dive](/concepts/memory) |
-| **Optional Game UI & Persistence Host** | **`elthoria-game`** (`campaign-builder` JAR) | Headless Spring Boot application artifact composed into `elthoria.dist` (and optional Angular play panels via `-Delthoria.web`). | [Installation & Builds](/getting-started/installation) |
-
-## Next steps
-
-- **New to Elthoria?** Follow the **[Quick Start](/getting-started/)** to verify your install with `elthoria doctor`, then play through **[Walkthrough 1: Launching Your First Campaign](/walkthroughs/first-campaign)**.
-- **Want to understand how campaign memory works?** Read the **[Memory Deep Dive](/concepts/memory)** covering authoritative canon, `elthoria-memory`, Lorebooks, `kompile-harness-knowledge`, and Kompile persistent memory (`<memory_context>`, FTS5/BM25, dense vectors, and `/enforcer memory`).
-- **Running combat or stealth encounters?** Walk through **[Walkthrough 2: Tactical Combat, Initiative & Stealth](/walkthroughs/combat-and-tactics)** covering initiative, DF-QuAD recommendations, adjudicated combat commands, and stealthed NPCs.
-- **Playing solo or sandbox campaigns?** Walk through **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)** for `fate_check`, custom weighted tables, story candidates, counterfactual previews, and weekly world advancement.
-- **Building hex crawls and battle grids?** Walk through **[Walkthrough 4: Hex Crawls, Dungeons & Persisted Boards](/walkthroughs/maps-and-exploration)** for `generate_world_map`, ANTLR map DSLs, and revision-checked boards.
-- **Bringing your own rulebooks and PDFs?** Walk through **[Walkthrough 5: Rulebooks, Lorebooks & Content Workbench](/walkthroughs/lore-and-content-workbench)** for keyword-triggered Lorebooks, unified Kompile crawling, and guarded Pathfinder 1e roll-table catalog imports.
-- **Want deeper harness tooling (models, auth, Enforcer, Judge, local GPUs, peers, spins)?** Head to the upstream **[Kompile Harness Documentation ↗](https://getkompile.github.io/kompile/)**.
+- **[Developer Overview & Architecture](/developers/)** — module map, Kompile harness boundary, and zero-Angular frontend board SDKs
+- **[Memory Architecture Deep Dive](/concepts/memory)** — `elthoria-memory`, epistemic authority, bounded `<untrusted-memory>` turn recall, `.kgraph`, and Kompile FTS5/BM25 + dense vectors
+- **[300+ Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts for characters, combat, stealth, world sim, boards, and Content Workbench
+- **[CLI, MCP & Integration](/reference/cli-and-launcher)** — `stdio`/`sse` transports, launcher flags, and **[Upstream Kompile Docs ↗](https://getkompile.github.io/kompile/)**
 
 </div>

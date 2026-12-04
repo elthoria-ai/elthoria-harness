@@ -9,7 +9,8 @@ const gmSidebar = [
     items: [
       { text: 'Start Here (GM Guide)', link: '/gm/' },
       { text: 'How Your AI GM Remembers', link: '/gm/memory' },
-      { text: 'Running Sessions, Maps & Prep', link: '/gm/running-sessions' }
+      { text: 'Running Sessions, Maps & Prep', link: '/gm/running-sessions' },
+      { text: 'Quick Start & Setup', link: '/getting-started/' }
     ]
   },
   {
@@ -26,10 +27,11 @@ const gmSidebar = [
   },
   {
     text: 'Developer Side',
-    collapsed: false,
+    collapsed: true,
     items: [
       { text: 'Switch to For Developers →', link: '/developers/' },
-      { text: 'Technical Memory Deep Dive →', link: '/concepts/memory' }
+      { text: 'Technical Memory Deep Dive →', link: '/concepts/memory' },
+      { text: '300+ MCP Tools Reference →', link: '/roleplay-tools/' }
     ]
   }
 ]
@@ -92,8 +94,8 @@ const developerSidebar = [
     text: 'Game Master Side',
     collapsed: false,
     items: [
-      { text: 'Switch to For GMs & Players →', link: '/gm/' },
-      { text: 'How Your AI GM Remembers (GM) →', link: '/gm/memory' }
+      { text: '← Back to For GMs & Players', link: '/gm/' },
+      { text: 'How Your AI GM Remembers (GM)', link: '/gm/memory' }
     ]
   }
 ]
@@ -102,7 +104,7 @@ export default defineConfig({
   lang: 'en-US',
   title: 'Elthoria Harness',
   description:
-    'Authoritative tabletop roleplay state engine, living world simulation, combat/stealth runtime, and MCP Game Master harness built on Kompile.',
+    'AI tabletop Game Master workspace with exact character sheets, combat & stealth tracking, living world simulation, tactical & hex maps, and layered campaign memory.',
   base,
   cleanUrls: true,
   lastUpdated: true,
@@ -142,14 +144,14 @@ export default defineConfig({
     },
 
     nav: [
-      { text: 'For GMs', link: '/gm/', activeMatch: '^/(gm|walkthroughs)/' },
+      { text: 'GM Guide', link: '/gm/', activeMatch: '^/(gm|getting-started)/' },
+      { text: 'Memory', link: '/gm/memory' },
+      { text: 'Walkthroughs', link: '/walkthroughs/' },
       {
         text: 'For Developers',
         link: '/developers/',
-        activeMatch: '^/(developers|concepts|reference|roleplay-tools|getting-started)/'
+        activeMatch: '^/(developers|concepts|reference|roleplay-tools|getting-started/(installation|upstream-kompile))'
       },
-      { text: 'Walkthroughs', link: '/walkthroughs/' },
-      { text: 'Tools Reference', link: '/roleplay-tools/' },
       {
         text: 'Upstream Kompile',
         link: 'https://getkompile.github.io/kompile/'
@@ -157,13 +159,13 @@ export default defineConfig({
     ],
 
     sidebar: {
-      '/gm/': gmSidebar,
-      '/walkthroughs/': gmSidebar,
       '/developers/': developerSidebar,
       '/concepts/': developerSidebar,
       '/reference/': developerSidebar,
       '/roleplay-tools/': developerSidebar,
-      '/getting-started/': developerSidebar
+      '/getting-started/installation': developerSidebar,
+      '/getting-started/upstream-kompile': developerSidebar,
+      '/': gmSidebar
     },
 
     socialLinks: [
