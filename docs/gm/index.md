@@ -97,7 +97,8 @@ Read the full plain-English guide — including a *"Where should I put this?"* c
 - **[How Combat, Movement & Stealth Work](/gm/combat)** — plain-English guide to initiative, action economy, bonus stacking, crits, maneuvers & grappling, DR/dying, 5-10-5 square movement, hidden stealth ambushers, and tactical recommendations.
 - **[Random Tables, Fate Oracle & Generators](/gm/tables)** — overview of built-in improvisation tables, custom weighted tables, the 9-tier percentile Fate Oracle, and PDF roll-table imports.
 - **[Connecting Foundry VTT & Other VTTs](/gm/vtt)** — embed Elthoria inside Foundry VTT (or any browser VTT) over local ACP v1 WebSockets with private GM whispers and spoiler-safe scene sync.
-- **[Running Sessions: Combat, Stealth, Maps & Prep](/gm/running-sessions)** — practical GM playbook for mid-combat math, undo, hidden ambushers, sandbox improvisation, and weekly world prep.
+- **[Campaign Save Files, Backups & Moving Machines](/gm/campaign-saves)** — what gets saved automatically, where every campaign folder lives, how to take a clean full backup or move laptops, running separate `ELTHORIA_HOME` vaults, and full backup vs. Studio Import/Export.
+- **[Running Sessions: Combat, Stealth, Maps & Prep](/gm/running-sessions)** — practical GM playbook for IC/OOC play, mid-combat math, undo, hidden ambushers, sandbox improvisation, resuming games, vendor switching, and weekly world prep.
 - **[Hands-On Tabletop Walkthroughs](/walkthroughs/)** — five step-by-step sessions from your first campaign through hex crawls and homebrew PDFs:
   1. [Launching Your First Campaign](/walkthroughs/first-campaign)
   2. [Tactical Combat, Initiative & Stealth](/walkthroughs/combat-and-tactics)

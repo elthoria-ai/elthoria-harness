@@ -17,6 +17,7 @@ const gmSidebar = [
       { text: 'Combat, Movement & Stealth', link: '/gm/combat' },
       { text: 'Random Tables & Oracle', link: '/gm/tables' },
       { text: 'Foundry VTT & External VTTs', link: '/gm/vtt' },
+      { text: 'Campaign Saves & Backups', link: '/gm/campaign-saves' },
       { text: 'Running Sessions, Maps & Prep', link: '/gm/running-sessions' },
       { text: 'Quick Start & Setup', link: '/getting-started/' }
     ]
@@ -60,6 +61,7 @@ const developerSidebar = [
     collapsed: false,
     items: [
       { text: 'Memory Architecture Deep Dive', link: '/concepts/memory' },
+      { text: 'Total Campaign Save State', link: '/concepts/campaign-save-state' },
       { text: 'World State Presented to an LLM', link: '/concepts/llm-world-context' },
       { text: 'Living World Architecture', link: '/concepts/world-architecture' },
       { text: 'Persistent NPCs & Lifecycle', link: '/concepts/persistent-npcs' },
@@ -116,7 +118,8 @@ const developerSidebar = [
       { text: 'How Persistent NPCs Work (GM)', link: '/gm/persistent-npcs' },
       { text: 'How NPCs & World Decide (GM)', link: '/gm/how-npcs-and-world-think' },
       { text: 'Maps & Living World Guide (GM)', link: '/gm/maps-and-living-world' },
-      { text: 'Combat, Movement & Stealth (GM)', link: '/gm/combat' }
+      { text: 'Combat, Movement & Stealth (GM)', link: '/gm/combat' },
+      { text: 'Campaign Saves & Backups (GM)', link: '/gm/campaign-saves' }
     ]
   }
 ]
