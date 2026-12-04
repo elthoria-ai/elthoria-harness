@@ -109,3 +109,8 @@ Running six different monsters and want smart, in-character tactics without slow
 - **[Running Sessions: Combat, Stealth, Maps & Prep](/gm/running-sessions)** — quick tabletop playbook for smooth sessions.
 - **[How NPCs, Villains & Your World Make Decisions](/gm/how-npcs-and-world-think)** — how tactical combat recommendations connect to Elthoria's broader reasoning engine.
 - **[Combat, Rules Engine & Stealth Runtime Deep Dive](/concepts/combat-architecture)** *(Developer track)* — full technical specification of `elthoria-rules-engine`, `elthoria-gameplay-runtime`, and adjudicated combat commands.
+
+---
+
+> [!NOTE]
+> **Attribution — Pathfinder 1e SRD:** Elthoria's combat mechanics, action economy, typed bonus stacking, CMB/CMD maneuvers, 5-10-5 diagonal movement, and dying/stabilization rules are based on Open Game Content from the **Pathfinder Roleplaying Game First Edition System Reference Document (SRD)** (© Paizo Inc.), used under the **Open Game License (OGL) v1.0a**. Pathfinder is a registered trademark of Paizo Inc.; Elthoria is an independent project not affiliated with or endorsed by Paizo Inc.

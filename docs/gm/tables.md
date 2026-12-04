@@ -51,6 +51,9 @@ For solo play, co-op GM-less play, or moments when even the GM wants to be surpr
 - **Doubles-triggered Random Events:** Rolling doubles (`11`, `22`, `33`, … up to your current Chaos Factor) automatically flags a **Random Event**, which you can pair with neutral **Event Focus** and **Action / Subject Meaning** rolls to spark a fresh twist.
 - **Optional canon logging:** When running a living world simulation, you can commit confirmed oracle rulings directly into world history so future recaps and world checks remember what was decided.
 
+> [!NOTE]
+> **Attribution — Mythic Game Master Emulator:** The percentile Fate Chart, 1–9 Chaos Factor, and doubles-triggered Random Event paradigm are inspired by the **Mythic Game Master Emulator (Mythic GME)** by **Tana Pigeon / [Word Mill Games ↗](https://www.wordmillgames.com/)**. Elthoria implements this workflow with its own original, neutral built-in tables and is an independent project not affiliated with or endorsed by Word Mill Games.
+
 ---
 
 ## 4. Importing roll tables from your own PDFs (`/elthoria-content`)

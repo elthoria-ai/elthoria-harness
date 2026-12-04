@@ -78,7 +78,7 @@ Tell your GM what happened (or run `/elthoria-turn`). Elthoria applies the buffs
 ### 2. Players go completely off-rail in a sandbox
 > *"They ignored the guild bounty, hired a skiff at midnight, and sailed straight to an unmapped coastal ruin you haven't prepped."*
 
-Ask the **Fate Oracle** a yes/no question weighted by your campaign's Chaos Factor, roll on custom encounter or rumor tables, and generate a persistent hex region or dungeon grid on the spot. When the party sails back six sessions later, the ruins and survivors are still exactly where you left them. — **[Walkthrough 3: Living World & Oracle](/walkthroughs/living-world-and-oracle)** · **[Walkthrough 4: Maps & Exploration](/walkthroughs/maps-and-exploration)**
+Ask the **Fate Oracle** a yes/no question weighted by your campaign's Chaos Factor *(inspired by the Mythic Game Master Emulator)*, roll on custom encounter or rumor tables, and generate a persistent hex region or dungeon grid on the spot. When the party sails back six sessions later, the ruins and survivors are still exactly where you left them. — **[Walkthrough 3: Living World & Oracle](/walkthroughs/living-world-and-oracle)** · **[Walkthrough 4: Maps & Exploration](/walkthroughs/maps-and-exploration)**
 
 ### 3. Hidden enemies without accidental spoilers
 > *"An invisible rogue is stalking the party across wet pier planks, and you want fair Perception checks without giving away their square."*
@@ -121,5 +121,12 @@ The site defaults to the **Game Master guide**, with a dedicated **[For Develope
 - **[Memory Architecture Deep Dive](/concepts/memory)** — `elthoria-memory`, epistemic authority, bounded `<untrusted-memory>` turn recall, `.kgraph`, and Kompile FTS5/BM25 + dense vectors
 - **[300+ Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts for characters, combat, stealth, world sim, boards, and Content Workbench
 - **[CLI, MCP & Integration](/reference/cli-and-launcher)** — `stdio`/`sse` transports, launcher flags, and **[Upstream Kompile Docs ↗](https://getkompile.github.io/kompile/)**
+
+---
+
+## Attributions & Tabletop System Credits
+
+- **Mythic Game Master Emulator (Mythic GME):** Elthoria's percentile **Fate Oracle**, **1–9 Chaos Factor**, and doubles-triggered **Random Event** workflow are inspired by the **Mythic Game Master Emulator** created by **Tana Pigeon** and published by **[Word Mill Games ↗](https://www.wordmillgames.com/)**. Elthoria ships its own original, neutral oracle and descriptor tables and is an independent project not affiliated with or endorsed by Word Mill Games.
+- **Pathfinder Roleplaying Game (1st Edition) SRD:** Elthoria's combat rules engine — including action economy, typed bonus stacking, critical confirmation, CMB/CMD combat maneuvers, 5-10-5 grid movement, and dying/stabilization rules — implements Open Game Content from the **Pathfinder Roleplaying Game First Edition System Reference Document (SRD)** (© Paizo Inc.), used under the **Open Game License (OGL) v1.0a**. Pathfinder is a registered trademark of Paizo Inc.; Elthoria is an independent project not affiliated with or endorsed by Paizo Inc.
 
 </div>
