@@ -74,6 +74,9 @@ public class ToolDiscoveryMcpTools {
     @Autowired
     private ContentWorkbenchMcpTools contentWorkbenchTools;
 
+    @Autowired
+    private ObsidianMcpTools obsidianTools;
+
     @Autowired(required = false)
     @Lazy
     private McpToolRegistry liveToolRegistry;
@@ -98,6 +101,7 @@ public class ToolDiscoveryMcpTools {
         CATEGORY_DESCRIPTIONS.put("discovery", "Tool discovery - list and search available tools");
         CATEGORY_DESCRIPTIONS.put("rag", "RAG Knowledge Base - search indexed RPG rulebooks, bestiaries, and campaign documents via Kompile");
         CATEGORY_DESCRIPTIONS.put("content", "Content workbench - inspect PDFs, pin parsing models, review evidence and publish safe library content");
+        CATEGORY_DESCRIPTIONS.put("obsidian", "Obsidian vault import - inspect vaults and import Fantasy Statblocks and Markdown pipe roll tables");
         CATEGORY_DESCRIPTIONS.put("additional", "Other live registered capabilities, including world simulation, scenes and persisted hex boards");
     }
 
@@ -134,6 +138,7 @@ public class ToolDiscoveryMcpTools {
         toolsByCategory.put("discovery", extractToolInfos(getToolSpecifications()));
         toolsByCategory.put("rag", extractToolInfos(kompileRagTools.getToolSpecifications()));
         toolsByCategory.put("content", extractToolInfos(contentWorkbenchTools.getToolSpecifications()));
+        toolsByCategory.put("obsidian", extractToolInfos(obsidianTools.getToolSpecifications()));
         if (liveToolRegistry != null) {
             includeRegisteredTools(toolsByCategory, liveToolRegistry.aggregateSpecifications());
         }

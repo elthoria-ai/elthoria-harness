@@ -122,7 +122,7 @@ The site defaults to the **Game Master guide**, with a dedicated **[For Develope
 
 - **[Developer Overview & Architecture](/developers/)** — self-contained `elthoria-tabletop-runtime` & `elthoria-workbench-runtime` module map, Kompile harness boundary, and 16 zero-Angular TypeScript SDKs + 4 browser apps
 - **[Memory Architecture Deep Dive](/concepts/memory)** — `elthoria-memory`, epistemic authority, bounded `<untrusted-memory>` turn recall, `.kgraph`, and Kompile FTS5/BM25 + dense vectors
-- **[355 Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts (plus 11 resources and 17 prompts) for characters, combat, stealth, world sim, boards, and Content Workbench
+- **[358 Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts (plus 11 resources and 17 prompts) for characters, combat, stealth, world sim, boards, and Content Workbench
 - **[CLI, MCP & Integration](/reference/cli-and-launcher)** — `stdio`/`sse` transports, launcher flags, and **[Upstream Kompile Docs ↗](https://getkompile.github.io/kompile/)**
 
 ---

@@ -1,6 +1,6 @@
 # Roleplay Tools Overview
 
-Elthoria exposes **355 deterministic tabletop roleplay tools**, **11 read-only MCP resources**, and **17 structured GM prompts** over MCP (`stdio` or `sse`) — bundled natively inside `elthoria-harness` via `elthoria-tabletop-runtime`. Whether you play through the Kompile GM harness (`elthoria`) or connect Claude Desktop, Codex, Antigravity (`agy`), or a custom client to `elthoria server`, the same self-contained RPG state engine backs every call.
+Elthoria exposes **358 deterministic tabletop roleplay tools**, **11 read-only MCP resources**, and **17 structured GM prompts** over MCP (`stdio` or `sse`) — bundled natively inside `elthoria-harness` via `elthoria-tabletop-runtime`. Whether you play through the Kompile GM harness (`elthoria`) or connect Claude Desktop, Codex, Antigravity (`agy`), or a custom client to `elthoria server`, the same self-contained RPG state engine backs every call.
 
 ---
 
@@ -17,11 +17,11 @@ Every roleplay tool follows four invariants baked into `AGENTS.md` and `elthoria
 
 ## Discovering tools at runtime (without schema bloat)
 
-Because Elthoria serves 355 tools across 18+ categories, the Kompile `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` in the model's initial tool list. Inside any MCP client, you can also call Elthoria's own discovery tools directly:
+Because Elthoria serves 358 tools across 19+ categories, the Kompile `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` in the model's initial tool list. Inside any MCP client, you can also call Elthoria's own discovery tools directly:
 
 | Tool | Purpose |
 | --- | --- |
-| `list_tool_categories` | List all tool categories (`character`, `bonus`, `combat`, `combat_action`, `equipment`, `spell`, `npc`, `dice`, `grid`, `table`, `search`, `map`, `buff`, `game_mechanics`, `discovery`, `rag`, `content`, `additional`) |
+| `list_tool_categories` | List all tool categories (`character`, `bonus`, `combat`, `combat_action`, `equipment`, `spell`, `npc`, `dice`, `grid`, `table`, `search`, `map`, `buff`, `game_mechanics`, `discovery`, `rag`, `content`, `obsidian`, `additional`) |
 | `list_tools_by_category` | List every tool registered in a given category |
 | `search_tools` | Keyword-search tool names and descriptions across the live catalog |
 | `get_tool_details` | Return the exact JSON input schema for one tool before calling it |
@@ -42,6 +42,7 @@ Because Elthoria serves 355 tools across 18+ categories, the Kompile `elthoria-g
 | **[Living World, Scenes & Lore](/roleplay-tools/living-world-and-scenes)** | Weekly world simulation, factions/rumors/conflicts, counterfactual story choices, NPC world agents, SceneExperience media cues, journals, keyword Lorebooks | `get_world_sim_overview`, `advance_world_week`, `get_world_story_candidates`, `preview_world_story_choice`, `create_journal_entry`, `create_lorebook` |
 | **[Maps, Hexes & Tactical Boards](/roleplay-tools/maps-and-boards)** | Procedural hex worlds, revision-checked hex & tactical boards, ASCII/ANTLR map DSLs, encounter grid linking, same-runtime UI attachment | `generate_world_map`, `get_hex_board`, `apply_hex_board_command`, `generate_grid`, `apply_tactical_board_command`, `get_play_connection` |
 | **[Content Workbench & Knowledge](/roleplay-tools/content-workbench-and-rag)** | Folder-local Kompile knowledge workspace, guarded PDF intake/parsing/validation/publication, Pathfinder 1e roll-table catalog import, offline qualification | `elthoria_knowledge_workspace`, `elthoria_content_sources`, `elthoria_document_inspect`, `elthoria_content_publish`, `elthoria_content_playable_import` |
+| **[Obsidian Vault Import](/players/obsidian)** | Dry-run vault inventory, Fantasy Statblocks (` ```statblock `) YAML import to NPCs, and Markdown pipe roll-table import to weighted custom tables | `inspect_obsidian_vault`, `import_obsidian_statblocks`, `import_obsidian_roll_tables` |
 
 ---
 

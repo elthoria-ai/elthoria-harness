@@ -90,6 +90,9 @@ class SelfContainedTabletopServerTest {
         assertTrue(providerToolNames.contains("get_play_connection"), "Missing get_play_connection");
         assertTrue(providerToolNames.contains("get_play_dashboard"), "Missing get_play_dashboard");
         assertTrue(providerToolNames.contains("roll_dice"), "Missing roll_dice");
+        assertTrue(providerToolNames.contains("inspect_obsidian_vault"), "Missing inspect_obsidian_vault");
+        assertTrue(providerToolNames.contains("import_obsidian_statblocks"), "Missing import_obsidian_statblocks");
+        assertTrue(providerToolNames.contains("import_obsidian_roll_tables"), "Missing import_obsidian_roll_tables");
         int totalRegistered = toolRegistry.aggregateSpecifications().size();
         assertTrue(totalRegistered >= 250,
                 "Expected McpToolRegistry to expose >=250 tools, got " + totalRegistered);

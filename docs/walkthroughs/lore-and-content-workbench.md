@@ -124,4 +124,4 @@ Now your newly imported encounter table works directly in AI GM chat and in **My
 ## Where to go next
 
 - Want the deeper GM design guides behind how combat, NPCs, and living worlds work? Explore the **[GM Guide](/gm/)**.
-- Building integrations or looking for exact MCP tool names and schemas? Browse the **[355 Roleplay MCP Tools Reference](/roleplay-tools/)**.
+- Building integrations or looking for exact MCP tool names and schemas? Browse the **[358 Roleplay MCP Tools Reference](/roleplay-tools/)**.

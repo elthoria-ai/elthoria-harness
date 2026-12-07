@@ -190,16 +190,73 @@ class ObsidianRestAndWebHarnessE2ETest(unittest.TestCase):
             (vault_root / ".obsidian" / "app.json").write_text('{"livePreview": true}\n', encoding="utf-8")
             (vault_root / "Player-Safe" / "NPCs").mkdir(parents=True)
             (vault_root / "Player-Safe" / "Locations").mkdir(parents=True)
+            (vault_root / "Player-Safe" / "Tables").mkdir(parents=True)
+            (vault_root / "Player-Safe" / "Boards").mkdir(parents=True)
+            (vault_root / "Player-Safe" / "Maps").mkdir(parents=True)
             (vault_root / "GM-Secrets").mkdir(parents=True)
 
             (vault_root / "Player-Safe" / "NPCs" / "Tobin Vance.md").write_text(
-                "---\ntype: npc\nfaction: Dockmasters Guild\ntags: [npc, greywater, player-safe]\n---\n\n"
-                "# Tobin Vance\n\nNight clerk at [[Greywater Archive]].\n",
+                "---\n"
+                "type: npc\n"
+                'faction: "[[Dockmasters Guild]]"\n'
+                "allies:\n"
+                '  - "[[Captain Mara]]"\n'
+                "aliases: [Old Tobin]\n"
+                "tags: [npc, greywater, player-safe]\n"
+                "---\n\n"
+                "# Tobin Vance\n\n"
+                "[located_in:: [[Greywater Archive]]]\n"
+                "reputation:: Nervous\n\n"
+                "Night clerk at [[Greywater Archive]].\n\n"
+                "```statblock\n"
+                "name: Tobin Vance\n"
+                "size: Medium\n"
+                "type: humanoid\n"
+                "ac: 12\n"
+                "hp: 18\n"
+                "cr: 1/4\n"
+                "stats: [9, 13, 10, 14, 12, 11]\n"
+                "desc: Nervous archive clerk who knows every ship manifest.\n"
+                "```\n",
                 encoding="utf-8",
             )
             (vault_root / "Player-Safe" / "Locations" / "Greywater Archive.md").write_text(
                 "---\ntype: location\ntags: [location, greywater, player-safe]\n---\n\n"
-                "# Greywater Archive\n\nRecords hall watched by [[Tobin Vance]].\n",
+                "# Greywater Archive\n\n"
+                "```dataview\n"
+                "LIST FROM #npc WHERE located_in = this.file.link\n"
+                "```\n\n"
+                "Records hall watched by [[Old Tobin]].\n",
+                encoding="utf-8",
+            )
+            (vault_root / "Player-Safe" / "Tables" / "Harbor Encounters.md").write_text(
+                "# Harbor Night Encounters\n\n"
+                "| 1d6 | Encounter |\n"
+                "| --- | --- |\n"
+                "| 1-3 | Fog rolls off the channel |\n"
+                "| 4-5 | Dockmasters patrol checks manifests |\n"
+                "| 6 | Unmarked skiff slips under Pier 4 |\n",
+                encoding="utf-8",
+            )
+            (vault_root / "Player-Safe" / "Boards" / "Harbor Conspiracy.canvas").write_text(
+                json.dumps(
+                    {
+                        "nodes": [
+                            {"id": "n1", "type": "file", "file": "Player-Safe/NPCs/Tobin Vance.md"},
+                            {"id": "n2", "type": "text", "text": "Forged customs seal"},
+                        ],
+                        "edges": [
+                            {"id": "e1", "fromNode": "n1", "toNode": "n2", "label": "discovered"}
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (vault_root / "Player-Safe" / "Maps" / "Dock Map.excalidraw.md").write_text(
+                "---\nexcalidraw-plugin: parsed\n---\n\n"
+                "# Text Elements\n"
+                "Pier 4 Smuggler Hatch ^ab12CD34\n\n"
+                "%%\n# Drawing\n```compressed-json\nN4IgLgngDgpiBcIYA8DGBzA==\n```\n%%\n",
                 encoding="utf-8",
             )
             (vault_root / "GM-Secrets" / "Villain Plot.md").write_text(

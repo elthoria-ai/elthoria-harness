@@ -145,23 +145,89 @@ elthoria source ingest obsidian --local --skip-reasoning-learning \
 
 ### Writing Obsidian notes that produce sharp RAG & graph results
 
-Elthoria's Obsidian converter (`ObsidianFrontmatterConverter`) preserves your existing YAML frontmatter (`aliases`, `cssclasses`, Dataview fields) and parses `[[wikilinks]]` and `#tags`. A lightweight template like this gives both Obsidian and Elthoria maximum signal:
+Elthoria's Obsidian pipeline preserves your existing YAML frontmatter (`aliases`, `cssclasses`, Dataview fields) and extracts a deterministic, zero-LLM knowledge graph directly into `graph.kgraph` from:
+
+- **Typed YAML frontmatter relationships (`Relations` plugin & Obsidian Properties):** Properties whose values contain `[[wikilinks]]` (such as `faction: "[[Dockmasters Guild]]"` or `allies: ["[[Captain Mara]]"]`) become typed edges (`FACTION`, `ALLIES`, `LOCATED_IN`) rather than flat text.
+- **Body `[[wikilinks]]` & aliases:** `[[Target]]`, `[[Target|Alias]]`, and `[[Target#Heading]]` outside fenced code blocks become `LINKS_TO` edges (and resolve cleanly across `aliases:`). Binary image embeds like `![[map.png]]` are skipped.
+- **Dataview inline fields:** `[located_in:: [[Greywater Harbor]]]` emits a typed `LOCATED_IN` edge, while scalar fields like `reputation:: Trusted` attach as entity attributes. Unexecuted ```` ```dataview ```` / ```` ```dataviewjs ```` query blocks are stripped automatically so query boilerplate does not dilute RAG embeddings.
+- **JSON Canvas (`.canvas`) boards:** Canvas `file`, `text`, `group`, and `link` nodes plus labeled edges (`"suspicious of"` → `SUSPICIOUS_OF`) are rendered both into clean Markdown chunks for RAG and into first-class nodes/edges inside `graph.kgraph`.
+- **Excalidraw (`.excalidraw.md`) diagrams:** Compressed JSON drawing blobs (`%% # Drawing ... compressed-json %%`) are automatically stripped while keeping `# Text Elements` searchable.
+
+A lightweight template like this gives both Obsidian and Elthoria maximum signal:
 
 ```markdown
 ---
 type: npc
-faction: Dockmasters Guild
-location: Greywater Harbor
+faction: "[[Dockmasters Guild]]"
+allies:
+  - "[[Captain Mara]]"
 aliases: [Old Tobin, The Harbor Clerk]
 tags: [npc, greywater, player-safe]
 ---
 
 # Tobin Vance
 
+[located_in:: [[Greywater Archive]]]
+reputation:: Nervous
+
 Nervous night clerk at the [[Greywater Archive]]. Owes a gambling debt to
 [[Captain Varek]] of the [[Dockmasters Guild]], though he secretly warned
 [[Sera Vane]] about the midnight audit.
 ```
+
+---
+
+## Solo RPG Plugin Compatibility & Direct Vault Import
+
+Real solo RPG vaults rarely consist of plain prose alone — they use **Fantasy Statblocks**, **Markdown roll tables** (Dice Roller / Inline Scripts / Mythic / Ironsworn oracles), **JSON Canvas**, **Relations**, **Dataview**, and **Excalidraw**. Here is how Elthoria handles each one:
+
+| Obsidian plugin / format | How Elthoria handles it | Tool or pipeline |
+| --- | --- | --- |
+| **`[[Wikilinks]]` & `aliases`** | Deterministic `LINKS_TO` edges in `graph.kgraph` with alias resolution (outside code fences; skips image embeds) | Built into `elthoria source ingest obsidian --local` / `crawl_documents` |
+| **Relations / Typed YAML frontmatter** (`faction: "[[Guild]]"`) | Typed edges (`FACTION`, `ALLIES`, `LOCATED_IN`, etc.) + entity typing from `type:` in `graph.kgraph` | Built into local Obsidian crawl graph extractor |
+| **Obsidian Canvas (`.canvas`)** | Indexed as structured Markdown for RAG + `CANVAS` / `CANVAS_NODE` / `CANVAS_GROUP` entities & labeled edges in `graph.kgraph` | Built into local Obsidian crawl & graph extractor |
+| **Fantasy Statblocks** (```` ```statblock ```` YAML) | Parses AC, HP, hit dice, CR, ability scores (`stats: [STR..CHA]`), speed, senses, traits & actions directly into Elthoria's **NPC database** | MCP tool: **`import_obsidian_statblocks`** |
+| **Markdown pipe roll tables** (`\| 1d6 \| Result \|`, `\| 2d6 \|`, `\| d100 \|`) | Parses dice ranges (`1-3`, `96-00`) & exact `2d6`/`3d6` bell-curve weights directly into rollable **`TableRoller`** custom tables (`roll_custom_table`) | MCP tool: **`import_obsidian_roll_tables`** |
+| **Excalidraw (`.excalidraw.md`)** | Strips compressed JSON drawing payloads while keeping `# Text Elements` clean and searchable | Built into local Obsidian crawl sanitizer |
+| **Dataview** | Preserves inline fields (`key:: value`, `[key:: [[Note]]]`) as attributes/edges; strips unexecuted ```` ```dataview ```` / ```` ```dataviewjs ```` fences | Built into local Obsidian crawl sanitizer & graph extractor |
+| **Iron Vault / Mythic GME callouts & Markdown logs** | Indexed natively as prose and callout blocks in `kompile-harness-knowledge` | Built into local Obsidian crawl |
+| **Obsidian Bases (`.base`)** | Underlying `.md` notes & YAML properties are crawled and indexed directly (no separate `.base` view export needed) | Built into local Obsidian crawl |
+
+### Inspect & import Fantasy Statblocks and roll tables directly in chat
+
+Elthoria ships three dedicated Obsidian MCP tools inside `elthoria-tabletop-runtime` (`ObsidianMcpTools`), available in both **`elthoria web`** and **`elthoria harness`**:
+
+1. **Dry-run inspect your vault first (`inspect_obsidian_vault`):**
+   > *"Run `inspect_obsidian_vault` on `~/Documents/MyCampaignVault/Player-Safe` and tell me how many notes, Canvas boards, Fantasy Statblocks, and roll tables it found."*
+2. **Import Fantasy Statblocks into Elthoria's NPC bestiary (`import_obsidian_statblocks`):**
+   > *"Run `import_obsidian_statblocks` on `~/Documents/MyCampaignVault/Player-Safe/NPCs` with `dry_run: true` first; once I confirm, import them into the NPC database."*
+   Every imported NPC immediately works with `start_combat`, `roll_initiative`, `get_npc`, and tactical encounters.
+3. **Import Markdown roll tables into Elthoria's weighted roller (`import_obsidian_roll_tables`):**
+   > *"Run `import_obsidian_roll_tables` on `~/Documents/MyCampaignVault/Player-Safe/Tables` with `name_prefix: "Obsidian"`, then roll once on `Obsidian Harbor Night Encounters` using `roll_custom_table`."*
+   Linear dice ranges (`1-3` → weight `3`, `96-00` on `d100` → weight `5`) and bell-curve tables (`2d6`, `3d6`) are automatically converted into exact integer weights so `roll_custom_table` and `bulk_roll_tables` preserve the table's true odds.
+
+---
+
+### Using a Real Obsidian Sync Account (Desktop Sync, `obsidian-headless`, or `obsidian-git`)
+
+Official **Obsidian Sync** uses end-to-end AES-256-GCM encryption and does **not** expose a direct cloud REST API for third-party servers. Instead, connect your synced vault cleanly in one of three ways:
+
+1. **Desktop Obsidian Sync (most solo players on one computer):**
+   Keep the Obsidian desktop app syncing your vault as usual, and point Elthoria (Level 2 or Level 3) at your local `Player-Safe/` folder on disk. Every edit synced from your phone or tablet lands locally and is picked up automatically on your next refresh or auto-watch cycle.
+2. **Remote / Linux / Headless server via official `obsidian-headless`:**
+   Obsidian maintains an official headless Sync CLI (`obsidian-headless`) for keeping a local vault directory synced on servers or terminal-only machines without running the Obsidian GUI:
+   ```bash
+   npm install -g obsidian-headless
+   ob login
+   ob sync-list-remote
+   ob sync-setup --vault "MyCampaignVault" --path ~/Documents/MyCampaignVault
+   ob sync --path ~/Documents/MyCampaignVault --continuous
+   ```
+   Then point `elthoria harness` or `elthoria source ingest obsidian --local --path ~/Documents/MyCampaignVault/Player-Safe` at that synced directory.
+   > [!WARNING]
+   > **Never run Obsidian Desktop Sync and `obsidian-headless` simultaneously on the same vault on the same machine.** Pick one sync client per device to avoid sync conflicts.
+3. **Free Git-based Sync (`obsidian-git`):**
+   If you sync your vault across devices with the **Obsidian Git** community plugin, you can either point Elthoria at your local Git checkout (`--store=obsidian`) or read/write directly through Kompile's Git-backed Markdown store (`elthoria knowledge markdown --store=git-repository --path=~/Documents/MyCampaignVault list`).
 
 You can also read or create notes directly from scripts using `elthoria knowledge markdown` (note that `--store` and `--path` go **before** `list` / `create`, and YAML frontmatter is generated automatically):
 

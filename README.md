@@ -46,7 +46,7 @@ Elthoria splits **reasoning & chat infrastructure** from **authoritative tableto
    - **Mutate** state explicitly (`update_hit_points`, `execute_combat_command`, `next_turn`, `apply_hex_board_command`, `advance_world_week`)
    - **Verify & refresh** (`get_play_dashboard` refreshes automatically in Kompile's TUI after gameplay mutations; reversible edits can be rolled back via `undo_last_action`)
    - **Narrate** only what succeeded, keeping `audience: GM` and `gm_only` state strictly out of player-facing output.
-3. **No schema bloat on every prompt.** Elthoria exposes 355 RPG tools, 11 read-only resources, and 17 GM prompts natively inside `elthoria-tabletop-runtime`. The `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` (alongside Kompile's native knowledge/pipeline tools) so the model discovers and invokes exact Elthoria tools on demand.
+3. **No schema bloat on every prompt.** Elthoria exposes 358 RPG tools, 11 read-only resources, and 17 GM prompts natively inside `elthoria-tabletop-runtime`. The `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` (alongside Kompile's native knowledge/pipeline tools) so the model discovers and invokes exact Elthoria tools on demand.
 4. **One folder-scoped knowledge identity.** On first run, `elthoria` provisions `~/.elthoria/kompile-harness` with `.mcp.json`, the `elthoria-gm` role, `/elthoria-{play,turn,recap,rules,content}` skills, `AGENTS.md`, and a single Kompile project (`kompile-harness-knowledge`) crawling `data/input_documents/elthoria/` into `data/crawls/kompile-harness-knowledge/graph.kgraph`. Elthoria never starts a second Kompile backend.
 
 ---
@@ -181,7 +181,7 @@ See the full **[Roleplay Tools Reference](docs/roleplay-tools/README.md)** and *
 
 ## Repository ownership
 
-The Maven reactor is **100% self-contained** and owns all reusable `elthoria-*` libraries and runtimes: domain and rules, gameplay/scene/world runtimes, authoring/content/asset/media services, integrations, memory, AI contracts, `elthoria-workbench-runtime` (zero-JPA workbench/WAL/backup/session runtime), `elthoria-tabletop-runtime` (headless Spring Data JPA, Flyway migrations, REST controllers, and `ElthoriaMcpProviders` registering 355 MCP tools, 11 resources, and 17 prompts), and MCP infrastructure (`elthoria-mcp-server-core`, `elthoria-mcp-server-gm`, `elthoria-mcp-server`).
+The Maven reactor is **100% self-contained** and owns all reusable `elthoria-*` libraries and runtimes: domain and rules, gameplay/scene/world runtimes, authoring/content/asset/media services, integrations, memory, AI contracts, `elthoria-workbench-runtime` (zero-JPA workbench/WAL/backup/session runtime), `elthoria-tabletop-runtime` (headless Spring Data JPA, Flyway migrations, REST controllers, and `ElthoriaMcpProviders` registering 358 MCP tools, 11 resources, and 17 prompts), and MCP infrastructure (`elthoria-mcp-server-core`, `elthoria-mcp-server-gm`, `elthoria-mcp-server`).
 
 `frontend/` owns **16 framework-neutral, zero-Angular TypeScript SDKs** (`@elthoria/hex-board`, `@elthoria/hex-board-view`, `@elthoria/tactical-grid`, `@elthoria/tactical-grid-view`, `@elthoria/world-travel`, `@elthoria/world-simulation-api`, `@elthoria/world-simulation-http`, `@elthoria/scene-journal`, `@elthoria/media`, `@elthoria/oracle`, `@elthoria/quest-generation`, `@elthoria/world-lore`, `@elthoria/entity-authoring`, `@elthoria/player-core`, `@elthoria/scene-recap-extension`, `@elthoria/session-export-integration`, plus standalone `@elthoria/integration-runtime`) and **4 zero-Angular apps** (`apps/elthoria-play-panels`, `apps/hex-board-host`, `apps/tactical-board-host`, and `apps/embedded-single-player`). See [frontend/README.md](frontend/README.md).
 
@@ -197,7 +197,7 @@ Requires Java 17+, Maven, and `kompile-graph-reasoning:0.1.0-SNAPSHOT` (on a fre
 mvn -DskipTests install
 # Focused source tests; no model serving or application startup:
 mvn -pl elthoria-domain,elthoria-integrations,elthoria-rules-engine -am test
-# Verify the self-contained MCP server boots all 355 tools, 11 resources, and 17 prompts:
+# Verify the self-contained MCP server boots all 358 tools, 11 resources, and 17 prompts:
 ./mvnw -pl elthoria-mcp-server -am test
 # Build the self-contained cross-platform distribution zip (bundles elthoria-tabletop-runtime + play panels + Kompile):
 ./build-dist.sh any

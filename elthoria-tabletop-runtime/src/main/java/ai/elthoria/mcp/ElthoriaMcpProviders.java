@@ -64,6 +64,7 @@ public class ElthoriaMcpProviders implements McpToolProvider, McpResourceProvide
             MediaAssetMcpTools mediaAssetTools,
             ContentWorkbenchMcpTools contentWorkbenchTools,
             StealthNpcMcpTools stealthNpcTools,
+            ObsidianMcpTools obsidianTools,
             CharacterMcpResources characterResources,
             RulesMcpResources rulesResources,
             CombatMcpResources combatResources,
@@ -104,6 +105,7 @@ public class ElthoriaMcpProviders implements McpToolProvider, McpResourceProvide
         toolSuppliers.add(mediaAssetTools::getToolSpecifications);
         toolSuppliers.add(contentWorkbenchTools::getToolSpecifications);
         toolSuppliers.add(stealthNpcTools::getToolSpecifications);
+        toolSuppliers.add(obsidianTools::getToolSpecifications);
         resourceSuppliers.add(characterResources::getResourceSpecifications);
         resourceSuppliers.add(rulesResources::getResourceSpecifications);
         resourceSuppliers.add(combatResources::getResourceSpecifications);

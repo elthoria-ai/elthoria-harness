@@ -1,6 +1,6 @@
 # Installation, Builds & Spin Packaging
 
-Elthoria Harness (`elthoria-harness`) is a **100% self-contained** tabletop runtime, MCP server, and distribution repository — bundling all rules, JPA persistence, Flyway migrations, 355 MCP tools, 16 zero-Angular TypeScript SDKs, and 4 browser apps without requiring an `elthoria-game` checkout. Downstream `elthoria-game` consumes `elthoria-tabletop-runtime` to add its Angular Studio SPA and private Mythic adapters, while the upstream [Kompile](https://getkompile.github.io/kompile/) runtime powers the CLI/Web AI harness.
+Elthoria Harness (`elthoria-harness`) is a **100% self-contained** tabletop runtime, MCP server, and distribution repository — bundling all rules, JPA persistence, Flyway migrations, 358 MCP tools, 16 zero-Angular TypeScript SDKs, and 4 browser apps without requiring an `elthoria-game` checkout. Downstream `elthoria-game` consumes `elthoria-tabletop-runtime` to add its Angular Studio SPA and private Mythic adapters, while the upstream [Kompile](https://getkompile.github.io/kompile/) runtime powers the CLI/Web AI harness.
 
 ---
 
@@ -8,7 +8,7 @@ Elthoria Harness (`elthoria-harness`) is a **100% self-contained** tabletop runt
 
 | Repository | Owns | Artifacts |
 | --- | --- | --- |
-| **`elthoria-harness`** | Full self-contained headless runtime: domain & rules engine, gameplay/scene/world-sim runtimes, authoring/content/PDF/map-DSL libraries, `elthoria-workbench-runtime` (zero-JPA workbench/WAL/backup), `elthoria-tabletop-runtime` (JPA entities/repos, Flyway migrations, headless REST APIs, `ElthoriaMcpProviders` with 355 MCP tools / 11 resources / 17 prompts), `elthoria-mcp-server`, `elthoria` launcher, and 16 zero-Angular TypeScript SDKs + 4 browser apps (`frontend/`) | `org.example:elthoria-bom`, `elthoria-tabletop-runtime`, `elthoria-workbench-runtime`, `elthoria-mcp-server`, `elthoria-*`, `@elthoria/*` |
+| **`elthoria-harness`** | Full self-contained headless runtime: domain & rules engine, gameplay/scene/world-sim runtimes, authoring/content/PDF/map-DSL libraries, `elthoria-workbench-runtime` (zero-JPA workbench/WAL/backup), `elthoria-tabletop-runtime` (JPA entities/repos, Flyway migrations, headless REST APIs, `ElthoriaMcpProviders` with 358 MCP tools / 11 resources / 17 prompts), `elthoria-mcp-server`, `elthoria` launcher, and 16 zero-Angular TypeScript SDKs + 4 browser apps (`frontend/`) | `org.example:elthoria-bom`, `elthoria-tabletop-runtime`, `elthoria-workbench-runtime`, `elthoria-mcp-server`, `elthoria-*`, `@elthoria/*` |
 | **`elthoria-game`** | Optional downstream Spring Boot Studio host (`Application`), private Mythic adapters (`MythicGMEService`, `MythicTableService`, `MythicTableController`, `resources/mythic/**`), Angular Studio SPA + Angular `*-ui` libraries, and E2E tests (consumes `elthoria-tabletop-runtime`) | `org.example:campaign-builder` (retained artifact coordinate) |
 | **Upstream `kompile`** | Native CLI/Web harness, auth/model routing, Enforcer/Judge, subagents, local ML runtime, crawl/RAG/graph engine | `~/.kompile/bin/kompile` ([Kompile Installation ↗](https://getkompile.github.io/kompile/getting-started/installation)) |
 
@@ -34,7 +34,7 @@ mvn -DskipTests install
 # Focused unit tests (no model serving or application startup)
 mvn -pl elthoria-domain,elthoria-integrations,elthoria-rules-engine -am test
 
-# Build and verify the self-contained MCP server (boots all 355 tools, 11 resources, 17 prompts with zero elthoria-app.jar)
+# Build and verify the self-contained MCP server (boots all 358 tools, 11 resources, 17 prompts with zero elthoria-app.jar)
 ./mvnw -pl elthoria-mcp-server -am test
 ./mvnw -pl elthoria-mcp-server -am package
 ```
@@ -86,7 +86,7 @@ npm --prefix frontend/packages/integration-runtime test
 
 ### 5. One-command install & self-contained distribution (`install.sh` / `./build-dist.sh any`)
 
-Install the latest verified release directly into `~/.elthoria` (bundles Kompile CLI + Web Chat, the self-contained Elthoria MCP server + `elthoria-tabletop-runtime` with 355 MCP tools, GM role & skills, and zero-Angular Tactical/Hex/World web panels — no `elthoria-game` build needed):
+Install the latest verified release directly into `~/.elthoria` (bundles Kompile CLI + Web Chat, the self-contained Elthoria MCP server + `elthoria-tabletop-runtime` with 358 MCP tools, GM role & skills, and zero-Angular Tactical/Hex/World web panels — no `elthoria-game` build needed):
 
 ```bash
 # macOS & Linux
