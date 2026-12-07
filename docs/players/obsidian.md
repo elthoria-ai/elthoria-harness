@@ -78,11 +78,16 @@ cp -r ~/Documents/MyCampaignVault/Player-Safe \
 
 ### 3. Crawl and index your notes
 
+For a fast, deterministic local index (~5 seconds, no LLM crawl worker required):
+
 ```bash
-elthoria crawl
+elthoria source ingest obsidian --local --skip-reasoning-learning \
+  --path ~/.elthoria/kompile-harness/data/input_documents/elthoria/obsidian-lore
 ```
 
-Elthoria reads every Markdown file, splits it into searchable chunks, indexes it for hybrid retrieval, and extracts entities and relationships into `graph.kgraph`.
+*(Alternatively, `elthoria crawl` runs Kompile's full offline crawl worker against `data/input_documents/elthoria/`, which also runs an LLM crawl-worker agent if you want agentic extraction.)*
+
+Elthoria reads every Markdown file, splits it into searchable chunks, indexes it for hybrid retrieval, and writes extracted entities and relationships directly into `graph.kgraph`.
 
 ### 4. Test it live at your table
 
@@ -129,11 +134,14 @@ Behind the scenes, the agent calls the non-secret `integrations` tool (`obsidian
 
 ### Option C — One-line CLI shortcut (`elthoria source`)
 
-If you prefer scripting a quick refresh before game night:
+If you prefer scripting a fast (~5s, zero-LLM) refresh before game night directly against your vault's `Player-Safe/` folder:
 
 ```bash
-elthoria source ingest obsidian --local --path ~/Documents/MyCampaignVault/Player-Safe
+elthoria source ingest obsidian --local --skip-reasoning-learning \
+  --path ~/Documents/MyCampaignVault/Player-Safe
 ```
+
+*(Omit `--skip-reasoning-learning` if you also want to run local PSL/MEBN graph reasoning weight training during ingest.)*
 
 ### Writing Obsidian notes that produce sharp RAG & graph results
 
@@ -155,18 +163,23 @@ Nervous night clerk at the [[Greywater Archive]]. Owes a gambling debt to
 [[Sera Vane]] about the midnight audit.
 ```
 
-You can also read or append notes directly from scripts without breaking frontmatter using `elthoria knowledge markdown`:
+You can also read or create notes directly from scripts using `elthoria knowledge markdown` (note that `--store` and `--path` go **before** `list` / `create`, and YAML frontmatter is generated automatically):
 
 ```bash
-# List and read notes in your vault
-elthoria knowledge markdown list --store=obsidian --path=~/Documents/MyCampaignVault/Player-Safe
+# List notes in your vault
+elthoria knowledge markdown \
+  --store=obsidian \
+  --path=~/Documents/MyCampaignVault/Player-Safe \
+  list
 
 # Create a frontmatter-safe session note right into your vault
-elthoria knowledge markdown create --store=obsidian \
+elthoria knowledge markdown \
+  --store=obsidian \
   --path=~/Documents/MyCampaignVault/Player-Safe/Sessions \
+  create \
   --title="Session 04 — The Red Wax Note" \
   --content="Sera found her mentor's seal inside the [[Greywater Archive]]." \
-  --tags=session,greywater --with-frontmatter
+  --tags=session,greywater
 ```
 
 ---
@@ -235,40 +248,32 @@ In **either** `elthoria web` or `elthoria harness`, your agent already has `grap
 
 > *"Using the campaign knowledge graph, trace the shortest relationship path between **Tobin Vance** and the **South Beacon Smugglers**, and list every faction connected to Greywater Harbor."*
 
-### 2. Import an existing `.kgraph` archive (full fidelity)
+### 2. Import an existing `.kgraph` archive (zero-server, full fidelity)
 
 Have a shared setting `.kgraph` from another machine, a friend's campaign, or a previous backup? `.kgraph` is Kompile's full-fidelity round-trip format — preserving nodes, edges, confidence scores, learned weights, and embeddings.
 
-- **Ask your agent inside `elthoria harness`:**
+- **Works out of the box with no separate server — ask your agent inside `elthoria harness` (Web UI or `elthoria harness chat`):**
   > *"Import `/path/to/greywater-setting.kgraph` into my workspace knowledge graph using `graph_import`, then summarize the top factions and hubs."*
-- **Or run the `elthoria graph` wrapper:**
-  ```bash
-  elthoria graph import --file=/path/to/greywater-setting.kgraph --format=kgraph
-  elthoria graph stats
-  ```
+  The in-harness `graph_import` tool uses `LocalProjectGraphBackend` directly against `data/crawls/kompile-harness-knowledge/graph.kgraph`.
 
-### 3. Import & merge structured JSON graphs (from Obsidian exports or custom scripts)
+### 3. Advanced CLI graph management (`elthoria graph` — requires running `kompile-server`)
 
-If you exported a node/edge graph from an Obsidian community plugin (such as Dataview, Juggl, or a custom Markdown-link script) into JSON, import and deduplicate-merge it straight into your campaign graph:
+> [!NOTE]
+> **Local agent tools vs. `elthoria graph` CLI:** Inside `elthoria harness`, `graph_search`, `graph_reasoning_query`, `graph_import`, and `graph_export` work **100% locally** on `graph.kgraph` with no background server. The standalone `elthoria graph ...` CLI subcommands below talk to a running `kompile-server` with graph support enabled — use them when you run the full Kompile server stack for JSON/GraphML merges, Cypher queries, and entity proposal review.
 
 ```bash
-# Import a JSON node/edge graph
+# Full-fidelity .kgraph import (via running kompile-server)
+elthoria graph import --file=/path/to/greywater-setting.kgraph --format=kgraph
+
+# Import a JSON node/edge graph (e.g., exported from Obsidian plugins) & merge setting graphs
 elthoria graph import --file=~/Documents/MyCampaignVault/vault-graph.json --format=json
-
-# Merge two setting graphs with automatic deduplication
 elthoria graph merge --files=frontier-regions.json,harbor-factions.json
-```
 
-### 4. Inspect, query & curate your campaign graph
-
-```bash
-# Inspect statistics, search entities, and find shortest paths
+# Inspect statistics, search entities, run Cypher queries & curate extracted proposals
 elthoria graph stats
 elthoria graph search --query="Dockmasters Guild"
 elthoria graph communities
 elthoria graph query "MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 25"
-
-# Review LLM-extracted entity proposals before making them canon
 elthoria graph proposals list
 elthoria graph proposals accept --id=<proposal-id>
 elthoria graph proposals reject --id=<proposal-id>
@@ -280,11 +285,11 @@ elthoria graph proposals reject --id=<proposal-id>
 
 ### 1. Checkpoint & export your campaign graph
 
-Before major story arcs — or whenever you want to back up or share your world — export your graph from chat or via `elthoria graph`:
+Before major story arcs — or whenever you want to back up or share your world — export your graph:
 
-- **Ask your agent inside `elthoria harness`:**
-  > *"Export the current knowledge graph to `~/Backups/salt-and-survey-week-12.kgraph` using `graph_export` (and also save a `png` snapshot)."*
-- **Or run `elthoria graph export`:**
+- **Zero-server (recommended) — ask your agent inside `elthoria harness`:**
+  > *"Export the current knowledge graph to `~/Backups/salt-and-survey-week-12.kgraph` using `graph_export` (and also save an `ascii` or `png` snapshot)."*
+- **With a running `kompile-server` (`elthoria graph export`):**
   ```bash
   # Full-fidelity round-trip archive (structure + confidence + embeddings + learned state)
   elthoria graph export --output=~/Backups/salt-and-survey.kgraph

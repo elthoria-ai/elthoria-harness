@@ -377,6 +377,25 @@ if (recorded_sources == [expected_source]
         and summary.get("factSheetName") == knowledge_base):
     raise SystemExit(0)
 
+# Preserve explicit external Obsidian vault crawls into this knowledge base as long as
+# no crawled source touches the Elthoria workspace root, an ancestor of it, or private
+# workspace directories (e.g. .kompile/, data/content/).
+excludes = set(summary.get("excludePatterns") or [])
+def safe_external_obsidian_source(candidate):
+    if candidate == workspace:
+        return False
+    if workspace.startswith(candidate + os.sep):
+        return False
+    if candidate.startswith(workspace + os.sep) and candidate != expected_source:
+        return False
+    return True
+
+if (summary.get("profileId") == knowledge_base
+        and "**/.obsidian/**" in excludes
+        and recorded_sources
+        and all(safe_external_obsidian_source(path) for path in recorded_sources)):
+    raise SystemExit(0)
+
 lock_dir = os.path.join(workspace, ".kompile")
 os.makedirs(lock_dir, exist_ok=True)
 with open(os.path.join(lock_dir, "project-manifest.lock"), "a+") as lock:

@@ -849,11 +849,41 @@ class ElthoriaLauncherTest {
                 Files.readAllLines(capture));
         assertEquals(workspace.toRealPath().toString(), Files.readString(cwdCapture).trim());
 
-        ProcessResult markdownResult = run(List.of("bash", launcher().toString(), "knowledge", "markdown", "list", "--store=obsidian", "--path=/tmp/vault"), env);
+        ProcessResult markdownResult = run(List.of("bash", launcher().toString(), "knowledge", "markdown", "--store=obsidian", "--path=/tmp/vault", "list"), env);
         assertEquals(0, markdownResult.exitCode(), markdownResult.output());
-        assertEquals(List.of("knowledge", "markdown", "list", "--store=obsidian", "--path=/tmp/vault"),
+        assertEquals(List.of("knowledge", "markdown", "--store=obsidian", "--path=/tmp/vault", "list"),
                 Files.readAllLines(capture));
         assertEquals(workspace.toRealPath().toString(), Files.readString(cwdCapture).trim());
+    }
+
+    @Test
+    void preservesExternalObsidianVaultCrawlArtifactsWithoutQuarantine() throws Exception {
+        assumeUnix();
+        Path home = tempDir.resolve("obsidian-keep-home");
+        Path workspace = home.resolve("kompile-harness");
+        Path externalVault = tempDir.resolve("my-obsidian-vault/Player-Safe");
+        Path crawl = workspace.resolve("data/crawls/kompile-harness-knowledge");
+        Files.createDirectories(externalVault);
+        Files.createDirectories(crawl);
+        Files.writeString(crawl.resolve("graph.kgraph"), "obsidian graph");
+        Files.writeString(crawl.resolve("crawl-result.json"), """
+                {"profileId":"kompile-harness-knowledge",
+                 "sources":["%s"],
+                 "excludePatterns":["**/.obsidian/**","**/.trash/**","**/.git/**"],
+                 "collection":"Elthoria Knowledge knowledge",
+                 "factSheetName":"Elthoria Knowledge knowledge",
+                 "documentCount":3}
+                """.formatted(externalVault.toRealPath()));
+        Path fakeKompile = executable("fake-kompile-obsidian-keep", "#!/usr/bin/env bash\nexit 0\n");
+
+        ProcessResult result = run(
+                List.of("bash", launcher().toString(), "knowledge", "paths"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(), "ELTHORIA_HOME", home.toString()));
+
+        assertEquals(0, result.exitCode(), result.output());
+        assertFalse(result.output().contains("quarantined mismatched knowledge artifacts"), result.output());
+        assertTrue(Files.isRegularFile(crawl.resolve("graph.kgraph")));
+        assertFalse(Files.exists(workspace.resolve("data/quarantine")));
     }
 
     private void createDistributionFixture(Path dist, String... appEntries) throws IOException {
