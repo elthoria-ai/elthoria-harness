@@ -38,7 +38,7 @@ If you already play solo with pen & paper, Obsidian, or a VTT, here is how every
 | **GM Hat & Hidden Secrets** | You switch between Player Hat and GM Hat, trying not to metagame | **True Player-Safe Boundary:** Elthoria tracks hidden stealthed foes, non-omniscient NPC beliefs, and faction plots behind the screen — keeping your play dashboard and `/elthoria-recap` spoiler-free |
 | **Oracle & Random Twists** | Mythic GME Fate Chart, One Page Solo Engine, index-card d6 tables, or VTT roll-table macros | **Built-in Percentile Fate Oracle** (9 odds tiers × live 1–9 Chaos Factor, *Exceptional Yes/No*, doubles-triggered Random Events) + **Custom Weighted Tables** + **Built-in Sensory/Exploration Generators** |
 | **Character Sheet & Party Math** | Paper sheet, Pathbuilder, or VTT actor sheets + scratch HP/buff notes | **Authoritative Live Sheets:** Exact HP, AC, typed bonus stacking, buffs, spell slots, inventory, leveling, long rests, and **one-step undo** if you forget a reaction or modifier |
-| **Threads, Cast & World Clocks** | Mythic Threads/Characters lists, faction turns, progress tracks, Obsidian Dataview notes | **[Living World Simulator](#how-the-world-works-elthorias-living-world-simulator) + Persistent NPCs + Lorebooks:** Deterministic realms, 12-good markets, factions, rumors, delayed consequences, and NPC relationships that evolve week by week (only when you advance time) |
+| **Threads, Cast & World Clocks** | Mythic Threads/Characters lists, faction turns, progress tracks, Obsidian Dataview notes | **[Living World Simulator](#how-the-world-works-the-living-world-simulator) + Persistent NPCs + Lorebooks:** Deterministic realms, 12-good markets, factions, rumors, delayed consequences, and NPC relationships that evolve week by week (only when you advance time) |
 | **Hex Crawl & Battle Maps** | Graph paper, Hexographer, Owlbear Rodeo, or Foundry VTT Scenes | **Built-in Interactive Hex Board & Tactical Battle Board** inside `elthoria web` (linked hexes ↔ dungeon grids that stay persisted across sessions) — **or** connect directly to **Foundry VTT** via `elthoria-acp-bridge` |
 | **Session Log & Continuity** | Notebook, bullet shorthand, Markdown play reports | **Automatic Campaign Journal + Cross-Session Memory + `/elthoria-recap`:** Play in quick dialogue or rich prose, resume weeks later with a 30-second spoiler-free recap, and optionally plug in your **[Obsidian vault & `.kgraph`](/players/obsidian)** |
 | **Rulebooks & Solo Supplements** | Stack of PDFs open in another window (risking adventure spoilers) | **Guarded Content Workbench (`/elthoria-content`):** Extract, validate, and import your own PDF rules and encounter tables privately while quarantining GM-only text |
@@ -190,7 +190,7 @@ Classic solo sandboxes shine during overland exploration — moving hex by hex a
    - Own a favorite solo supplement PDF with encounter or dungeon tables? Run **`/elthoria-content`** to validate and import your own player-safe roll tables straight into your live table roller (see **[Random Tables, Fate Oracle & Generators](/gm/tables)**).
 3. **Advance time between adventures (never behind your back):**
    > *"Sera spends a week laying low in Millford Village to heal and copy the stolen maps. Advance the living world by 1 week and give me the player-safe tavern rumors and news that reach the village."*
-   - Elthoria only ticks the world calendar when you ask. Factions pursue their plans, rumors spread across regions, and your earlier choices ripple outward — while GM-only villain plots stay hidden until they cross Sera's path (see **[How the World Works](#how-the-world-works-elthorias-living-world-simulator)** below).
+   - Elthoria only ticks the world calendar when you ask. Factions pursue their plans, rumors spread across regions, and your earlier choices ripple outward — while GM-only villain plots stay hidden until they cross Sera's path (see **[How the World Works](#how-the-world-works-the-living-world-simulator)** below).
 
 ---
 
@@ -214,7 +214,7 @@ In thirty seconds you get a **spoiler-free player recap** drawn from your real j
 
 ---
 
-## How the World Works (Elthoria's Living World Simulator)
+## How the World Works (The Living World Simulator)
 
 In ordinary AI chat, the world stops existing the moment you walk out of a room. In classic pen-and-paper solo sandboxes, keeping a world alive means running **manual faction turns, clocks, and rumor tables** by hand between every adventure.
 
