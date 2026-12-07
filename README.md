@@ -46,7 +46,7 @@ Elthoria splits **reasoning & chat infrastructure** from **authoritative tableto
    - **Mutate** state explicitly (`update_hit_points`, `execute_combat_command`, `next_turn`, `apply_hex_board_command`, `advance_world_week`)
    - **Verify & refresh** (`get_play_dashboard` refreshes automatically in Kompile's TUI after gameplay mutations; reversible edits can be rolled back via `undo_last_action`)
    - **Narrate** only what succeeded, keeping `audience: GM` and `gm_only` state strictly out of player-facing output.
-3. **No schema bloat on every prompt.** Elthoria exposes 300+ RPG tools, resources, and prompts. The `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` (alongside Kompile's native knowledge/pipeline tools) so the model discovers and invokes exact Elthoria tools on demand.
+3. **No schema bloat on every prompt.** Elthoria exposes 355 RPG tools, 11 read-only resources, and 17 GM prompts natively inside `elthoria-tabletop-runtime`. The `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` (alongside Kompile's native knowledge/pipeline tools) so the model discovers and invokes exact Elthoria tools on demand.
 4. **One folder-scoped knowledge identity.** On first run, `elthoria` provisions `~/.elthoria/kompile-harness` with `.mcp.json`, the `elthoria-gm` role, `/elthoria-{play,turn,recap,rules,content}` skills, `AGENTS.md`, and a single Kompile project (`kompile-harness-knowledge`) crawling `data/input_documents/elthoria/` into `data/crawls/kompile-harness-knowledge/graph.kgraph`. Elthoria never starts a second Kompile backend.
 
 ---
@@ -181,27 +181,29 @@ See the full **[Roleplay Tools Reference](docs/roleplay-tools/README.md)** and *
 
 ## Repository ownership
 
-The Maven reactor owns the reusable `elthoria-*` libraries and their consumer/conformance modules: domain and rules, gameplay/scene/world runtimes, authoring/content/asset/media services, integrations, memory, AI contracts, and MCP infrastructure (`elthoria-mcp-server-core`, `elthoria-mcp-server-gm`, `elthoria-mcp-server`).
+The Maven reactor is **100% self-contained** and owns all reusable `elthoria-*` libraries and runtimes: domain and rules, gameplay/scene/world runtimes, authoring/content/asset/media services, integrations, memory, AI contracts, `elthoria-workbench-runtime` (zero-JPA workbench/WAL/backup/session runtime), `elthoria-tabletop-runtime` (headless Spring Data JPA, Flyway migrations, REST controllers, and `ElthoriaMcpProviders` registering 355 MCP tools, 11 resources, and 17 prompts), and MCP infrastructure (`elthoria-mcp-server-core`, `elthoria-mcp-server-gm`, `elthoria-mcp-server`).
 
-`frontend/` owns the framework-neutral, zero-Angular TypeScript SDKs (`@elthoria/hex-board`, `@elthoria/hex-board-view`, `@elthoria/tactical-grid`, `@elthoria/tactical-grid-view`, `@elthoria/world-travel`, `@elthoria/world-simulation-api`, `@elthoria/world-simulation-http`, and standalone `@elthoria/integration-runtime`) plus two browser apps (`apps/elthoria-play-panels` for `elthoria web` with Tactical Board, Hex Board tab, and World Inspection; and standalone `apps/hex-board-host`). See [frontend/README.md](frontend/README.md).
+`frontend/` owns **16 framework-neutral, zero-Angular TypeScript SDKs** (`@elthoria/hex-board`, `@elthoria/hex-board-view`, `@elthoria/tactical-grid`, `@elthoria/tactical-grid-view`, `@elthoria/world-travel`, `@elthoria/world-simulation-api`, `@elthoria/world-simulation-http`, `@elthoria/scene-journal`, `@elthoria/media`, `@elthoria/oracle`, `@elthoria/quest-generation`, `@elthoria/world-lore`, `@elthoria/entity-authoring`, `@elthoria/player-core`, `@elthoria/scene-recap-extension`, `@elthoria/session-export-integration`, plus standalone `@elthoria/integration-runtime`) and **4 zero-Angular apps** (`apps/elthoria-play-panels`, `apps/hex-board-host`, `apps/tactical-board-host`, and `apps/embedded-single-player`). See [frontend/README.md](frontend/README.md).
 
-The separate game repository (`elthoria-ai/elthoria-game`) owns its Spring Boot application, persistence and transport adapters, Angular Studio UI, and application/E2E tests. It consumes versioned harness artifacts, not this source tree. Existing Maven coordinates are intentionally retained during the repository split.
+The optional downstream game repository (`elthoria-ai/elthoria-game`) consumes `org.example:elthoria-tabletop-runtime` and retains only its Spring Boot Studio entrypoint (`Application`), private Mythic adapters (`MythicGMEService`, `MythicTableService`, `MythicTableController`, `resources/mythic/**`), Angular Studio UI + Angular `*-ui` libraries, and E2E tests. Existing Maven coordinates are intentionally retained during the repository split.
 
 ---
 
 ## Build from source
 
-Requires Java 17+, Maven, and access to the declared external snapshot dependencies. No native ND4J/DL4J source build is part of this reactor.
+Requires Java 17+, Maven, and `kompile-graph-reasoning:0.1.0-SNAPSHOT` (on a fresh machine, install it once from [GetKompile/kompile](https://github.com/GetKompile/kompile) via `mvn -f kompile/kompile-graph-reasoning/pom.xml -DskipTests install`). No native ND4J/DL4J source build or `elthoria-game` checkout is required.
 
 ```sh
 mvn -DskipTests install
 # Focused source tests; no model serving or application startup:
 mvn -pl elthoria-domain,elthoria-integrations,elthoria-rules-engine -am test
+# Verify the self-contained MCP server boots all 355 tools, 11 resources, and 17 prompts:
+./mvnw -pl elthoria-mcp-server -am test
+# Build the self-contained cross-platform distribution zip (bundles elthoria-tabletop-runtime + play panels + Kompile):
+./build-dist.sh any
 ```
 
-After installing or publishing the harness artifacts, the game builds in its own checkout using `elthoria.version`. The repositories need not be adjacent. External Maven dependencies are not bundled in source or silently replaced by copied JARs.
-
-For the zero-Angular frontend SDKs, `elthoria-play-panels` web UI, and `hex-board-host`:
+For the 16 zero-Angular frontend SDKs and 4 browser/Node apps:
 
 ```sh
 npm --prefix frontend install
@@ -229,18 +231,18 @@ npm --prefix docs run build   # production build into docs/.vitepress/dist
 
 ---
 
-## MCP launcher, optional composed distribution & `.kspin`
+## MCP launcher, optional downstream game composition & `.kspin`
 
-See [elthoria-mcp-server/README.md](elthoria-mcp-server/README.md). The normal reactor builds the standalone launcher and reusable runtime modules without resolving or compiling the game application.
+See [elthoria-mcp-server/README.md](elthoria-mcp-server/README.md). As of **`v0.1.4`**, `elthoria-mcp-server` and `./build-dist.sh any` bundle `elthoria-tabletop-runtime` natively and run completely standalone with zero `elthoria-app.jar` / `elthoria-game` checkout required.
 
-The opt-in `-Delthoria.dist` profile composes a runnable `bin/` + `lib/` distribution using the separately installed/published game artifact:
+If you explicitly want to compose a distribution against a custom downstream `elthoria-game` (`org.example:campaign-builder`) shaded JAR, use the opt-in `-Delthoria.dist` profile:
 
 ```sh
 mvn -f /path/to/elthoria-game/pom.xml -Delthoria.dist -DskipTests install
 ./mvnw -pl elthoria-mcp-server -am package -Delthoria.dist -DskipTests
 ```
 
-A development launch may use `ELTHORIA_APP_JAR` or the selected game artifact in the local Maven repository; it does not search another source checkout. Optional web assets require an explicit `-Delthoria.game.web.dir=...` input (`-Delthoria.web`). Self-contained `.kspin` archives can be assembled with `elthoria-mcp-server/elthoria spin build --runtime-dir <kompile-full> --output <out.kspin>`. Cross-product qualification tests are opt-in and may take an explicit game fixture checkout; they are not normal build dependencies.
+A development launch may optionally override the runtime JAR with `ELTHORIA_APP_JAR` or `ELTHORIA_GAME_VERSION`; when `elthoria-tabletop-runtime-*.jar` is present, no game JAR is needed. Optional web assets require an explicit `-Delthoria.game.web.dir=...` input (`-Delthoria.web`). Self-contained `.kspin` archives can be assembled with `elthoria-mcp-server/elthoria spin build --runtime-dir <kompile-full> --output <out.kspin>`. Cross-product qualification tests are opt-in and may take an explicit game fixture checkout; they are not normal build dependencies.
 
 Runtime installations and data belong under `~/.elthoria` (or explicit configured locations), never in the repository. Do not commit databases, WAL archives, models, credentials, crawl state, dependencies, or generated output.
 
