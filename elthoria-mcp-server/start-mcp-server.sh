@@ -284,11 +284,13 @@ if [ -d "$LIBS_DIR" ]; then
         has_tabletop_runtime=true
     fi
 fi
-if [ "$has_tabletop_runtime" = false ] && [ ! -f "$APP_JAR" ]; then
-    echo "error: full Elthoria application jar not found: ${APP_JAR:-<unset>}" >&2
-    echo "Install org.example:campaign-builder from https://github.com/elthoria-ai/elthoria-game or set ELTHORIA_APP_JAR to a published game jar." >&2
-    echo "For source-launcher artifact lookup, set MAVEN_REPO_LOCAL and ELTHORIA_GAME_VERSION as needed; no game checkout is searched." >&2
-    exit 1
+if [ "$has_tabletop_runtime" = false ]; then
+    if [ ! -f "$APP_JAR" ]; then
+        echo "error: full Elthoria application jar not found: ${APP_JAR:-<unset>}" >&2
+        echo "Install org.example:campaign-builder from https://github.com/elthoria-ai/elthoria-game or set ELTHORIA_APP_JAR to a published game jar." >&2
+        echo "For source-launcher artifact lookup, set MAVEN_REPO_LOCAL and ELTHORIA_GAME_VERSION as needed; no game checkout is searched." >&2
+        exit 1
+    fi
 fi
 
 java_bin="$(resolve_java || true)"

@@ -131,6 +131,17 @@ jobs:
           mvn -version
           node -v
 
+      - name: Install kompile-graph-reasoning from GetKompile/kompile
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/GetKompile/kompile.git "${RUNNER_TEMP}/kompile-src"
+          mvn -B -ntp -f "${RUNNER_TEMP}/kompile-src/pom.xml" \
+            -pl kompile-app/kompile-data/kompile-graphs/kompile-graph-reasoning -am \
+            -DskipTests -Dkompile.skip.nd4j.backend=true \
+            -Ddl4j.repository.url=https://central.sonatype.com/repository/maven-snapshots/ \
+            install
+
       - name: Set transient Maven release version
         shell: bash
         env:
