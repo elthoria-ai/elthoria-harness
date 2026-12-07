@@ -117,9 +117,9 @@ Run `/elthoria-content` to register the PDF privately, review extracted drafts, 
 
 The site defaults to the **Game Master guide**, with a dedicated **[For Developers](/developers/)** track covering:
 
-- **[Developer Overview & Architecture](/developers/)** — module map, Kompile harness boundary, and zero-Angular frontend board SDKs
+- **[Developer Overview & Architecture](/developers/)** — self-contained `elthoria-tabletop-runtime` & `elthoria-workbench-runtime` module map, Kompile harness boundary, and 16 zero-Angular TypeScript SDKs + 4 browser apps
 - **[Memory Architecture Deep Dive](/concepts/memory)** — `elthoria-memory`, epistemic authority, bounded `<untrusted-memory>` turn recall, `.kgraph`, and Kompile FTS5/BM25 + dense vectors
-- **[300+ Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts for characters, combat, stealth, world sim, boards, and Content Workbench
+- **[355 Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts (plus 11 resources and 17 prompts) for characters, combat, stealth, world sim, boards, and Content Workbench
 - **[CLI, MCP & Integration](/reference/cli-and-launcher)** — `stdio`/`sse` transports, launcher flags, and **[Upstream Kompile Docs ↗](https://getkompile.github.io/kompile/)**
 
 ---

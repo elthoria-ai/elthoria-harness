@@ -1,6 +1,6 @@
 # MCP Server, Prompts & Resources
 
-Elthoria's MCP stack is split cleanly into three modular artifacts so hosts can either run the turnkey standalone server or embed the protocol runtime and GM pipeline inside another Spring Boot application.
+Elthoria's MCP and tabletop stack is split cleanly into modular artifacts so hosts can either run the turnkey self-contained standalone server (`elthoria-mcp-server`, bundling all 355 tools, 11 resources, and 17 prompts with zero `elthoria-game` build required) or embed the protocol runtime, workbench runtime, or headless tabletop runtime inside another Spring Boot application.
 
 For how the upstream Kompile MCP server, profiles, schema compaction, and Enforcer middleware work on the client/harness side, see **[Upstream Kompile MCP Architecture ↗](https://getkompile.github.io/kompile/mcp/server-architecture)**.
 
@@ -12,7 +12,9 @@ For how the upstream Kompile MCP server, profiles, schema compaction, and Enforc
 | --- | --- |
 | `elthoria-mcp-server-core` | Host-neutral MCP runtime: SSE (`/mcp/sse`) and stdio transports, `McpToolProvider` / `McpResourceProvider` / `McpPromptProvider` SPI registries, `McpActionLogService` undo wrapper, `McpReadyFileListener`, and `ExternalMcpServerManager`. Contains zero campaign-specific logic. |
 | `elthoria-mcp-server-gm` | Optional nested AI GM MCP tools (`elthoria_*`) backed by `CampaignTurnService` (`GmTurnRunner`, `GmSessionStore`), plus `GmManualPromptProvider` (`elthoria_gm_manual` and `elthoria_gm_quickstart`). |
-| `elthoria-mcp-server` | Thin standalone launcher (`StandaloneMcpServerApplication`), `elthoria` CLI wrapper, Kompile harness templates, `install.sh`, `stdio-smoke.sh`, and `.kspin` build tooling. |
+| `elthoria-workbench-runtime` | Zero-JPA workbench and operational runtime: `ContentWorkbenchService`, active session & connection MCP tools (`PlayConnectionMcpTools`), `InteractiveMcpService`, `McpServerAutoConfigService`, `WriteAheadLogService`, `DatabaseBackupService`, and `RuntimeBindingFilter`. |
+| `elthoria-tabletop-runtime` | Full headless tabletop runtime: Spring Data JPA entities/repositories, Flyway schema migrations, Campaign/Character/Board/Combat/Stealth/WorldSim/TableRoller/Kompile-memory services, REST controllers, and `ElthoriaMcpProviders` registering **355 MCP tools, 11 resources, and 17 prompts**. |
+| `elthoria-mcp-server` | Self-contained standalone Spring Boot launcher (`StandaloneMcpServerApplication`, bundling `elthoria-tabletop-runtime` + `elthoria-workbench-runtime`), `elthoria` CLI wrapper, Kompile harness templates, `install.sh`, `stdio-smoke.sh`, and `.kspin` build tooling. |
 
 ### Embedding in your own Spring Boot host
 

@@ -30,7 +30,7 @@ Elthoria Harness is built specifically to run on top of the upstream **[Kompile 
 
 ### Why the boundary matters
 
-1. **No schema bloat on every turn.** Elthoria registers 300+ domain tools. In the Kompile harness workspace, the `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` (plus Kompile's native knowledge/pipeline tools), discovering and invoking exact Elthoria tools on demand without stuffing hundreds of JSON schemas into every LLM context window.
+1. **No schema bloat on every turn.** Elthoria registers 355 domain tools natively inside `elthoria-tabletop-runtime`. In the Kompile harness workspace, the `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` (plus Kompile's native knowledge/pipeline tools), discovering and invoking exact Elthoria tools on demand without stuffing hundreds of JSON schemas into every LLM context window.
 2. **One folder-scoped knowledge identity.** `${ELTHORIA_HOME:-~/.elthoria}/kompile-harness` is the single Kompile project and knowledge-base identity (`kompile-harness-knowledge`). Managed documents live in `data/input_documents/elthoria/`, and crawl/graph artifacts persist under `data/crawls/kompile-harness-knowledge/` (including `graph.kgraph`). Elthoria **never** launches a second Kompile server; in child mode (`ELTHORIA_KOMPILE_HARNESS_CHILD=true`), legacy remote Kompile config is force-disabled.
 3. **Separate install roots.** Elthoria installs under `~/.elthoria`; Kompile lives under `~/.kompile`. Upgrading either component never clobbers the other's binaries, credentials, or workspaces.
 

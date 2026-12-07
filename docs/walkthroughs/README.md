@@ -12,7 +12,7 @@ These five step-by-step walkthroughs show how to run a real campaign — **Lante
    - If you also run the full **Elthoria Game** web app, you have dedicated visual editors for **Characters**, **Combat Manager**, **NPCs**, **My Tables**, **Studio → Worlds**, **Studio → Maps**, **Act Journal**, and **Import/Export**.
 
 > [!TIP]
-> **Developers looking for exact MCP tool names and schemas** can jump straight to the **[300+ Roleplay MCP Tools Reference](/roleplay-tools/)**.
+> **Developers looking for exact MCP tool names and schemas** can jump straight to the **[355 Roleplay MCP Tools Reference](/roleplay-tools/)**.
 
 ---
 

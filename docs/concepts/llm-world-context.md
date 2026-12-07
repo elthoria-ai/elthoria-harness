@@ -50,7 +50,7 @@ When an external LLM runs inside the Kompile harness (`elthoria` or `elthoria we
 1. **Workspace & Role Contract (`AGENTS.md` + active skill):** Defines the external GM contract (canon over prose, roll before narrating uncertain outcomes, never leak `playerSafe: false` snapshots, refresh dashboard after mutations, fail-closed PDF workbench rules).
 2. **Kompile Persistent Memory (`<memory_context>`):** Cross-session preferences and notes injected by Kompile (never authoritative over live Elthoria canon — see **[Memory Architecture](/concepts/memory)**).
 3. **Pinned Play Dashboard (`mcp__elthoria__get_play_dashboard`, schema `kompile.dashboard.v1`):**
-   - Implemented in `PlayDashboardMcpTools` (in `elthoria-game`) using an **explicit allowlist of visible fields** — it never serializes raw world aggregates, combat entities, secrets, or mutable rule configuration.
+   - Implemented in `PlayDashboardMcpTools` (`elthoria-tabletop-runtime`) using an **explicit allowlist of visible fields** — it never serializes raw world aggregates, combat entities, secrets, or mutable rule configuration.
    - Configured in `.mcp.json` under `kompile.dashboard` with `readOnly: true` and an explicit `refreshAfterTools` trigger list.
    - Emits **7 bounded summary lines** (`<= 100` chars each) alongside **7 allowlisted structured sections** (`game`, `character`, `world`, `scene`, `combat`, `map`, `setup`):
 
@@ -262,6 +262,6 @@ Every developer extending Elthoria's prompts, MCP tools, or projections must pre
 - **Living-world prompt formatter:** `elthoria-world-simulation-projection/.../worldsim/projection/WorldSimulationContextFormatter.java`
 - **Structured projections & overlays:** `elthoria-world-simulation-projection/.../worldsim/projection/WorldSimulationProjection.java`
 - **Dialogue realization DTO & adapter:** `elthoria-world-simulation-realization/.../worldsim/realization/DialogueRealizationRequest.java`, `CampaignDialogueRealizationAdapter.java`
-- **Pinned player-safe dashboard (in `elthoria-game`):** `elthoria-app/.../mcp/PlayDashboardMcpTools.java`
-- **Modular campaign context injection (in `elthoria-game`):** `elthoria-app/.../services/agent/ContextInjectionService.java`
+- **Pinned player-safe dashboard:** `elthoria-tabletop-runtime/src/main/java/ai/elthoria/mcp/PlayDashboardMcpTools.java`
+- **Modular campaign context injection:** `elthoria-tabletop-runtime/src/main/java/ai/elthoria/services/agent/ContextInjectionService.java`
 - **External harness policy & skills:** `elthoria-mcp-server/src/main/harness/AGENTS.md` and `.kompile/skills/elthoria-*.md`

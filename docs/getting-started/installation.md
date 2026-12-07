@@ -1,6 +1,6 @@
 # Installation, Builds & Spin Packaging
 
-Elthoria keeps its reusable libraries, MCP launcher, and distribution packaging in `elthoria-harness`, separate from the Spring Boot game application (`elthoria-game`) and the upstream [Kompile](https://getkompile.github.io/kompile/) runtime.
+Elthoria Harness (`elthoria-harness`) is a **100% self-contained** tabletop runtime, MCP server, and distribution repository — bundling all rules, JPA persistence, Flyway migrations, 355 MCP tools, 16 zero-Angular TypeScript SDKs, and 4 browser apps without requiring an `elthoria-game` checkout. Downstream `elthoria-game` consumes `elthoria-tabletop-runtime` to add its Angular Studio SPA and private Mythic adapters, while the upstream [Kompile](https://getkompile.github.io/kompile/) runtime powers the CLI/Web AI harness.
 
 ---
 
@@ -8,43 +8,53 @@ Elthoria keeps its reusable libraries, MCP launcher, and distribution packaging 
 
 | Repository | Owns | Artifacts |
 | --- | --- | --- |
-| **`elthoria-harness`** | Domain & rules engine, gameplay/scene/world-sim runtimes, authoring/content/PDF/map-DSL libraries, MCP server core & GM tools, `elthoria` launcher, and zero-Angular frontend SDKs & web play panels (`frontend/`) | `org.example:elthoria-bom`, `elthoria-mcp-server`, `elthoria-*`, `@elthoria/*` |
-| **`elthoria-game`** | Spring Boot host application, JPA persistence, REST/MCP host wiring (`ElthoriaMcpProviders`), and optional Angular UI panels | `org.example:campaign-builder` (retained artifact coordinate) |
+| **`elthoria-harness`** | Full self-contained headless runtime: domain & rules engine, gameplay/scene/world-sim runtimes, authoring/content/PDF/map-DSL libraries, `elthoria-workbench-runtime` (zero-JPA workbench/WAL/backup), `elthoria-tabletop-runtime` (JPA entities/repos, Flyway migrations, headless REST APIs, `ElthoriaMcpProviders` with 355 MCP tools / 11 resources / 17 prompts), `elthoria-mcp-server`, `elthoria` launcher, and 16 zero-Angular TypeScript SDKs + 4 browser apps (`frontend/`) | `org.example:elthoria-bom`, `elthoria-tabletop-runtime`, `elthoria-workbench-runtime`, `elthoria-mcp-server`, `elthoria-*`, `@elthoria/*` |
+| **`elthoria-game`** | Optional downstream Spring Boot Studio host (`Application`), private Mythic adapters (`MythicGMEService`, `MythicTableService`, `MythicTableController`, `resources/mythic/**`), Angular Studio SPA + Angular `*-ui` libraries, and E2E tests (consumes `elthoria-tabletop-runtime`) | `org.example:campaign-builder` (retained artifact coordinate) |
 | **Upstream `kompile`** | Native CLI/Web harness, auth/model routing, Enforcer/Judge, subagents, local ML runtime, crawl/RAG/graph engine | `~/.kompile/bin/kompile` ([Kompile Installation ↗](https://getkompile.github.io/kompile/getting-started/installation)) |
 
 ---
 
 ## Building from source
 
-### 1. Build harness libraries and standalone launcher (no game checkout needed)
+### 1. Build the self-contained harness & MCP server (no `elthoria-game` checkout needed)
+
+On a fresh machine that does not yet have `kompile-graph-reasoning:0.1.0-SNAPSHOT` in `~/.m2/repository`, install it once from upstream [GetKompile/kompile](https://github.com/GetKompile/kompile):
 
 ```bash
-# Install all elthoria-* harness libraries to your local Maven repository
+git clone --depth 1 https://github.com/GetKompile/kompile.git /tmp/kompile
+mvn -f /tmp/kompile/kompile-graph-reasoning/pom.xml -DskipTests install
+```
+
+Then build and test `elthoria-harness` completely standalone:
+
+```bash
+# Install all elthoria-* harness libraries (including elthoria-workbench-runtime and elthoria-tabletop-runtime)
 mvn -DskipTests install
 
 # Focused unit tests (no model serving or application startup)
 mvn -pl elthoria-domain,elthoria-integrations,elthoria-rules-engine -am test
 
-# Build the standalone MCP launcher module
+# Build and verify the self-contained MCP server (boots all 355 tools, 11 resources, 17 prompts with zero elthoria-app.jar)
+./mvnw -pl elthoria-mcp-server -am test
 ./mvnw -pl elthoria-mcp-server -am package
 ```
 
-### 2. Compose the full headless distribution (`-Delthoria.dist`)
+### 2. Optional: compose with a downstream `elthoria-game` app JAR (`-Delthoria.dist`)
 
-To compose the runnable `bin/` + `lib/` distribution containing both `lib/elthoria-mcp-server.jar` and `lib/elthoria-app.jar`:
+As of **`v0.1.4`**, `elthoria-mcp-server` and `./build-dist.sh any` bundle `elthoria-tabletop-runtime` natively and run completely standalone without `elthoria-app.jar`. Only use the downstream composition flow below if you explicitly want to bundle a custom `elthoria-game` (`org.example:campaign-builder`) shaded JAR alongside the launcher:
 
 ```bash
-# Step A: Install the harness artifacts
+# Step A: Install the harness artifacts (including elthoria-tabletop-runtime)
 mvn -DskipTests install
 
-# Step B: Build and install the game application artifact from its own checkout
+# Step B: Build and install the downstream game application artifact from its own checkout
 mvn -f /path/to/elthoria-game/pom.xml -Delthoria.dist -DskipTests install
 
 # Step C: Compose the headless distribution under elthoria-mcp-server/target/elthoria/
 ./mvnw -pl elthoria-mcp-server -am package -Delthoria.dist -DskipTests
 ```
 
-If the game artifact version differs from `1.0-SNAPSHOT`, pass `-Delthoria.game.version=<version>` during Maven composition and `ELTHORIA_GAME_VERSION=<version>` when invoking the source launcher.
+If the downstream game artifact version differs from `1.0-SNAPSHOT`, pass `-Delthoria.game.version=<version>` during Maven composition and `ELTHORIA_GAME_VERSION=<version>` when invoking the source launcher.
 
 ### 3. Optional: include compiled web play panels (`-Delthoria.web`)
 
@@ -60,7 +70,7 @@ mvn -nsu -pl elthoria-mcp-server -am package -Delthoria.dist -Delthoria.web \
 
 ### 4. Frontend SDKs, browser apps & integration runtime
 
-The `frontend/` workspace builds all seven framework-neutral board and world-simulation SDKs (`@elthoria/hex-board`, `@elthoria/hex-board-view`, `@elthoria/tactical-grid`, `@elthoria/tactical-grid-view`, `@elthoria/world-travel`, `@elthoria/world-simulation-api`, `@elthoria/world-simulation-http`) plus `elthoria-play-panels` and `hex-board-host`:
+The `frontend/` workspace builds all **16 framework-neutral TypeScript SDKs** (`@elthoria/hex-board`, `@elthoria/hex-board-view`, `@elthoria/tactical-grid`, `@elthoria/tactical-grid-view`, `@elthoria/world-travel`, `@elthoria/world-simulation-api`, `@elthoria/world-simulation-http`, `@elthoria/scene-journal`, `@elthoria/media`, `@elthoria/oracle`, `@elthoria/quest-generation`, `@elthoria/world-lore`, `@elthoria/entity-authoring`, `@elthoria/player-core`, `@elthoria/scene-recap-extension`, `@elthoria/session-export-integration`) plus **4 zero-Angular browser apps** (`elthoria-play-panels`, `hex-board-host`, `tactical-board-host`, `embedded-single-player`):
 
 ```bash
 npm --prefix frontend install
@@ -76,14 +86,14 @@ npm --prefix frontend/packages/integration-runtime test
 
 ### 5. One-command install & self-contained distribution (`install.sh` / `./build-dist.sh any`)
 
-Install the latest verified release directly into `~/.elthoria` (bundles Kompile CLI + Web Chat, Elthoria MCP server, GM role & skills, and zero-Angular Tactical/Hex/World web panels):
+Install the latest verified release directly into `~/.elthoria` (bundles Kompile CLI + Web Chat, the self-contained Elthoria MCP server + `elthoria-tabletop-runtime` with 355 MCP tools, GM role & skills, and zero-Angular Tactical/Hex/World web panels — no `elthoria-game` build needed):
 
 ```bash
 # macOS & Linux
 curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash
 
 # Pin a specific version or release channel:
-curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash -s -- --version 0.1.1
+curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash -s -- --version 0.1.4
 curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.sh | bash -s -- --channel prerelease
 ```
 
@@ -126,7 +136,7 @@ Verify the installation:
 
 ## Full self-contained `.kspin` distribution (`elthoria spin build`)
 
-For offline or turnkey deployments that bundle the full Kompile runtime, bundled Java, both Elthoria JARs, web policy, panels, skills, and the `elthoria-gm` role into a single checksum-verified archive, use Kompile's spin lifecycle ([Upstream Kompile Spins ↗](https://getkompile.github.io/kompile/cli/spins)):
+For offline or turnkey deployments that bundle the full Kompile runtime, bundled Java, the self-contained Elthoria server runtime (`elthoria-mcp-server` + `elthoria-tabletop-runtime`, plus an optional downstream `elthoria-app.jar`), web policy, panels, skills, and the `elthoria-gm` role into a single checksum-verified archive, use Kompile's spin lifecycle ([Upstream Kompile Spins ↗](https://getkompile.github.io/kompile/cli/spins)):
 
 ```bash
 elthoria-mcp-server/elthoria spin build \

@@ -1,6 +1,6 @@
 # Total Campaign Save State & Persistence Architecture
 
-This deep dive maps **every persisted byte** that makes up a total Elthoria campaign save state across `elthoria-harness`, `elthoria-game`, and the upstream Kompile harness — detailing exact filesystem paths, H2 datasource invariants, JPA entity groups, the 4-record living-world persistence schema, the immutable Content Workbench store, learned reasoning weights, partial export boundaries, and safe cold-backup/restore contracts.
+This deep dive maps **every persisted byte** that makes up a total Elthoria campaign save state across `elthoria-harness` (`elthoria-domain`, `elthoria-tabletop-runtime`, `elthoria-workbench-runtime`, `elthoria-mcp-server`), optional downstream `elthoria-game` adapters, and the upstream Kompile harness — detailing exact filesystem paths, H2 datasource invariants, JPA entity groups, the 4-record living-world persistence schema, the immutable Content Workbench store, learned reasoning weights, partial export boundaries, and safe cold-backup/restore contracts.
 
 > [!TIP]
 > **Looking for the plain-English Game Master backup & migration guide?** Read **[Campaign Save Files, Backups & Moving Machines](/gm/campaign-saves)**.
@@ -66,7 +66,7 @@ When launched via `elthoria`, `ProductMcpBootstrap` enforces strict ownership an
 
 ### Complete JPA Entity Inventory (Grouped by Domain)
 
-All authoritative RPG state in `elthoria.mv.db` spans JPA entities in `elthoria-domain` (`ai.elthoria.models.*`) and `elthoria-app` (`elthoria-game`):
+All authoritative RPG state in `elthoria.mv.db` spans JPA entities in `elthoria-domain` (`ai.elthoria.models.*`) and `elthoria-tabletop-runtime` (`ai.elthoria.*`, wired via `TabletopJpaConfiguration` and Flyway migrations in `elthoria-harness`):
 
 | Domain group | Authoritative JPA Entities / Records | What is persisted |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ Kompile intentionally separates **conversation transcripts and provider auth** f
 
 ## Partial Exports vs. Total Campaign Backup
 
-Elthoria ships three targeted export services in `elthoria-game` for **content portability**, not full disaster recovery:
+Elthoria ships three targeted export services in `elthoria-tabletop-runtime` (plus WAL & backup primitives in `elthoria-workbench-runtime`) for **content portability**, not full disaster recovery:
 
 | Service | Output format | Scope | What it intentionally excludes |
 | --- | --- | --- | --- |

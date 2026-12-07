@@ -42,7 +42,7 @@ const gmSidebar = [
     items: [
       { text: 'Switch to For Developers →', link: '/developers/' },
       { text: 'Technical Memory Deep Dive →', link: '/concepts/memory' },
-      { text: '300+ MCP Tools Reference →', link: '/roleplay-tools/' }
+      { text: '355 MCP Tools Reference →', link: '/roleplay-tools/' }
     ]
   }
 ]

@@ -1,6 +1,6 @@
 # Roleplay Tools Overview
 
-Elthoria exposes **300+ deterministic tabletop roleplay tools**, read-only MCP resources, and structured GM prompts over MCP (`stdio` or `sse`). Whether you play through the Kompile GM harness (`elthoria`) or connect Claude Desktop, Codex, Antigravity (`agy`), or a custom client to `elthoria server`, the same authoritative RPG state engine backs every call.
+Elthoria exposes **355 deterministic tabletop roleplay tools**, **11 read-only MCP resources**, and **17 structured GM prompts** over MCP (`stdio` or `sse`) — bundled natively inside `elthoria-harness` via `elthoria-tabletop-runtime`. Whether you play through the Kompile GM harness (`elthoria`) or connect Claude Desktop, Codex, Antigravity (`agy`), or a custom client to `elthoria server`, the same self-contained RPG state engine backs every call.
 
 ---
 
@@ -17,7 +17,7 @@ Every roleplay tool follows four invariants baked into `AGENTS.md` and `elthoria
 
 ## Discovering tools at runtime (without schema bloat)
 
-Because Elthoria serves 300+ tools across 18+ categories, the Kompile `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` in the model's initial tool list. Inside any MCP client, you can also call Elthoria's own discovery tools directly:
+Because Elthoria serves 355 tools across 18+ categories, the Kompile `elthoria-gm` role exposes only `mcp_tool_search` and `mcp_tool_call` in the model's initial tool list. Inside any MCP client, you can also call Elthoria's own discovery tools directly:
 
 | Tool | Purpose |
 | --- | --- |

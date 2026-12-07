@@ -140,4 +140,4 @@ Consequences do not all fire on the same turn a decision is made:
 - **Upward/downward cascade:** `elthoria-world-simulation-engine/.../systems/PropagationSystem.java`
 - **Room permanence & global prose:** `elthoria-world-simulation-engine/.../scene/WorldStateUpdateSystem.java`
 - **Threshold-gated profile permanence:** `elthoria-world-simulation-engine/.../scene/EvidencePromoter.java`
-- **Chronology & historical graph MCP tools (in `elthoria-game`):** `WorldSimMcpTools.java` (`get_world_chronology`, `query_historical_world_graph`, `get_world_sim_unified_graph_archive`, `report_world_event`) and `WorldNarrativeMcpTools.java` (`preview_world_story_choice`, `choose_world_story_candidate`, `reject_world_story_candidate`)
+- **Chronology & historical graph MCP tools:** `elthoria-tabletop-runtime/src/main/java/ai/elthoria/mcp/WorldSimMcpTools.java` (`get_world_chronology`, `query_historical_world_graph`, `get_world_sim_unified_graph_archive`, `report_world_event`) and `elthoria-tabletop-runtime/src/main/java/ai/elthoria/mcp/WorldNarrativeMcpTools.java` (`preview_world_story_choice`, `choose_world_story_candidate`, `reject_world_story_candidate`)

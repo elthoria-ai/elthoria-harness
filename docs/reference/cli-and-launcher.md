@@ -101,6 +101,6 @@ Stable launcher flags translate cleanly to Spring Boot properties (raw Spring `-
 | `ELTHORIA_KOMPILE` | *(resolved from PATH / `~/.kompile`)* | Path or command name for the upstream `kompile` binary |
 | `KOMPILE_INSTALL_DIR` | `~/.kompile` | Selects which existing Kompile installation to reuse (never modified by Elthoria) |
 | `ELTHORIA_HARNESS_SYNC` | `1` | Set to `0` to preserve custom local edits to `.kompile/roles/` and `.kompile/skills/`; `.mcp.json` is always regenerated and verified |
-| `ELTHORIA_APP_JAR` | *(Maven repo lookup in source mode; `lib/elthoria-app.jar` in dist)* | Explicit path to the `campaign-builder` shaded JAR |
-| `ELTHORIA_GAME_VERSION` | `1.0-SNAPSHOT` | Selects the `org.example:campaign-builder` artifact version for source-launcher lookup |
+| `ELTHORIA_APP_JAR` | *(optional — omitted when `elthoria-tabletop-runtime-*.jar` is bundled in `lib/deps/`)* | Optional override path to a downstream `campaign-builder` shaded JAR (not required in standalone `v0.1.4+` builds) |
+| `ELTHORIA_GAME_VERSION` | `1.0-SNAPSHOT` | Optional version selector when explicitly loading a downstream `org.example:campaign-builder` artifact in source-launcher mode |
 | `ELTHORIA_PRODUCT_NAME` / `ELTHORIA_ENGINE_NAME` | `Elthoria` / `Elthoria engine` | Optional display-name overrides for help text, titles, and logs |
