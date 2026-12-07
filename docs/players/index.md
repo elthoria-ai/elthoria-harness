@@ -38,9 +38,9 @@ If you already play solo with pen & paper, Obsidian, or a VTT, here is how every
 | **GM Hat & Hidden Secrets** | You switch between Player Hat and GM Hat, trying not to metagame | **True Player-Safe Boundary:** Elthoria tracks hidden stealthed foes, non-omniscient NPC beliefs, and faction plots behind the screen — keeping your play dashboard and `/elthoria-recap` spoiler-free |
 | **Oracle & Random Twists** | Mythic GME Fate Chart, One Page Solo Engine, index-card d6 tables, or VTT roll-table macros | **Built-in Percentile Fate Oracle** (9 odds tiers × live 1–9 Chaos Factor, *Exceptional Yes/No*, doubles-triggered Random Events) + **Custom Weighted Tables** + **Built-in Sensory/Exploration Generators** |
 | **Character Sheet & Party Math** | Paper sheet, Pathbuilder, or VTT actor sheets + scratch HP/buff notes | **Authoritative Live Sheets:** Exact HP, AC, typed bonus stacking, buffs, spell slots, inventory, leveling, long rests, and **one-step undo** if you forget a reaction or modifier |
-| **Threads, Cast & World Clocks** | Mythic Threads/Characters lists, progress tracks, Obsidian Dataview notes | **Living World Simulation + Persistent NPCs + Lorebooks:** Factions, rumors, delayed consequences, and NPC relationships that evolve week by week (only when you advance time) |
+| **Threads, Cast & World Clocks** | Mythic Threads/Characters lists, faction turns, progress tracks, Obsidian Dataview notes | **[Living World Simulator](#how-the-world-works-elthorias-living-world-simulator) + Persistent NPCs + Lorebooks:** Deterministic realms, 12-good markets, factions, rumors, delayed consequences, and NPC relationships that evolve week by week (only when you advance time) |
 | **Hex Crawl & Battle Maps** | Graph paper, Hexographer, Owlbear Rodeo, or Foundry VTT Scenes | **Built-in Interactive Hex Board & Tactical Battle Board** inside `elthoria web` (linked hexes ↔ dungeon grids that stay persisted across sessions) — **or** connect directly to **Foundry VTT** via `elthoria-acp-bridge` |
-| **Session Log & Continuity** | Notebook, bullet shorthand, Markdown play reports | **Automatic Campaign Journal + Cross-Session Memory + `/elthoria-recap`:** Play in quick dialogue or rich prose, and resume weeks later with a 30-second spoiler-free recap |
+| **Session Log & Continuity** | Notebook, bullet shorthand, Markdown play reports | **Automatic Campaign Journal + Cross-Session Memory + `/elthoria-recap`:** Play in quick dialogue or rich prose, resume weeks later with a 30-second spoiler-free recap, and optionally plug in your **[Obsidian vault & `.kgraph`](/players/obsidian)** |
 | **Rulebooks & Solo Supplements** | Stack of PDFs open in another window (risking adventure spoilers) | **Guarded Content Workbench (`/elthoria-content`):** Extract, validate, and import your own PDF rules and encounter tables privately while quarantining GM-only text |
 
 ---
@@ -190,7 +190,7 @@ Classic solo sandboxes shine during overland exploration — moving hex by hex a
    - Own a favorite solo supplement PDF with encounter or dungeon tables? Run **`/elthoria-content`** to validate and import your own player-safe roll tables straight into your live table roller (see **[Random Tables, Fate Oracle & Generators](/gm/tables)**).
 3. **Advance time between adventures (never behind your back):**
    > *"Sera spends a week laying low in Millford Village to heal and copy the stolen maps. Advance the living world by 1 week and give me the player-safe tavern rumors and news that reach the village."*
-   - Elthoria only ticks the world calendar when you ask. Factions pursue their plans, rumors spread across regions, and your earlier choices ripple outward — while GM-only villain plots stay hidden until they cross Sera's path.
+   - Elthoria only ticks the world calendar when you ask. Factions pursue their plans, rumors spread across regions, and your earlier choices ripple outward — while GM-only villain plots stay hidden until they cross Sera's path (see **[How the World Works](#how-the-world-works-elthorias-living-world-simulator)** below).
 
 ---
 
@@ -211,6 +211,50 @@ Elthoria makes wrapping up and resuming effortless:
 In thirty seconds you get a **spoiler-free player recap** drawn from your real journal, active threads, world timeline, and Sera's live character sheet — zero scrolling through 400 messages, zero notebook archaeology, and zero accidental GM spoilers.
 
 *(Want to pick up right in the middle of an active scene? Use `elthoria chat --continue` in the terminal or click **Open / reattach play session** in `elthoria web` — see **[Running Sessions](/gm/running-sessions)**.)*
+
+---
+
+## How the World Works (Elthoria's Living World Simulator)
+
+In ordinary AI chat, the world stops existing the moment you walk out of a room. In classic pen-and-paper solo sandboxes, keeping a world alive means running **manual faction turns, clocks, and rumor tables** by hand between every adventure.
+
+Elthoria replaces both with a **deterministic Living World Simulator** running beneath your campaign. Even when you play a single lone hero, the setting around you behaves like a connected ecosystem:
+
+```text
+  1. REALMS & MARKETS        Kingdoms, wars, treasury, debt, 12-good economy (grain → mana crystals)
+           │  ▲
+           ▼  │  downward pressure / upward fallout
+  2. REGIONS & HEXES         Provinces anchored to your hex map: harvests, weather, law & unrest
+           │  ▲
+           ▼  │
+  3. TOWNS & ROOMS           Settlements, wards, taverns, barred doors & burned warehouses that stay broken
+           │  ▲
+           ▼  │
+  4. FACTIONS & HOUSES       Guilds, temples, spy rings, noble houses — plus your own patron or home base
+           │  ▲
+           ▼  │
+  5. PERSISTENT NPCs         Named cast with traits, needs, skills, memories, relationships & off-screen growth
+           │  ▲
+           ▼  │
+  6. RELICS, RUMORS & LIES   Stolen artifacts, spreading gossip (with distortion), and guarded secrets
+```
+
+### What the simulator feels like from the player's seat
+
+- **Start seeded or blank-canvas:** Generate a populated frontier directly from a hex map in one step, *or* start from a 3-sentence blank canvas and let the simulator begin tracking towns, guilds, and NPCs as your hero discovers them.
+- **Time only moves when you say so:** Choices made in a scene stick **immediately** (a barred granary door stays barred; a slain smuggler stays dead), while off-screen faction schemes, trade shortages, and seasonal weather only advance when you tell Elthoria to tick forward a week during travel or downtime.
+- **Downward pressure and upward fallout:** A border war or bad harvest pushes grain prices and unrest down into the village where you're resupplying — and conversely, exposing one corrupt harbor clerk can ripple upward to trigger a guild scandal, a watch crackdown, or a noble house crisis weeks later.
+- **Non-omniscient NPCs & spreading rumors:** NPCs don't telepathically know what you did in another town. They react to what they saw, heard through social brokers, or still mistakenly believe — until a rumor spreads or gets debunked.
+- **Traceable cause and effect (and optional "What-If?" previews):** Anytime a surprising twist lands (*"Wait, why are the Harbor Watch arresting salt merchants now?"*), you can ask Elthoria to trace the real chain of world events that caused it. And if you play in **Co-GM Mode**, you can open the **World Inspection** panel in `elthoria web` (or ask `OOC:`) to preview story choices in isolation before committing anything to canon — or keep it closed in **Pure Player Mode** to stay completely unspoiled.
+
+### Dive deeper into the Living World Simulator
+
+- **[How an Elthoria World Works](/gm/how-a-world-works)** — full plain-English tour of all six simulator layers, the 12-good economy, physical props, noble houses, and seasonal weekly ticks.
+- **[Persistent History & How Player Choices Change the World](/gm/history-and-consequences)** — how broken rooms, slow faction/NPC evolution, immediate vs. weekly reactions, and delayed compound crises turn solo choices into permanent history.
+- **[How Persistent NPCs Work](/gm/persistent-npcs)** — what attributes every NPC carries, how side characters earn recurring-cast status, off-screen skill growth, and permanent deaths.
+- **[How NPCs, Villains & Your World Make Decisions](/gm/how-npcs-and-world-think)** — how non-omniscient NPCs weigh risks, use social brokers, and react when rumors are debunked.
+- **[How Your AI GM Uses Maps & the Living World](/gm/maps-and-living-world)** — combining persisted hex maps, linked dungeon grids, and weekly simulation.
+- *(Curious how the deterministic Java engine works under the hood? See **[Living World Architecture](/concepts/world-architecture)** and **[World Simulator Data Format](/concepts/antlr-and-world-sim-format)**.)*
 
 ---
 
@@ -247,6 +291,8 @@ This gives you the best of both worlds: Foundry's rich VTT canvas on screen, and
 
 ## Where to go next
 
+- **[How an Elthoria World Works](/gm/how-a-world-works)** — deep tour of the six-layer Living World Simulator beneath your solo campaign.
+- **[Persistent History & How Player Choices Change the World](/gm/history-and-consequences)** — how immediate table actions mature into weekly faction reactions and lasting realm history.
 - **[Connecting Obsidian & Campaign Graphs (5-Level Tutorial)](/players/obsidian)** — plug your Obsidian vault into Elthoria from a 3-minute drop-in lore folder up to live REST sync and `.kgraph` knowledge-graph import/export.
 - **[Walkthrough 1: Launching Your First Campaign](/walkthroughs/first-campaign)** — step-by-step setup of your first hero and opening scene.
 - **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)** — hands-on practice with the percentile Fate Oracle, custom weighted tables, and advancing weeks.
