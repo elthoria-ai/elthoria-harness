@@ -53,7 +53,12 @@ permissions:
   contents: read
 
 env:
-  MAVEN_OPTS: -Xmx2g
+  MAVEN_OPTS: >-
+    -Xmx2g
+    -Daether.transport.http.retryHandler.count=5
+    -Daether.transport.http.retryHandler.interval=2000
+    -Daether.transport.http.retryHandler.intervalMax=15000
+    -Dmaven.wagon.http.retryHandler.count=5
 
 jobs:
   validate:
@@ -130,6 +135,23 @@ jobs:
           java -version
           mvn -version
           node -v
+
+      - name: Configure Maven Central mirror (avoid GitHub Actions HTTP 429)
+        shell: bash
+        run: |
+          mkdir -p "${HOME}/.m2"
+          cat <<'EOF' > "${HOME}/.m2/settings.xml"
+          <settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <name>Google Cloud Maven Central Mirror</name>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
 
       - name: Install kompile-graph-reasoning from GetKompile/kompile
         shell: bash
