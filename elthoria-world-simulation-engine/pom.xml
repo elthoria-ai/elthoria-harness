@@ -69,6 +69,20 @@
       <classifier>${javacpp.platform}${javacpp.platform.extension}</classifier>
       <scope>test</scope>
     </dependency>
+    <!-- OpenBLAS JNI bindings required by nd4j-native at test runtime on clean CI runners. -->
+    <dependency>
+      <groupId>org.bytedeco</groupId>
+      <artifactId>openblas</artifactId>
+      <version>0.3.31-1.5.13</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.bytedeco</groupId>
+      <artifactId>openblas</artifactId>
+      <version>0.3.31-1.5.13</version>
+      <classifier>${javacpp.platform}</classifier>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
