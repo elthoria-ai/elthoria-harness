@@ -14,6 +14,9 @@ hero:
       text: Start Playing (GM Guide)
       link: /gm/
     - theme: alt
+      text: For Solo Players
+      link: /players/
+    - theme: alt
       text: How Memory Works
       link: /gm/memory
     - theme: alt

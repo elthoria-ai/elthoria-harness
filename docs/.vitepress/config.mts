@@ -8,6 +8,7 @@ const gmSidebar = [
     collapsed: false,
     items: [
       { text: 'Start Here (GM Guide)', link: '/gm/' },
+      { text: 'For Solo Players (Player Walkthrough)', link: '/players/' },
       { text: 'AI Providers & Sign-In', link: '/gm/providers' },
       { text: 'How Your AI GM Remembers', link: '/gm/memory' },
       { text: 'How a Living World Works', link: '/gm/how-a-world-works' },
@@ -175,6 +176,7 @@ export default defineConfig({
     },
 
     nav: [
+      { text: 'For Players', link: '/players/' },
       { text: 'GM Guide', link: '/gm/', activeMatch: '^/(gm|getting-started)/' },
       { text: 'Providers', link: '/gm/providers' },
       { text: 'Memory', link: '/gm/memory' },

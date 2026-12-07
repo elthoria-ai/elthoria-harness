@@ -88,6 +88,7 @@ Read the full plain-English guide — including a *"Where should I put this?"* c
 
 ## Where to go next
 
+- **[Elthoria for Solo Players (Player Perspective Walkthrough)](/players/)** — how solo RPG players use Elthoria compared to classic pen-and-paper and VTT setups, with a full Session 0 → first adventure → hex crawl → Foundry VTT hybrid walkthrough.
 - **[Connecting an AI Provider (Subscriptions & API Keys)](/gm/providers)** — sign in with an existing subscription (ChatGPT, Claude, Gemini, GitHub Copilot, OpenCode) or a pay-as-you-go API key (OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Fireworks, Together).
 - **[How Your AI GM Remembers Your Campaign](/gm/memory)** — plain-English guide to character canon, session recall, Lorebooks, rulebooks, house rules, and keeping GM secrets spoiler-free.
 - **[How an Elthoria World Works](/gm/how-a-world-works)** — plain-English tour of the six connected world layers: realms & markets, hex regions, settlements & physical props, factions & noble houses, persistent cast, and lore/rumors.
