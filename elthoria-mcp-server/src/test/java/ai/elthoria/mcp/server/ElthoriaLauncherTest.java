@@ -800,6 +800,62 @@ class ElthoriaLauncherTest {
         assertFalse(Files.exists(elthoriaRoot.resolve("components")));
     }
 
+    @Test
+    void harnessSourceGraphAndKnowledgeMarkdownDelegateToEngineInSharedWorkspace() throws Exception {
+        assumeUnix();
+        Path capture = tempDir.resolve("wrapper-args.txt");
+        Path cwdCapture = tempDir.resolve("wrapper-cwd.txt");
+        Path envCapture = tempDir.resolve("wrapper-env.txt");
+        Path fakeKompile = executable("fake-wrapper-kompile", """
+                #!/usr/bin/env bash
+                printf '%s\\n' "$@" > "$ELTHORIA_CAPTURE"
+                pwd -P > "$ELTHORIA_CWD_CAPTURE"
+                printf '%s\\n%s\\n%s\\n' \\
+                  "${KOMPILE_CHAT_ADDRESS:-}" "${SERVER_ADDRESS:-}" \\
+                  "${KOMPILE_MCP_TRUSTED_WORKSPACE:-}" > "$ELTHORIA_ENV_CAPTURE"
+                """);
+        Path home = tempDir.resolve("wrapper-home");
+        Path workspace = home.resolve("kompile-harness");
+        Map<String, String> env = Map.of(
+                "ELTHORIA_KOMPILE", fakeKompile.toString(),
+                "ELTHORIA_HOME", home.toString(),
+                "ELTHORIA_CAPTURE", capture.toString(),
+                "ELTHORIA_CWD_CAPTURE", cwdCapture.toString(),
+                "ELTHORIA_ENV_CAPTURE", envCapture.toString(),
+                "SERVER_ADDRESS", "0.0.0.0",
+                "KOMPILE_CHAT_ADDRESS", "0.0.0.0");
+
+        ProcessResult harnessWeb = run(List.of("bash", launcher().toString(), "harness", "--web-port", "9182"), env);
+        assertEquals(0, harnessWeb.exitCode(), harnessWeb.output());
+        assertEquals(List.of("chat", "--web", "--working-dir", workspace.toRealPath().toString(), "--web-port", "9182"),
+                Files.readAllLines(capture));
+        assertEquals(List.of("127.0.0.1", "127.0.0.1", workspace.toRealPath().toString()),
+                Files.readAllLines(envCapture));
+
+        ProcessResult harnessChat = run(List.of("bash", launcher().toString(), "harness", "chat", "--continue"), env);
+        assertEquals(0, harnessChat.exitCode(), harnessChat.output());
+        assertEquals(List.of("chat", "--working-dir", workspace.toRealPath().toString(), "--continue"),
+                Files.readAllLines(capture));
+
+        ProcessResult sourceResult = run(List.of("bash", launcher().toString(), "source", "ingest", "obsidian", "--local", "--path", "/tmp/vault"), env);
+        assertEquals(0, sourceResult.exitCode(), sourceResult.output());
+        assertEquals(List.of("auth", "source", "ingest", "obsidian", "--local", "--path", "/tmp/vault"),
+                Files.readAllLines(capture));
+        assertEquals(workspace.toRealPath().toString(), Files.readString(cwdCapture).trim());
+
+        ProcessResult graphResult = run(List.of("bash", launcher().toString(), "graph", "import", "--file=world.kgraph", "--format=kgraph"), env);
+        assertEquals(0, graphResult.exitCode(), graphResult.output());
+        assertEquals(List.of("graph", "import", "--file=world.kgraph", "--format=kgraph"),
+                Files.readAllLines(capture));
+        assertEquals(workspace.toRealPath().toString(), Files.readString(cwdCapture).trim());
+
+        ProcessResult markdownResult = run(List.of("bash", launcher().toString(), "knowledge", "markdown", "list", "--store=obsidian", "--path=/tmp/vault"), env);
+        assertEquals(0, markdownResult.exitCode(), markdownResult.output());
+        assertEquals(List.of("knowledge", "markdown", "list", "--store=obsidian", "--path=/tmp/vault"),
+                Files.readAllLines(capture));
+        assertEquals(workspace.toRealPath().toString(), Files.readString(cwdCapture).trim());
+    }
+
     private void createDistributionFixture(Path dist, String... appEntries) throws IOException {
         Files.createDirectories(dist.resolve("bin"));
         Files.createDirectories(dist.resolve("lib"));

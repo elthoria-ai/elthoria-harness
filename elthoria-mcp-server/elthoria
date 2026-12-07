@@ -109,12 +109,15 @@ $ELTHORIA_ENGINE_NAME Game Master harness.
 Commands:
   chat [ARGS...]     Start the $ELTHORIA_ENGINE_NAME chat with the Elthoria GM role (default).
   web [ARGS...]      Open trusted-local play chat with one persistent game runtime.
+  harness [web|chat] Open the full underlying $ELTHORIA_ENGINE_NAME harness (Obsidian, sources, graphs, integrations).
   auth [ARGS...]     Sign in, list, or switch remote AI providers (OAuth subscriptions & API keys).
+  source [ARGS...]   Manage external source & Obsidian/NoteSync connections against this workspace.
+  graph [ARGS...]    Inspect, query, import, export, or merge workspace knowledge graphs (.kgraph / JSON).
   acp [ARGS...]      Expose Elthoria over Agent Client Protocol v1 (stdio, or --ws for VTTs like Foundry).
   spin build [ARGS]  Assemble a full .kspin with the embedded runtime and all components.
   exec PROMPT...     Run one non-interactive GM turn through the $ELTHORIA_ENGINE_NAME chat.
   crawl [ARGS...]    Crawl the managed local source folder.
-  knowledge paths    Print the shared folder-local knowledge paths and id.
+  knowledge [CMD]    Manage workspace knowledge (paths | markdown [ARGS...]).
   project [ARGS...]  Run a project command against the shared workspace.
   server [ARGS...]   Run the full Elthoria MCP server (stdio or SSE).
   doctor             Verify the engine, harness templates, and server artifacts.
@@ -128,6 +131,9 @@ Examples:
   elthoria crawl --pipeline-id standard-text
   elthoria chat --model gpt-5.2-codex
   elthoria web --web-port 9181 --open-browser
+  elthoria harness --web-port 9182 --open-browser
+  elthoria source ingest obsidian --local --path ~/Documents/MyCampaignVault
+  elthoria graph stats
   elthoria server --transport stdio
   elthoria server --transport sse --port 8083
 
@@ -777,6 +783,54 @@ run_chat() {
         "$@"
 }
 
+run_harness() {
+    local kompile subcommand="web"
+    if [ "$#" -gt 0 ]; then
+        case "$1" in
+            web|chat)
+                subcommand="$1"
+                shift
+                ;;
+            -*)
+                subcommand="web"
+                ;;
+            *)
+                echo "error: unknown harness mode: $1 (supported: web, chat)" >&2
+                return 2
+                ;;
+        esac
+    fi
+    reject_chat_identity_options "$@"
+    kompile="$(find_kompile)"
+    prepare_harness "$kompile"
+    export KOMPILE_MCP_TRUSTED_WORKSPACE="$ELTHORIA_HARNESS_DIR"
+    export KOMPILE_CHAT_ADDRESS=127.0.0.1 SERVER_ADDRESS=127.0.0.1
+    if [ "$subcommand" = "web" ]; then
+        exec "$kompile" chat --web \
+            --working-dir "$ELTHORIA_HARNESS_DIR" \
+            "$@"
+    fi
+    exec "$kompile" chat \
+        --working-dir "$ELTHORIA_HARNESS_DIR" \
+        "$@"
+}
+
+run_source() {
+    local kompile
+    kompile="$(find_kompile)"
+    prepare_harness "$kompile"
+    cd "$ELTHORIA_WORKSPACE"
+    exec "$kompile" auth source "$@"
+}
+
+run_graph() {
+    local kompile
+    kompile="$(find_kompile)"
+    prepare_harness "$kompile"
+    cd "$ELTHORIA_WORKSPACE"
+    exec "$kompile" graph "$@"
+}
+
 print_knowledge_paths() {
     printf 'workspace=%s\n' "$ELTHORIA_KNOWLEDGE_WORKSPACE"
     printf 'sources=%s\n' "$ELTHORIA_KNOWLEDGE_SOURCES_DIR"
@@ -1133,10 +1187,22 @@ case "$command_name" in
         shift
         run_web_chat "$@"
         ;;
+    harness)
+        shift
+        run_harness "$@"
+        ;;
     auth)
         shift
         kompile="$(find_kompile)"
         exec "$kompile" auth "$@"
+        ;;
+    source|sources)
+        shift
+        run_source "$@"
+        ;;
+    graph)
+        shift
+        run_graph "$@"
         ;;
     acp)
         shift
@@ -1160,8 +1226,15 @@ case "$command_name" in
                 prepare_harness "$kompile"
                 print_knowledge_paths
                 ;;
+            markdown)
+                shift
+                kompile="$(find_kompile)"
+                prepare_harness "$kompile"
+                cd "$ELTHORIA_WORKSPACE"
+                exec "$kompile" knowledge markdown "$@"
+                ;;
             *)
-                echo "error: unknown knowledge command: $1 (supported: paths)" >&2
+                echo "error: unknown knowledge command: $1 (supported: paths, markdown)" >&2
                 exit 2
                 ;;
         esac

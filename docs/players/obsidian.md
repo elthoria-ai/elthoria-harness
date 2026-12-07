@@ -1,0 +1,331 @@
+# Connecting Obsidian to Elthoria (Step-by-Step Tutorial)
+
+Many solo RPG players and Game Masters already live inside **Obsidian** — keeping campaign wikis, NPC dossiers, hex notes, session journals, `[[wikilinks]]`, and visual relationship graphs in a local Markdown vault.
+
+Because Elthoria Harness runs on top of the bundled Kompile engine, you can connect Obsidian **wholly through Elthoria** — using the browser **Web Harness** (`elthoria harness`), in-chat slash commands (`/integrations`), your running AI agent, and clean `elthoria` wrapper commands — without installing a separate Kompile CLI or copying notes around by hand.
+
+This tutorial walks through **five progressive levels of integration**, starting with a 3-minute zero-plugin setup and building up to live vault sync, `.kgraph` knowledge-graph import/export, and multi-hop graph reasoning over your campaign world.
+
+| Level | What you unlock | Setup time | Plugins / extras needed |
+| --- | --- | --- | --- |
+| **[Level 1](#level-1-drop-in-obsidian-notes-zero-plugins)** | Make your Obsidian lore & session notes searchable in live play | ~3 min | None |
+| **[Level 2](#level-2-connect-your-vault-in-the-web-harness-typed-obsidian-crawl)** | Register your real Obsidian vault in place via the Web Harness UI or chat agent, with automatic `.obsidian/` & spoiler exclusions | ~5 min | None |
+| **[Level 3](#level-3-live-obsidian-local-rest-api-two-way-notesync)** | Encrypted Local REST API connection, live vault watching, and two-way frontmatter-safe note sync | ~10 min | Obsidian **Local REST API** plugin (optional) |
+| **[Level 4](#level-4-importing-merging-reasoning-over-campaign-graphs-kgraph-json)** | Import existing `.kgraph` or JSON graphs, merge setting graphs, curate extracted entities, and run multi-hop relationship reasoning | ~10 min | None |
+| **[Level 5](#level-5-exporting-graphs-round-tripping-to-obsidian-graph-view-dual-pane-play)** | Export full-fidelity `.kgraph` backups, visualize campaign webs in Obsidian Graph View, and run a dual-pane solo/VTT desk | ~5 min | Optional Foundry VTT |
+
+---
+
+## Before You Start: Mental Model & Spoiler Safety
+
+Keeping one clear boundary between **Obsidian** and **Elthoria** prevents spoilers and canon drift:
+
+- **Obsidian owns your personal notebook & visual wiki:** Worldbuilding notes, campaign essays, custom tables, `[[wikilinks]]`, Dataview dashboards, and visual Graph View.
+- **Elthoria owns live game canon & indexed search:** Authoritative character sheets, HP, combat math, living-world state, and your workspace's unified knowledge base (`kompile-harness-knowledge` + `graph.kgraph`).
+
+### Recommended vault folder layout (spoiler-safe by design)
+
+Split your Obsidian vault into two top-level folders before connecting it:
+
+```text
+MyCampaignVault/
+├── Player-Safe/
+│   ├── Locations/       # Towns, taverns, roads the hero knows
+│   ├── NPCs/            # People you have met (public facts & impressions)
+│   ├── Factions/        # Guilds, noble houses, public rumors
+│   ├── House-Rules/     # Solo table rules & custom mechanics
+│   └── Sessions/        # Session logs & recaps
+└── GM-Secrets/          # Unrevealed plots, dungeon traps, villain motives
+```
+
+> [!WARNING]
+> **Keep `GM-Secrets/` out of shared retrieval.** Search topics in a knowledge base are **not** access controls. Anything crawled into `kompile-harness-knowledge` can surface in general lore lookup, so exclude `GM-Secrets/**` from shared crawls (Level 2) or copy only `Player-Safe/` (Level 1). Also never symlink `~/.elthoria/kompile-harness/data/input_documents/elthoria` — Elthoria enforces a regular-file `NOFOLLOW` check on managed source directories.
+
+### Two Web Modes in Elthoria (When to Use Each)
+
+| Command | Mode | Best for |
+| --- | --- | --- |
+| **`elthoria web --web-port 9181 --open-browser`** | **Play Table** *(locked-down GM play + Tactical/Hex/World Play Panels)* | Running live RPG sessions with spoiler-safe play panels and `/elthoria-play`, `/elthoria-turn`, `/elthoria-recap` |
+| **`elthoria harness --web-port 9182 --open-browser`** | **Full Underlying Harness** *(same `~/.elthoria/kompile-harness` workspace)* | Connecting Obsidian vaults in the browser UI (**Connections → Obsidian**), configuring Sources/NoteSync, and letting your agent run `integrations`, typed `OBSIDIAN` crawls, `graph_import`, and `graph_export` |
+
+Both modes share the **exact same workspace, knowledge base (`kompile-harness-knowledge`), and `graph.kgraph`** — configure and index your vault in `elthoria harness`, and your GM table in `elthoria web` (or `elthoria`) searches it immediately.
+
+---
+
+## Level 1: Drop-In Obsidian Notes (Zero Plugins)
+
+If you just want your AI Game Master to remember the lore notes you already wrote in Obsidian, start here — no plugins, no REST tokens, no configuration files.
+
+### 1. Find your managed lore folder
+
+```bash
+elthoria knowledge paths
+```
+
+This prints your workspace's authoritative paths, including:
+- `sources=/home/<you>/.elthoria/kompile-harness/data/input_documents/elthoria`
+- `knowledge_base=kompile-harness-knowledge`
+- `graph=/home/<you>/.elthoria/kompile-harness/data/crawls/kompile-harness-knowledge/graph.kgraph`
+
+### 2. Copy your `Player-Safe/` Markdown notes in
+
+Copy (don't symlink) your player-safe Obsidian folders into a subfolder inside `sources`:
+
+```bash
+cp -r ~/Documents/MyCampaignVault/Player-Safe \
+  ~/.elthoria/kompile-harness/data/input_documents/elthoria/obsidian-lore
+```
+
+### 3. Crawl and index your notes
+
+```bash
+elthoria crawl
+```
+
+Elthoria reads every Markdown file, splits it into searchable chunks, indexes it for hybrid retrieval, and extracts entities and relationships into `graph.kgraph`.
+
+### 4. Test it live at your table
+
+Open `elthoria web --web-port 9181 --open-browser` (or `elthoria`) and ask:
+
+> *`/elthoria-rules` Search my campaign notes for everything we established about the Dockmasters Guild and Greywater Harbor.*
+
+Your AI GM queries `kompile-harness-knowledge` directly and cites your actual Obsidian notes instead of inventing contradictory lore.
+
+---
+
+## Level 2: Connect Your Vault in the Web Harness (Typed `OBSIDIAN` Crawl)
+
+Tired of copying files every time you edit a note in Obsidian? Connect your real Obsidian vault **in place** using the Web Harness UI or your chat agent.
+
+### Option A — Point-and-click in the Web Harness (`elthoria harness`)
+
+1. Launch the full Elthoria Web Harness:
+   ```bash
+   elthoria harness --web-port 9182 --open-browser
+   ```
+2. Open **Connections → Provider Accounts & Sign-In** and select the **Obsidian** tab.
+3. Under **Add / Update Obsidian Vault**:
+   - **Profile name:** e.g. `campaign`
+   - **Local vault directory path:** click **`Browse…`** and choose your Obsidian vault folder (e.g. `~/Documents/MyCampaignVault`)
+   - Check **Enabled** (and optionally **Auto-watch vault** + sync interval)
+   - Click **Save Obsidian Vault**
+
+Your vault profile is stored locally in `~/.kompile/config/obsidian-vaults.json`.
+
+### Option B — Let your chat agent or `/integrations` configure it
+
+Inside **`elthoria harness`** (browser chat) or **`elthoria harness chat`** (terminal), you can configure the vault right from the conversation:
+
+- **Direct slash command:**
+  ```text
+  /integrations obsidian set campaign path=~/Documents/MyCampaignVault watch=true interval=15
+  /integrations obsidian
+  ```
+- **Or simply ask the agent in plain English:**
+  > *"Register my Obsidian vault at `~/Documents/MyCampaignVault` as profile `campaign`, then run a local `OBSIDIAN` crawl of `Player-Safe/**` while excluding `GM-Secrets/**`."*
+
+Behind the scenes, the agent calls the non-secret `integrations` tool (`obsidian_configure`) and `crawl_documents` with `sourceType: "OBSIDIAN"`, which **automatically excludes** `**/.obsidian/**`, `**/.trash/**`, and `**/.git/**` while indexing your Markdown notes and building `graph.kgraph`.
+
+### Option C — One-line CLI shortcut (`elthoria source`)
+
+If you prefer scripting a quick refresh before game night:
+
+```bash
+elthoria source ingest obsidian --local --path ~/Documents/MyCampaignVault/Player-Safe
+```
+
+### Writing Obsidian notes that produce sharp RAG & graph results
+
+Elthoria's Obsidian converter (`ObsidianFrontmatterConverter`) preserves your existing YAML frontmatter (`aliases`, `cssclasses`, Dataview fields) and parses `[[wikilinks]]` and `#tags`. A lightweight template like this gives both Obsidian and Elthoria maximum signal:
+
+```markdown
+---
+type: npc
+faction: Dockmasters Guild
+location: Greywater Harbor
+aliases: [Old Tobin, The Harbor Clerk]
+tags: [npc, greywater, player-safe]
+---
+
+# Tobin Vance
+
+Nervous night clerk at the [[Greywater Archive]]. Owes a gambling debt to
+[[Captain Varek]] of the [[Dockmasters Guild]], though he secretly warned
+[[Sera Vane]] about the midnight audit.
+```
+
+You can also read or append notes directly from scripts without breaking frontmatter using `elthoria knowledge markdown`:
+
+```bash
+# List and read notes in your vault
+elthoria knowledge markdown list --store=obsidian --path=~/Documents/MyCampaignVault/Player-Safe
+
+# Create a frontmatter-safe session note right into your vault
+elthoria knowledge markdown create --store=obsidian \
+  --path=~/Documents/MyCampaignVault/Player-Safe/Sessions \
+  --title="Session 04 — The Red Wax Note" \
+  --content="Sera found her mentor's seal inside the [[Greywater Archive]]." \
+  --tags=session,greywater --with-frontmatter
+```
+
+---
+
+## Level 3: Live Obsidian Local REST API & Two-Way NoteSync
+
+If you keep Obsidian open while playing and want live read/write sync (or automatic file watching via Crawl Manager NoteSync), add the optional **Obsidian Local REST API** plugin.
+
+### 1. Enable the plugin in Obsidian
+
+1. In Obsidian, open **Settings → Community Plugins → Browse** and install **Local REST API**.
+2. Enable it and copy its **API Key** and local URL (default: `https://127.0.0.1:27124`).
+
+### 2. Save the encrypted token in Elthoria (never in plaintext or chat)
+
+Secrets and API tokens are **never** accepted by AI tool calls or stored in `obsidian-vaults.json`. Save the token securely in one of two ways:
+
+- **In `elthoria harness` (Web UI):** Open **Connections → Provider Accounts & Sign-In → Obsidian**, click **Edit** on your `campaign` vault, paste the **Local REST API URL** (`https://127.0.0.1:27124`) and **Local REST API Token**, and click **Save Obsidian Vault**.
+- **In chat REPL:** Run the masked interactive prompt:
+  ```text
+  /integrations obsidian-token campaign
+  ```
+
+The token is stored encrypted in Kompile's `CredentialStore` under `obsidian-rest`.
+
+### 3. Enable live watching & bidirectional NoteSync
+
+When running with Crawl Manager NoteSync enabled, toggle live Obsidian sync right inside the **Obsidian** tab (**Crawl Manager NoteSync Server** card) or via `/integrations` / `elthoria source`:
+
+```text
+# Inside chat (elthoria harness / elthoria harness chat):
+/integrations sync-config obsidian=true watch=true
+/integrations sync-connections 1
+/integrations sync-test 1
+/integrations sync-trigger 1 --pull-only --yes
+```
+
+Or via the `elthoria source` wrapper:
+
+```bash
+elthoria source sync-config --obsidian-enabled=true --obsidian-watch=true
+elthoria source connect obsidian \
+  --fact-sheet-id 1 \
+  --scope ~/Documents/MyCampaignVault/Player-Safe \
+  --api-url https://127.0.0.1:27124 \
+  --token-stdin --enable
+```
+
+When notes sync back to Obsidian, Elthoria attaches non-destructive frontmatter metadata (`kompile_note_id`, `kompile_fact_sheet`, `tags`, `updated`) while keeping all of your existing Dataview fields, aliases, and `[[wikilinks]]` untouched.
+
+---
+
+## Level 4: Importing, Merging & Reasoning Over Campaign Graphs (`.kgraph` & JSON)
+
+Every crawl of your Obsidian vault automatically builds and updates your workspace's persistent knowledge graph at:
+
+```text
+~/.elthoria/kompile-harness/data/crawls/kompile-harness-knowledge/graph.kgraph
+```
+
+At Level 4, you go beyond text search and treat your campaign world as a **queryable relationship graph** — importing pre-built setting graphs, merging vaults, curating entities, and running multi-hop reasoning right inside chat.
+
+### 1. Ask multi-hop graph questions in live play
+
+In **either** `elthoria web` or `elthoria harness`, your agent already has `graph_search`, `knowledge_graph`, and `graph_reasoning_query` wired directly to `graph.kgraph`:
+
+> *"Using the campaign knowledge graph, trace the shortest relationship path between **Tobin Vance** and the **South Beacon Smugglers**, and list every faction connected to Greywater Harbor."*
+
+### 2. Import an existing `.kgraph` archive (full fidelity)
+
+Have a shared setting `.kgraph` from another machine, a friend's campaign, or a previous backup? `.kgraph` is Kompile's full-fidelity round-trip format — preserving nodes, edges, confidence scores, learned weights, and embeddings.
+
+- **Ask your agent inside `elthoria harness`:**
+  > *"Import `/path/to/greywater-setting.kgraph` into my workspace knowledge graph using `graph_import`, then summarize the top factions and hubs."*
+- **Or run the `elthoria graph` wrapper:**
+  ```bash
+  elthoria graph import --file=/path/to/greywater-setting.kgraph --format=kgraph
+  elthoria graph stats
+  ```
+
+### 3. Import & merge structured JSON graphs (from Obsidian exports or custom scripts)
+
+If you exported a node/edge graph from an Obsidian community plugin (such as Dataview, Juggl, or a custom Markdown-link script) into JSON, import and deduplicate-merge it straight into your campaign graph:
+
+```bash
+# Import a JSON node/edge graph
+elthoria graph import --file=~/Documents/MyCampaignVault/vault-graph.json --format=json
+
+# Merge two setting graphs with automatic deduplication
+elthoria graph merge --files=frontier-regions.json,harbor-factions.json
+```
+
+### 4. Inspect, query & curate your campaign graph
+
+```bash
+# Inspect statistics, search entities, and find shortest paths
+elthoria graph stats
+elthoria graph search --query="Dockmasters Guild"
+elthoria graph communities
+elthoria graph query "MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 25"
+
+# Review LLM-extracted entity proposals before making them canon
+elthoria graph proposals list
+elthoria graph proposals accept --id=<proposal-id>
+elthoria graph proposals reject --id=<proposal-id>
+```
+
+---
+
+## Level 5: Exporting Graphs, Round-Tripping to Obsidian Graph View & Dual-Pane Play
+
+### 1. Checkpoint & export your campaign graph
+
+Before major story arcs — or whenever you want to back up or share your world — export your graph from chat or via `elthoria graph`:
+
+- **Ask your agent inside `elthoria harness`:**
+  > *"Export the current knowledge graph to `~/Backups/salt-and-survey-week-12.kgraph` using `graph_export` (and also save a `png` snapshot)."*
+- **Or run `elthoria graph export`:**
+  ```bash
+  # Full-fidelity round-trip archive (structure + confidence + embeddings + learned state)
+  elthoria graph export --output=~/Backups/salt-and-survey.kgraph
+
+  # Structural exports for external visualization tools (Gephi, yEd, custom scripts)
+  elthoria graph export --output=~/Backups/salt-and-survey.graphml --format=graphml
+  elthoria graph export --output=~/Backups/salt-and-survey.json    --format=json
+  ```
+
+### 2. Visualizing your graph in Obsidian's native Graph View
+
+Kompile's `kompile-knowledge-graph` library also ships `ObsidianVaultExporter`, which renders any portable graph into an Obsidian-ready folder layout:
+
+```text
+obsidian-vault/
+├── index.md                 # Overview grouped by entity type with [[entities/...]] links
+└── entities/
+    ├── Dockmasters_Guild.md # YAML frontmatter (id, type, tags) + Outgoing/Incoming [[wikilinks]]
+    ├── Greywater_Harbor.md
+    └── Tobin_Vance.md
+```
+
+Opening that exported folder (or dropping generated entity notes into a `Graph-Export/` subfolder of your vault) lights up Obsidian's **Graph View** with every extracted NPC, faction, location, and relationship edge.
+
+### 3. The recommended dual-pane solo & GM desk
+
+Once you've wired Levels 1–4, here is the cleanest everyday loop for solo players and GMs:
+
+1. **Left monitor / window — Obsidian:** Keep your `Player-Safe/` campaign wiki, Graph View, and personal session scratchpad open while you play.
+2. **Right monitor / window — `elthoria web`** *(or **Foundry VTT** connected via `elthoria acp --ws`)*: Run live turns with `/elthoria-play`, `/elthoria-turn`, interactive Tactical/Hex Play Panels, and spoiler-free `/elthoria-recap`.
+3. **Between sessions (30 seconds):**
+   - Drop your `/elthoria-recap` summary into `Player-Safe/Sessions/Session-XX.md` in Obsidian.
+   - Re-index updated vault notes in `elthoria harness` (or run `elthoria source ingest obsidian --local --path ...` / `elthoria crawl`).
+   - Optionally checkpoint `elthoria graph export --output=~/Backups/campaign.kgraph` alongside your `ELTHORIA_HOME` backup.
+
+---
+
+## Where to go next
+
+- **[Elthoria for Solo Players](/players/)** — full player-perspective walkthrough from Session 0 through hex crawls and Foundry VTT.
+- **[How Your AI GM Remembers Your Campaign](/gm/memory)** — how your Obsidian bookshelf fits alongside live character canon, session recall, Lorebooks, and house rules.
+- **[Campaign Save Files, Backups & Moving Machines](/gm/campaign-saves)** — full cold-backup guide for `ELTHORIA_HOME` (`elthoria.mv.db`, `graph.kgraph`, and workspace files).
+- **[CLI & Launcher Reference](/reference/cli-and-launcher)** — complete reference for `elthoria harness`, `elthoria source`, `elthoria graph`, `elthoria knowledge`, and `elthoria crawl`.
+- **[Upstream Kompile Knowledge & Graph Docs ↗](https://getkompile.github.io/kompile/concepts/graphs-and-reasoning)** — deeper technical documentation on `.kgraph`, ontologies, and graph reasoning.

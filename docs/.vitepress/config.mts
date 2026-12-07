@@ -9,6 +9,7 @@ const gmSidebar = [
     items: [
       { text: 'Start Here (GM Guide)', link: '/gm/' },
       { text: 'For Solo Players (Player Walkthrough)', link: '/players/' },
+      { text: 'Connecting Obsidian & Graphs', link: '/players/obsidian' },
       { text: 'AI Providers & Sign-In', link: '/gm/providers' },
       { text: 'How Your AI GM Remembers', link: '/gm/memory' },
       { text: 'How a Living World Works', link: '/gm/how-a-world-works' },

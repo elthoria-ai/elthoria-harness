@@ -16,12 +16,15 @@ Usage: elthoria [COMMAND] [ARGS...]
 | --- | --- | --- |
 | `chat [ARGS...]` *(default)* | Start interactive Kompile chat preloaded with the `elthoria-gm` role, skills, `.mcp.json`, and pinned play dashboard | `elthoria` or `elthoria chat --model gpt-5.6-sol` |
 | `web [ARGS...]` | Open trusted-local browser play chat with one persistent game runtime | `elthoria web --web-port 9181 --open-browser` |
+| `harness [web\|chat] [ARGS...]` | Open the full underlying harness (`web` default, or `chat`) against the shared `~/.elthoria/kompile-harness` workspace with the **Obsidian** tab, Sources, `/integrations`, and full agent graph/crawl tools (see [Connecting Obsidian & Graphs](/players/obsidian)) | `elthoria harness --web-port 9182 --open-browser` |
 | `auth [ARGS...]` | Sign in, list, switch, or log out of remote AI providers (OAuth subscriptions & API keys — see [Connecting an AI Provider](/gm/providers)) | `elthoria auth login` or `elthoria auth list` |
+| `source [ARGS...]` *(alias `sources`)* | Manage external source, Obsidian vault ingestion, and NoteSync connections against the shared workspace | `elthoria source ingest obsidian --local --path ~/Documents/MyCampaignVault/Player-Safe` |
+| `graph [ARGS...]` | Inspect, query, import, export, or merge workspace knowledge graphs (`.kgraph`, JSON, GraphML, Cypher, entity proposals) | `elthoria graph import --file=world.kgraph --format=kgraph` |
 | `acp [ARGS...]` | Expose Elthoria over Agent Client Protocol (ACP) v1 on stdio, or pass `--ws` for a localhost WebSocket bridge for Foundry VTT and other browser VTTs (see [Connecting Foundry VTT & Other VTTs](/gm/vtt)) | `elthoria acp --ws --port 9188` |
 | `exec PROMPT...` | Run one non-interactive GM turn through Kompile chat (supports default streaming `text`, `--json` / `--output-format stream-json`, `--output-last-message`, `--timeout`, `--resume`, and provider overrides — see [Headless & Streaming Mode](/reference/streaming-and-headless)) | `elthoria exec --output-format stream-json "/elthoria-recap"` |
 | `server [ARGS...]` | Run the headless Elthoria MCP server over `stdio` or `sse` with safe local defaults (H2 console disabled, timed world advancement off) | `elthoria server --transport stdio --port 0` |
 | `crawl [ARGS...]` | Run Kompile's offline crawl against the managed `data/input_documents/elthoria/` source directory | `elthoria crawl --pipeline-id standard-text` |
-| `knowledge paths` | Print the resolved shared workspace, source directory, knowledge-base ID, crawl directory, and `graph.kgraph` path | `elthoria knowledge paths` |
+| `knowledge [paths\|markdown]` | Print shared workspace knowledge paths (`paths`) or run frontmatter-safe Markdown/Obsidian CRUD (`markdown`) | `elthoria knowledge paths` or `elthoria knowledge markdown list --store=obsidian --path=...` |
 | `project [ARGS...]` | Run a Kompile `project` command against the shared workspace | `elthoria project crawl-list` |
 | `spin build [ARGS...]` | Assemble a self-contained `.kspin` archive with embedded Kompile runtime, bundled Java, and Elthoria payloads | `elthoria spin build --runtime-dir /releases/kompile-full --output /releases/elthoria-1.0.kspin` |
 | `doctor` | Verify the resolved Kompile executable, harness templates, workspace wiring, and server artifacts | `elthoria doctor` |

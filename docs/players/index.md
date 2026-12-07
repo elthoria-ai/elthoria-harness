@@ -247,6 +247,7 @@ This gives you the best of both worlds: Foundry's rich VTT canvas on screen, and
 
 ## Where to go next
 
+- **[Connecting Obsidian & Campaign Graphs (5-Level Tutorial)](/players/obsidian)** — plug your Obsidian vault into Elthoria from a 3-minute drop-in lore folder up to live REST sync and `.kgraph` knowledge-graph import/export.
 - **[Walkthrough 1: Launching Your First Campaign](/walkthroughs/first-campaign)** — step-by-step setup of your first hero and opening scene.
 - **[Walkthrough 3: Living World, Oracle & Custom Tables](/walkthroughs/living-world-and-oracle)** — hands-on practice with the percentile Fate Oracle, custom weighted tables, and advancing weeks.
 - **[Walkthrough 4: Hex Crawls, Dungeons & Persisted Boards](/walkthroughs/maps-and-exploration)** — exploring overland hexes and linking persistent dungeon battle grids.
