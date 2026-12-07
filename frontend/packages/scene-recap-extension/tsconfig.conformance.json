@@ -1,0 +1,40 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "noEmit": true,
+    "paths": {
+      "@elthoria/scene-journal": [
+        "../scene-journal/dist/index"
+      ],
+      "@elthoria/player-core": [
+        "../player-core/dist/types/index"
+      ],
+      "@elthoria/player-core/plugin": [
+        "../player-core/dist/types/plugin/index"
+      ],
+      "@elthoria/media": [
+        "../media/dist/index"
+      ],
+      "@elthoria/world-travel": [
+        "../world-travel/dist/index"
+      ],
+      "@elthoria/world-simulation-api/read-api": [
+        "../world-simulation-api/dist/types/read-api/index"
+      ],
+      "@elthoria/world-simulation-api/command-api": [
+        "../world-simulation-api/dist/types/command-api/index"
+      ],
+      "@elthoria/scene-recap-extension": [
+        "./dist/index"
+      ]
+    },
+    "types": [
+      "node"
+    ],
+    "useDefineForClassFields": false
+  },
+  "files": [
+    "./test/external-scene-recap-extension.conformance.ts"
+  ]
+}

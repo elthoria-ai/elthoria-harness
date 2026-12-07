@@ -51,6 +51,7 @@ campaign-builder/node_modules/.*
 !elthoria-mcp-server/src/main/harness/.kompile/
 !elthoria-mcp-server/src/main/harness/.kompile/**
 /data/
+/elthoria-mcp-server/data/
 /config/
 /scripts/
 /kompile.project.json

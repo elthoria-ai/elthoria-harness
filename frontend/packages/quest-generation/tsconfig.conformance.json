@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "noEmit": true,
+    "paths": {
+      "@elthoria/quest-generation": [
+        "./dist/index"
+      ]
+    },
+    "types": [
+      "node"
+    ],
+    "useDefineForClassFields": false
+  },
+  "files": [
+    "./test/external-quest-generation.conformance.ts"
+  ]
+}

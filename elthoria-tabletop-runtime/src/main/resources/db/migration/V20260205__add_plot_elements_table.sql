@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS plot_elements (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    game_id BIGINT,
+    title VARCHAR(255),
+    description TEXT,
+    element_type VARCHAR(50),
+    status VARCHAR(50) DEFAULT 'proposed',
+    act_number INT,
+    scene_number INT,
+    raw_proposal_json TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP,
+    parent_element_id BIGINT,
+    priority INT,
+    hooks TEXT,
+    consequences TEXT,
+    estimated_sessions INT,
+    tags TEXT,
+    session_id VARCHAR(255),
+    message_id VARCHAR(255)
+);

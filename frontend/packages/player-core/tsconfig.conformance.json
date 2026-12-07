@@ -1,0 +1,40 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "noEmit": true,
+    "paths": {
+      "@elthoria/player-core": [
+        "./dist/types/index"
+      ],
+      "@elthoria/player-core/plugin": [
+        "./dist/types/plugin/index"
+      ],
+      "@elthoria/player-core/plugin-host": [
+        "./dist/types/plugin-host/index"
+      ],
+      "@elthoria/media": [
+        "../media/dist/index"
+      ],
+      "@elthoria/scene-journal": [
+        "../scene-journal/dist/index"
+      ],
+      "@elthoria/world-simulation-api/read-api": [
+        "../world-simulation-api/dist/types/read-api/index"
+      ],
+      "@elthoria/world-simulation-api/command-api": [
+        "../world-simulation-api/dist/types/command-api/index"
+      ],
+      "@elthoria/world-travel": [
+        "../world-travel/dist/index"
+      ]
+    },
+    "types": [
+      "node"
+    ],
+    "useDefineForClassFields": false
+  },
+  "files": [
+    "./test/external-adapter.conformance.ts"
+  ]
+}

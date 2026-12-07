@@ -93,6 +93,13 @@ class LauncherArtifactBoundaryTest(unittest.TestCase):
         self.assertEqual(f"{bundled}/elthoria-mcp-server.jar:{bundled}/deps/*:{bundled}/elthoria-app.jar",
                          arguments[arguments.index("-cp") + 1])
 
+    def test_self_contained_tabletop_runtime_launches_without_game_jar(self):
+        (self.libs / "elthoria-tabletop-runtime-1.0-SNAPSHOT.jar").touch()
+        result = self.run_launcher()
+        self.assertEqual(0, result.returncode, result.stderr)
+        arguments = self.arguments()
+        self.assertEqual(f"{self.server}:{self.libs}/*", arguments[arguments.index("-cp") + 1])
+
 
 if __name__ == "__main__":
     unittest.main()

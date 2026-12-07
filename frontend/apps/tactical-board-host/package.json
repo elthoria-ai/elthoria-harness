@@ -1,0 +1,13 @@
+{
+  "name": "@elthoria/tactical-board-host",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone zero-Angular browser host for Elthoria persisted tactical boards.",
+  "type": "module",
+  "dependencies": {
+    "@elthoria/tactical-grid": "0.1.0",
+    "@elthoria/tactical-grid-view": "1.0.0",
+    "@elthoria/world-simulation-api": "1.0.0",
+    "@elthoria/world-simulation-http": "1.0.0"
+  }
+}

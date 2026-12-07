@@ -22,8 +22,7 @@
   </properties>
 
   <dependencies>
-    <!-- Applications supply their own context on the runtime classpath.
-         The harness builds without a dependency on a game application. -->
+    <!-- Self-contained headless tabletop runtime, zero-JPA workbench, and full 300+ MCP tool suite. -->
     <dependency>
       <groupId>org.example</groupId>
       <artifactId>elthoria-mcp-server-core</artifactId>
@@ -34,11 +33,10 @@
       <artifactId>elthoria-mcp-server-gm</artifactId>
       <version>${project.version}</version>
     </dependency>
-
     <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot</artifactId>
-      <scope>provided</scope>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-tabletop-runtime</artifactId>
+      <version>${project.version}</version>
     </dependency>
 
     <dependency>

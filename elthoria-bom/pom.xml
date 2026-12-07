@@ -334,6 +334,16 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
+        <groupId>org.example</groupId>
+        <artifactId>elthoria-workbench-runtime</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.example</groupId>
+        <artifactId>elthoria-tabletop-runtime</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>io.modelcontextprotocol.sdk</groupId>
         <artifactId>mcp</artifactId>
         <version>${mcp-sdk.version}</version>

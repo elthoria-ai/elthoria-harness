@@ -22,6 +22,12 @@ if "%GAME_VER%"=="" set "GAME_VER=1.0-SNAPSHOT"
 set "MAVEN_REPO=%MAVEN_REPO_LOCAL%"
 if "%MAVEN_REPO%"=="" set "MAVEN_REPO=%USERPROFILE%\.m2\repository"
 
+set "LIBS_DIR=%ELTHORIA_LIBS%"
+if "%LIBS_DIR%"=="" set "LIBS_DIR=%DIST_HOME%\lib\deps"
+
+set "HAS_TABLETOP_RUNTIME=0"
+if exist "%LIBS_DIR%\elthoria-tabletop-runtime-*.jar" set "HAS_TABLETOP_RUNTIME=1"
+
 set "APP_JAR=%ELTHORIA_APP_JAR%"
 if "%APP_JAR%"=="" (
     if exist "%DIST_HOME%\lib\elthoria-app.jar" (
@@ -30,14 +36,11 @@ if "%APP_JAR%"=="" (
         set "APP_JAR=%MAVEN_REPO%\org\example\campaign-builder\%GAME_VER%\campaign-builder-%GAME_VER%.jar"
     )
 )
-if not exist "%APP_JAR%" (
+if "%HAS_TABLETOP_RUNTIME%"=="0" if not exist "%APP_JAR%" (
     echo error: Elthoria game application artifact not found: %APP_JAR% 1>&2
     echo        Set ELTHORIA_APP_JAR or install org.example:campaign-builder:%GAME_VER% into %MAVEN_REPO%. 1>&2
     exit /b 1
 )
-
-set "LIBS_DIR=%ELTHORIA_LIBS%"
-if "%LIBS_DIR%"=="" set "LIBS_DIR=%DIST_HOME%\lib\deps"
 
 set "JAVA_BIN="
 if not "%ELTHORIA_JAVA%"=="" if exist "%ELTHORIA_JAVA%" set "JAVA_BIN=%ELTHORIA_JAVA%"
@@ -77,7 +80,7 @@ if "%JAVA_BIN%"=="" (
 
 set "CP=%LAUNCHER_JAR%"
 if exist "%LIBS_DIR%" set "CP=%CP%;%LIBS_DIR%\*"
-set "CP=%CP%;%APP_JAR%"
+if not "%APP_JAR%"=="" if exist "%APP_JAR%" set "CP=%CP%;%APP_JAR%"
 
 "%JAVA_BIN%" -Dfile.encoding=UTF-8 -cp "%CP%" ai.elthoria.mcp.server.StandaloneMcpServerApplication %*
 exit /b %errorlevel%

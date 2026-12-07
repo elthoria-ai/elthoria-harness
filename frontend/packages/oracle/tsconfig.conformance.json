@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "noEmit": true,
+    "paths": {
+      "@elthoria/oracle": ["./dist/index"]
+    },
+    "types": ["node"],
+    "useDefineForClassFields": false
+  },
+  "files": ["./test/external-oracle.conformance.ts"]
+}

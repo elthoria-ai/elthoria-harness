@@ -1,0 +1,1 @@
+export const ELTHORIA_ENTITY_AUTHORING_VERSION = '1.0.0';

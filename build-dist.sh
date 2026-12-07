@@ -175,12 +175,15 @@ fi
 
 PLAY_PANELS_DIST="${ROOT}/frontend/apps/elthoria-play-panels/dist"
 HEX_HOST_DIST="${ROOT}/frontend/apps/hex-board-host/dist"
+TACTICAL_HOST_DIST="${ROOT}/frontend/apps/tactical-board-host/dist"
 for required_web in \
     "${PLAY_PANELS_DIST}/index.html" \
     "${PLAY_PANELS_DIST}/main.js" \
     "${PLAY_PANELS_DIST}/styles.css" \
     "${HEX_HOST_DIST}/index.html" \
-    "${HEX_HOST_DIST}/main.js"; do
+    "${HEX_HOST_DIST}/main.js" \
+    "${TACTICAL_HOST_DIST}/index.html" \
+    "${TACTICAL_HOST_DIST}/main.js"; do
     if [ ! -f "${required_web}" ]; then
         echo "error: missing built web asset: ${required_web}" >&2
         exit 1
@@ -237,6 +240,7 @@ mkdir -p "${OUTPUT_DIR}" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/skills" \
     "${STAGE_ROOT}/share/elthoria/harness/.web" \
     "${STAGE_ROOT}/share/elthoria/harness/.hex-board-host" \
+    "${STAGE_ROOT}/share/elthoria/harness/.tactical-board-host" \
     "${STAGE_ROOT}/share/elthoria/integrations/foundry-vtt/elthoria-acp-bridge" \
     "${STAGE_ROOT}/share/elthoria/spin"
 
@@ -318,6 +322,8 @@ cp "${PLAY_PANELS_DIST}/index.html" "${PLAY_PANELS_DIST}/main.js" "${PLAY_PANELS
     "${STAGE_ROOT}/share/elthoria/harness/.web/"
 cp "${HEX_HOST_DIST}/index.html" "${HEX_HOST_DIST}/main.js" \
     "${STAGE_ROOT}/share/elthoria/harness/.hex-board-host/"
+cp "${TACTICAL_HOST_DIST}/index.html" "${TACTICAL_HOST_DIST}/main.js" \
+    "${STAGE_ROOT}/share/elthoria/harness/.tactical-board-host/"
 cp -R "${ROOT}/elthoria-mcp-server/src/main/spin/." "${STAGE_ROOT}/share/elthoria/spin/"
 cp -R "${ROOT}/integrations/foundry-vtt/elthoria-acp-bridge/." \
     "${STAGE_ROOT}/share/elthoria/integrations/foundry-vtt/elthoria-acp-bridge/"
@@ -365,8 +371,10 @@ info = {
             "webChatJar": "runtime/kompile/lib/kompile-chat-harness.jar"
         },
         "mcpServer": {"path": "lib/elthoria-mcp-server.jar", "jar": True, "native": False},
+        "tabletopRuntime": {"path": "lib/deps", "selfContained": True},
         "webPanels": {"path": "share/elthoria/harness/.web", "zeroAngular": True, "hexBoardTab": True},
         "hexBoardHost": {"path": "share/elthoria/harness/.hex-board-host", "zeroAngular": True},
+        "tacticalBoardHost": {"path": "share/elthoria/harness/.tactical-board-host", "zeroAngular": True},
         "gameApp": {"path": "lib/elthoria-app.jar", "bundled": bundled_app}
     }
 }

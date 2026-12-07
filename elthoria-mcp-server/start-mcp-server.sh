@@ -275,7 +275,16 @@ if [ ! -f "$LAUNCHER_JAR" ]; then
     echo "Build it with: ./mvnw -pl elthoria-mcp-server -am package -DskipTests" >&2
     exit 1
 fi
-if [ ! -f "$APP_JAR" ]; then
+has_tabletop_runtime=false
+if [ -d "$LIBS_DIR" ]; then
+    shopt -s nullglob
+    tabletop_jars=("$LIBS_DIR"/elthoria-tabletop-runtime-*.jar)
+    shopt -u nullglob
+    if [ "${#tabletop_jars[@]}" -gt 0 ]; then
+        has_tabletop_runtime=true
+    fi
+fi
+if [ "$has_tabletop_runtime" = false ] && [ ! -f "$APP_JAR" ]; then
     echo "error: full Elthoria application jar not found: ${APP_JAR:-<unset>}" >&2
     echo "Install org.example:campaign-builder from https://github.com/elthoria-ai/elthoria-game or set ELTHORIA_APP_JAR to a published game jar." >&2
     echo "For source-launcher artifact lookup, set MAVEN_REPO_LOCAL and ELTHORIA_GAME_VERSION as needed; no game checkout is searched." >&2
@@ -372,11 +381,13 @@ fi
 
 classpath="$LAUNCHER_JAR"
 if [ -d "$LIBS_DIR" ]; then
-    # In source builds, freshly compiled core/GM libraries must override copies
+    # In source builds, freshly compiled core/GM/tabletop libraries must override copies
     # embedded in an older shaded app while iterating on the launcher.
     classpath="$classpath:$LIBS_DIR/*"
 fi
-classpath="$classpath:$APP_JAR"
+if [ -n "${APP_JAR:-}" ] && [ -f "$APP_JAR" ]; then
+    classpath="$classpath:$APP_JAR"
+fi
 
 java_opts=()
 if [ -n "${ELTHORIA_JAVA_OPTS:-}" ]; then

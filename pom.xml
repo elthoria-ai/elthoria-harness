@@ -123,6 +123,8 @@
     <module>elthoria-world-simulation-projection</module>
     <module>elthoria-world-simulation-runtime</module>
     <module>elthoria-world-simulation-persistence-jpa</module>
+    <module>elthoria-workbench-runtime</module>
+    <module>elthoria-tabletop-runtime</module>
   </modules>
 
   <properties>

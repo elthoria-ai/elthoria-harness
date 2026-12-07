@@ -1,0 +1,80 @@
+{
+  "name": "@elthoria/player-core",
+  "version": "0.6.0",
+  "description": "Framework-neutral Elthoria single-player runtime, contracts, workflows, and integration SDK.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/elthoria-ai/elthoria-harness.git"
+  },
+  "bugs": {
+    "url": "https://github.com/elthoria-ai/elthoria-harness/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "plugin": [
+        "dist/types/plugin/index.d.ts"
+      ],
+      "plugin-host": [
+        "dist/types/plugin-host/index.d.ts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./plugin": {
+      "types": "./dist/types/plugin/index.d.ts",
+      "import": "./dist/plugin.js",
+      "require": "./dist/plugin.cjs"
+    },
+    "./plugin-host": {
+      "types": "./dist/types/plugin-host/index.d.ts",
+      "import": "./dist/plugin-host.js",
+      "require": "./dist/plugin-host.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node ../../tools/build-player-core.cjs",
+    "test": "npm run build && node ../../tools/player-core-package.spec.cjs && tsc -p tsconfig.conformance.json"
+  },
+  "peerDependencies": {
+    "@elthoria/integration-runtime": "^1.0.0",
+    "@elthoria/media": "^1.0.0",
+    "@elthoria/scene-journal": "^1.0.0",
+    "@elthoria/world-simulation-api": "^1.0.0",
+    "@elthoria/world-travel": "^1.0.0",
+    "rxjs": "^7.8.0"
+  },
+  "peerDependenciesMeta": {
+    "@elthoria/world-simulation-api": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=18.10"
+  },
+  "keywords": [
+    "elthoria",
+    "single-player",
+    "rpg",
+    "player-runtime",
+    "integration-sdk"
+  ]
+}

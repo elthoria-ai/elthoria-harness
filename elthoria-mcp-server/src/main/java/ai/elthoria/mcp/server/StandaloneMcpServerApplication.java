@@ -53,13 +53,37 @@ public class StandaloneMcpServerApplication {
         }
 
         new SpringApplicationBuilder(StandaloneMcpServerApplication.class)
-                .properties(Map.of(
-                        "spring.main.web-application-type", "servlet",
-                        "spring.main.banner-mode", "off",
-                        "mcp.server.name", "elthoria",
-                        "mcp.autoconfig.enabled", "false"
-                ))
+                .properties(headlessDefaults())
                 .run(args);
+    }
+
+    private static Map<String, Object> headlessDefaults() {
+        var props = new java.util.LinkedHashMap<String, Object>();
+        props.put("spring.main.web-application-type", "servlet");
+        props.put("spring.main.banner-mode", "off");
+        props.put("spring.main.allow-circular-references", "true");
+        props.put("spring.datasource.driverClassName", "org.h2.Driver");
+        props.put("spring.datasource.username", "sa");
+        props.put("spring.datasource.password", "password");
+        props.put("spring.jpa.database-platform", "org.hibernate.dialect.H2Dialect");
+        props.put("spring.jpa.hibernate.ddl-auto", "update");
+        props.put("spring.jpa.show-sql", "false");
+        props.put("spring.jpa.properties.hibernate.enable_lazy_load_no_trans", "true");
+        props.put("spring.jpa.properties.hibernate.default_batch_fetch_size", "128");
+        props.put("spring.session.store-type", "jdbc");
+        props.put("spring.session.jdbc.initialize-schema", "always");
+        props.put("spring.session.jdbc.platform", "h2");
+        props.put("server.servlet.encoding.enabled", "false");
+        props.put("mcp.server.enabled", "true");
+        props.put("mcp.server.name", "elthoria");
+        props.put("mcp.server.version", "1.0.0");
+        props.put("mcp.server.sse.endpoint", "/mcp/sse");
+        props.put("mcp.server.sse.message-endpoint", "/mcp/message");
+        props.put("mcp.autoconfig.enabled", "false");
+        props.put("kompile.remote.enabled", "false");
+        props.put("kompile.remote.memory-enabled", "true");
+        props.put("kompile.local.enabled", "false");
+        return props;
     }
 
     private static void runOwnedStdio(String[] args, ServerDataOwnership ownership) throws IOException {
@@ -71,12 +95,7 @@ public class StandaloneMcpServerApplication {
             lifecycle.installShutdownHook();
             ConfigurableApplicationContext context = new SpringApplicationBuilder(StandaloneMcpServerApplication.class)
                     .registerShutdownHook(false)
-                    .properties(Map.of(
-                            "spring.main.web-application-type", "servlet",
-                            "spring.main.banner-mode", "off",
-                            "mcp.server.name", "elthoria",
-                            "mcp.autoconfig.enabled", "false"
-                    ))
+                    .properties(headlessDefaults())
                     .initializers(application -> application.addApplicationListener(event -> {
                         if (event instanceof ContextClosedEvent closed && closed.getApplicationContext() == application) {
                             // This event precedes destruction; the closer waits on Spring's
@@ -108,10 +127,12 @@ public class StandaloneMcpServerApplication {
             // Install BEFORE saving the SDK's protocol input; ordinary stdio/SSE stays untouched.
             StdioTransportStreams.isolateProtocolStreams();
             input.installShutdownHook();
+            var productDefaults = headlessDefaults();
+            productDefaults.putAll(bootstrap.properties());
             ConfigurableApplicationContext context = new SpringApplicationBuilder(StandaloneMcpServerApplication.class)
                     .headless(true)
                     .registerShutdownHook(false)
-                    .properties(bootstrap.properties())
+                    .properties(productDefaults)
                     .initializers(application -> {
                         application.getEnvironment().getPropertySources().addFirst(
                                 new MapPropertySource("elthoria-product-policy", bootstrap.properties()));

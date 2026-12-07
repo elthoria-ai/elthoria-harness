@@ -1,0 +1,40 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationMap": true,
+    "emitDeclarationOnly": false,
+    "noEmit": false,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "paths": {
+      "@elthoria/scene-journal": [
+        "packages/scene-journal/dist/index"
+      ],
+      "@elthoria/player-core": [
+        "packages/player-core/dist/types/index"
+      ],
+      "@elthoria/player-core/plugin": [
+        "packages/player-core/dist/types/plugin/index"
+      ],
+      "@elthoria/media": [
+        "packages/media/dist/index"
+      ],
+      "@elthoria/world-travel": [
+        "packages/world-travel/dist/index"
+      ],
+      "@elthoria/world-simulation-api/read-api": [
+        "packages/world-simulation-api/dist/types/read-api/index"
+      ],
+      "@elthoria/world-simulation-api/command-api": [
+        "packages/world-simulation-api/dist/types/command-api/index"
+      ]
+    },
+    "sourceMap": false,
+    "types": [],
+    "useDefineForClassFields": false
+  },
+  "files": [
+    "./src/index.ts"
+  ]
+}

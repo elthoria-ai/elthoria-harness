@@ -10,17 +10,31 @@
     "packages/hex-board-view",
     "packages/tactical-grid",
     "packages/tactical-grid-view",
+    "packages/scene-journal",
+    "packages/media",
+    "packages/oracle",
+    "packages/quest-generation",
+    "packages/world-lore",
+    "packages/entity-authoring",
+    "packages/player-core",
+    "packages/scene-recap-extension",
+    "packages/session-export-integration",
     "apps/hex-board-host",
+    "apps/tactical-board-host",
+    "apps/embedded-single-player",
     "apps/elthoria-play-panels"
   ],
   "scripts": {
     "build:sdks": "node tools/build-all.cjs --sdks",
     "build:play-panels": "node tools/build-all.cjs --play-panels",
     "build:hex-board-host": "node tools/build-all.cjs --hex-board-host",
+    "build:tactical-board-host": "node tools/build-all.cjs --tactical-board-host",
+    "build:embedded-single-player": "node tools/build-all.cjs --embedded-single-player",
     "build": "node tools/build-all.cjs",
     "test": "node tools/build-all.cjs && node --test test/*.spec.cjs"
   },
   "devDependencies": {
+    "@elthoria/integration-runtime": "file:packages/integration-runtime",
     "esbuild": "0.19.12",
     "rxjs": "^7.8.1",
     "typescript": "5.1.3"

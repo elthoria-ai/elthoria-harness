@@ -1,5 +1,6 @@
 'use strict';
 
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { buildSync } = require('esbuild');
@@ -51,8 +52,118 @@ const SDK_SPECS = [
       { name: 'custom-element', src: 'src/custom-element.ts' }
     ],
     external: ['@elthoria/tactical-grid']
+  },
+  {
+    dir: 'scene-journal',
+    entries: [{ name: 'index', src: 'src/index.ts' }],
+    external: ['rxjs', 'rxjs/*']
+  },
+  {
+    dir: 'media',
+    entries: [{ name: 'index', src: 'src/index.ts' }],
+    external: []
+  },
+  {
+    dir: 'oracle',
+    entries: [{ name: 'index', src: 'src/index.ts' }],
+    external: ['rxjs', 'rxjs/*']
+  },
+  {
+    dir: 'quest-generation',
+    entries: [{ name: 'index', src: 'src/index.ts' }],
+    external: ['rxjs', 'rxjs/*']
+  },
+  {
+    dir: 'world-lore',
+    entries: [{ name: 'index', src: 'src/index.ts' }],
+    external: ['rxjs', 'rxjs/*']
+  },
+  {
+    dir: 'entity-authoring',
+    entries: [{ name: 'index', src: 'src/index.ts' }],
+    external: ['rxjs', 'rxjs/*']
+  },
+  {
+    dir: 'player-core',
+    entries: [
+      { name: 'index', src: 'src/index.ts' },
+      { name: 'plugin', src: 'src/plugin/index.ts' },
+      { name: 'plugin-host', src: 'src/plugin-host/index.ts' }
+    ],
+    external: [
+      'rxjs',
+      'rxjs/*',
+      '@elthoria/integration-runtime',
+      '@elthoria/media',
+      '@elthoria/scene-journal',
+      '@elthoria/world-simulation-api',
+      '@elthoria/world-simulation-api/*',
+      '@elthoria/world-travel'
+    ]
+  },
+  {
+    dir: 'scene-recap-extension',
+    entries: [{ name: 'index', src: 'src/index.ts' }],
+    external: [
+      '@elthoria/integration-runtime',
+      '@elthoria/player-core',
+      '@elthoria/player-core/*',
+      '@elthoria/world-simulation-api',
+      '@elthoria/world-simulation-api/*'
+    ]
+  },
+  {
+    dir: 'session-export-integration',
+    entries: [{ name: 'index', src: 'src/index.ts' }],
+    external: [
+      '@elthoria/integration-runtime',
+      '@elthoria/player-core',
+      '@elthoria/player-core/*',
+      '@elthoria/world-simulation-api',
+      '@elthoria/world-simulation-api/*'
+    ]
   }
 ];
+
+const WORKSPACE_TYPE_PATHS = {
+  '@elthoria/integration-runtime': ['packages/integration-runtime/dist/index.d.ts'],
+  '@elthoria/world-travel': ['packages/world-travel/dist/types/index.d.ts'],
+  '@elthoria/world-simulation-api': ['packages/world-simulation-api/dist/types/api/index.d.ts'],
+  '@elthoria/world-simulation-api/read-api': ['packages/world-simulation-api/dist/types/read-api/index.d.ts'],
+  '@elthoria/world-simulation-api/command-api': ['packages/world-simulation-api/dist/types/command-api/index.d.ts'],
+  '@elthoria/world-simulation-api/reasoning-api': ['packages/world-simulation-api/dist/types/reasoning-api/index.d.ts'],
+  '@elthoria/world-simulation-api/contracts': ['packages/world-simulation-api/dist/types/contracts/index.d.ts'],
+  '@elthoria/world-simulation-http': ['packages/world-simulation-http/dist/types/index.d.ts'],
+  '@elthoria/hex-board': ['packages/hex-board/dist/types/index.d.ts'],
+  '@elthoria/hex-board-view': ['packages/hex-board-view/dist/types/index.d.ts'],
+  '@elthoria/tactical-grid': ['packages/tactical-grid/dist/types/index.d.ts'],
+  '@elthoria/tactical-grid-view': ['packages/tactical-grid-view/dist/types/index.d.ts'],
+  '@elthoria/tactical-grid-view/custom-element': ['packages/tactical-grid-view/dist/types/custom-element.d.ts'],
+  '@elthoria/scene-journal': ['packages/scene-journal/dist/types/index.d.ts'],
+  '@elthoria/media': ['packages/media/dist/types/index.d.ts'],
+  '@elthoria/oracle': ['packages/oracle/dist/types/index.d.ts'],
+  '@elthoria/quest-generation': ['packages/quest-generation/dist/types/index.d.ts'],
+  '@elthoria/world-lore': ['packages/world-lore/dist/types/index.d.ts'],
+  '@elthoria/entity-authoring': ['packages/entity-authoring/dist/types/index.d.ts'],
+  '@elthoria/player-core': ['packages/player-core/dist/types/index.d.ts'],
+  '@elthoria/player-core/plugin': ['packages/player-core/dist/types/plugin/index.d.ts'],
+  '@elthoria/player-core/plugin-host': ['packages/player-core/dist/types/plugin-host/index.d.ts'],
+  '@elthoria/scene-recap-extension': ['packages/scene-recap-extension/dist/types/index.d.ts'],
+  '@elthoria/session-export-integration': ['packages/session-export-integration/dist/types/index.d.ts']
+};
+
+function ensureIntegrationRuntimeBuilt() {
+  const runtimeDir = path.join(root, 'packages', 'integration-runtime');
+  const distIndex = path.join(runtimeDir, 'dist', 'index.js');
+  const distTypes = path.join(runtimeDir, 'dist', 'index.d.ts');
+  if (fs.existsSync(distIndex) && fs.existsSync(distTypes)) {
+    return;
+  }
+  execFileSync(process.execPath, [path.join(runtimeDir, 'tools', 'build.cjs')], {
+    cwd: runtimeDir,
+    stdio: 'inherit'
+  });
+}
 
 function listTsFiles(dir) {
   const results = [];
@@ -60,7 +171,12 @@ function listTsFiles(dir) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       results.push(...listTsFiles(full));
-    } else if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts')) {
+    } else if (
+      entry.isFile() &&
+      entry.name.endsWith('.ts') &&
+      !entry.name.endsWith('.d.ts') &&
+      !entry.name.endsWith('.spec.ts')
+    ) {
       results.push(full);
     }
   }
@@ -76,25 +192,13 @@ function emitTypes(pkgDir, srcDir, typesOutDir) {
     lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
     strict: true,
     skipLibCheck: true,
+    useDefineForClassFields: false,
     declaration: true,
     emitDeclarationOnly: true,
     rootDir: srcDir,
     outDir: typesOutDir,
     baseUrl: root,
-    paths: {
-      '@elthoria/world-travel': ['packages/world-travel/dist/types/index.d.ts'],
-      '@elthoria/world-simulation-api': ['packages/world-simulation-api/dist/types/api/index.d.ts'],
-      '@elthoria/world-simulation-api/read-api': ['packages/world-simulation-api/dist/types/read-api/index.d.ts'],
-      '@elthoria/world-simulation-api/command-api': ['packages/world-simulation-api/dist/types/command-api/index.d.ts'],
-      '@elthoria/world-simulation-api/reasoning-api': ['packages/world-simulation-api/dist/types/reasoning-api/index.d.ts'],
-      '@elthoria/world-simulation-api/contracts': ['packages/world-simulation-api/dist/types/contracts/index.d.ts'],
-      '@elthoria/world-simulation-http': ['packages/world-simulation-http/dist/types/index.d.ts'],
-      '@elthoria/hex-board': ['packages/hex-board/dist/types/index.d.ts'],
-      '@elthoria/hex-board-view': ['packages/hex-board-view/dist/types/index.d.ts'],
-      '@elthoria/tactical-grid': ['packages/tactical-grid/dist/types/index.d.ts'],
-      '@elthoria/tactical-grid-view': ['packages/tactical-grid-view/dist/types/index.d.ts'],
-      '@elthoria/tactical-grid-view/custom-element': ['packages/tactical-grid-view/dist/types/custom-element.d.ts']
-    }
+    paths: WORKSPACE_TYPE_PATHS
   };
   const program = ts.createProgram(files, options);
   const emitResult = program.emit();
@@ -130,7 +234,7 @@ function buildSdk(spec) {
       charset: 'utf8',
       legalComments: 'none',
       external: spec.external,
-      tsconfigRaw: { compilerOptions: {} }
+      tsconfigRaw: { compilerOptions: { useDefineForClassFields: false } }
     });
     buildSync({
       absWorkingDir: pkgDir,
@@ -143,7 +247,7 @@ function buildSdk(spec) {
       charset: 'utf8',
       legalComments: 'none',
       external: spec.external,
-      tsconfigRaw: { compilerOptions: {} }
+      tsconfigRaw: { compilerOptions: { useDefineForClassFields: false } }
     });
   }
 
@@ -167,6 +271,7 @@ function artifact(packageName, exportName = '.') {
 
 function compiledAliases() {
   return {
+    '@elthoria/integration-runtime': artifact('integration-runtime'),
     '@elthoria/hex-board': artifact('hex-board'),
     '@elthoria/hex-board-view': artifact('hex-board-view'),
     '@elthoria/tactical-grid': artifact('tactical-grid'),
@@ -179,7 +284,18 @@ function compiledAliases() {
     '@elthoria/world-simulation-api/contracts': artifact('world-simulation-api', './contracts'),
     '@elthoria/world-simulation-api': artifact('world-simulation-api'),
     '@elthoria/world-simulation-http': artifact('world-simulation-http'),
-    '@elthoria/world-travel': artifact('world-travel')
+    '@elthoria/world-travel': artifact('world-travel'),
+    '@elthoria/scene-journal': artifact('scene-journal'),
+    '@elthoria/media': artifact('media'),
+    '@elthoria/oracle': artifact('oracle'),
+    '@elthoria/quest-generation': artifact('quest-generation'),
+    '@elthoria/world-lore': artifact('world-lore'),
+    '@elthoria/entity-authoring': artifact('entity-authoring'),
+    '@elthoria/player-core/plugin-host': artifact('player-core', './plugin-host'),
+    '@elthoria/player-core/plugin': artifact('player-core', './plugin'),
+    '@elthoria/player-core': artifact('player-core'),
+    '@elthoria/scene-recap-extension': artifact('scene-recap-extension'),
+    '@elthoria/session-export-integration': artifact('session-export-integration')
   };
 }
 
@@ -187,7 +303,7 @@ function assertInputs(metafile) {
   for (const input of Object.keys(metafile.inputs)) {
     const file = path.resolve(root, input).replaceAll('\\', '/');
     if (/\/src\/app(?:\/|$)/.test(file) || /\/packages\/[^/]+\/src\//.test(file)) {
-      throw new Error('Play panels imported application or uncompiled package source: ' + input);
+      throw new Error('App imported application or uncompiled package source: ' + input);
     }
     if (/\/node_modules\/@angular(?:\/|$)/.test(file)) {
       throw new Error('Angular runtime or compiler dependency is forbidden in elthoria-harness: ' + input);
@@ -205,22 +321,10 @@ function typecheckApp(appDir) {
     lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
     strict: true,
     skipLibCheck: true,
+    useDefineForClassFields: false,
     noEmit: true,
     baseUrl: root,
-    paths: {
-      '@elthoria/world-travel': ['packages/world-travel/dist/types/index.d.ts'],
-      '@elthoria/world-simulation-api': ['packages/world-simulation-api/dist/types/api/index.d.ts'],
-      '@elthoria/world-simulation-api/read-api': ['packages/world-simulation-api/dist/types/read-api/index.d.ts'],
-      '@elthoria/world-simulation-api/command-api': ['packages/world-simulation-api/dist/types/command-api/index.d.ts'],
-      '@elthoria/world-simulation-api/reasoning-api': ['packages/world-simulation-api/dist/types/reasoning-api/index.d.ts'],
-      '@elthoria/world-simulation-api/contracts': ['packages/world-simulation-api/dist/types/contracts/index.d.ts'],
-      '@elthoria/world-simulation-http': ['packages/world-simulation-http/dist/types/index.d.ts'],
-      '@elthoria/hex-board': ['packages/hex-board/dist/types/index.d.ts'],
-      '@elthoria/hex-board-view': ['packages/hex-board-view/dist/types/index.d.ts'],
-      '@elthoria/tactical-grid': ['packages/tactical-grid/dist/types/index.d.ts'],
-      '@elthoria/tactical-grid-view': ['packages/tactical-grid-view/dist/types/index.d.ts'],
-      '@elthoria/tactical-grid-view/custom-element': ['packages/tactical-grid-view/dist/types/custom-element.d.ts']
-    }
+    paths: WORKSPACE_TYPE_PATHS
   };
   const program = ts.createProgram(files, options);
   const diagnostics = ts.getPreEmitDiagnostics(program);
@@ -253,7 +357,7 @@ function buildPlayPanels() {
     legalComments: 'none',
     sourcemap: false,
     alias: aliases,
-    tsconfigRaw: { compilerOptions: {} }
+    tsconfigRaw: { compilerOptions: { useDefineForClassFields: false } }
   });
   assertInputs(result.metafile);
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -286,7 +390,7 @@ function buildHexBoardHost() {
     legalComments: 'none',
     sourcemap: false,
     alias: aliases,
-    tsconfigRaw: { compilerOptions: {} }
+    tsconfigRaw: { compilerOptions: { useDefineForClassFields: false } }
   });
   assertInputs(result.metafile);
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -298,7 +402,69 @@ function buildHexBoardHost() {
   process.stdout.write('Built apps/hex-board-host/dist (zero Angular, compiled SDK exports only)\n');
 }
 
+function buildTacticalBoardHost() {
+  const appDir = path.join(root, 'apps/tactical-board-host');
+  const outDir = path.join(appDir, 'dist');
+  typecheckApp(appDir);
+  const aliases = compiledAliases();
+  const result = buildSync({
+    absWorkingDir: root,
+    entryPoints: [path.join(appDir, 'src/main.ts')],
+    outfile: path.join(outDir, 'main.js'),
+    bundle: true,
+    write: false,
+    metafile: true,
+    platform: 'browser',
+    format: 'esm',
+    target: 'es2022',
+    charset: 'utf8',
+    legalComments: 'none',
+    sourcemap: false,
+    alias: aliases,
+    tsconfigRaw: { compilerOptions: { useDefineForClassFields: false } }
+  });
+  assertInputs(result.metafile);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  for (const file of result.outputFiles) {
+    fs.writeFileSync(file.path, file.contents);
+  }
+  fs.writeFileSync(path.join(outDir, 'index.html'), fs.readFileSync(path.join(appDir, 'index.html')));
+  process.stdout.write('Built apps/tactical-board-host/dist (zero Angular, compiled SDK exports only)\n');
+}
+
+function buildEmbeddedSinglePlayer() {
+  const appDir = path.join(root, 'apps/embedded-single-player');
+  const outDir = path.join(appDir, 'dist');
+  typecheckApp(appDir);
+  const aliases = compiledAliases();
+  const result = buildSync({
+    absWorkingDir: root,
+    entryPoints: [path.join(appDir, 'src/main.ts')],
+    outfile: path.join(outDir, 'main.js'),
+    bundle: true,
+    write: false,
+    metafile: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'es2022',
+    charset: 'utf8',
+    legalComments: 'none',
+    sourcemap: false,
+    alias: aliases,
+    tsconfigRaw: { compilerOptions: { useDefineForClassFields: false } }
+  });
+  assertInputs(result.metafile);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  for (const file of result.outputFiles) {
+    fs.writeFileSync(file.path, file.contents);
+  }
+  process.stdout.write('Built apps/embedded-single-player/dist (zero Angular, compiled SDK exports only)\n');
+}
+
 function buildAllSdks() {
+  ensureIntegrationRuntimeBuilt();
   for (const spec of SDK_SPECS) {
     buildSdk(spec);
   }
@@ -311,6 +477,8 @@ function main() {
   if (buildAll || args.has('--sdks')) buildAllSdks();
   if (buildAll || args.has('--play-panels')) buildPlayPanels();
   if (buildAll || args.has('--hex-board-host')) buildHexBoardHost();
+  if (buildAll || args.has('--tactical-board-host')) buildTacticalBoardHost();
+  if (buildAll || args.has('--embedded-single-player')) buildEmbeddedSinglePlayer();
 }
 
 if (require.main === module) {
@@ -323,5 +491,7 @@ module.exports = {
   assertInputs,
   buildAllSdks,
   buildPlayPanels,
-  buildHexBoardHost
+  buildHexBoardHost,
+  buildTacticalBoardHost,
+  buildEmbeddedSinglePlayer
 };

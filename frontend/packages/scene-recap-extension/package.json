@@ -1,0 +1,53 @@
+{
+  "name": "@elthoria/scene-recap-extension",
+  "version": "1.0.0",
+  "description": "Portable first-party scene recap extension for Elthoria player hosts.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/elthoria-ai/elthoria-harness.git"
+  },
+  "bugs": {
+    "url": "https://github.com/elthoria-ai/elthoria-harness/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@elthoria/integration-runtime": "^1.0.0",
+    "@elthoria/player-core": "^0.6.0",
+    "@elthoria/world-simulation-api": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@elthoria/world-simulation-api": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=18.10"
+  },
+  "keywords": [
+    "elthoria",
+    "extension",
+    "scene-recap",
+    "player-plugin",
+    "single-player"
+  ]
+}
