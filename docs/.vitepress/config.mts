@@ -31,6 +31,7 @@ const gmSidebar = [
     collapsed: false,
     items: [
       { text: 'Walkthroughs Overview', link: '/walkthroughs/' },
+      { text: 'Setting Up a World with an Agent', link: '/walkthroughs/world-setup-with-an-agent' },
       { text: '1. Launching Your First Campaign', link: '/walkthroughs/first-campaign' },
       { text: '2. Tactical Combat, Initiative & Stealth', link: '/walkthroughs/combat-and-tactics' },
       { text: '3. Living World, Oracle & Custom Tables', link: '/walkthroughs/living-world-and-oracle' },
@@ -44,7 +45,7 @@ const gmSidebar = [
     items: [
       { text: 'Switch to For Developers →', link: '/developers/' },
       { text: 'Technical Memory Deep Dive →', link: '/concepts/memory' },
-      { text: '355 MCP Tools Reference →', link: '/roleplay-tools/' }
+      { text: '358 MCP Tools Reference →', link: '/roleplay-tools/' }
     ]
   }
 ]
@@ -55,6 +56,7 @@ const developerSidebar = [
     collapsed: false,
     items: [
       { text: 'Developer Overview', link: '/developers/' },
+      { text: 'Setting Up a World with an Agent', link: '/walkthroughs/world-setup-with-an-agent' },
       { text: 'Quick Start & Smoke Test', link: '/getting-started/' },
       { text: 'Installation, Builds & Spins', link: '/getting-started/installation' },
       { text: 'Upstream Kompile Harness', link: '/getting-started/upstream-kompile' }
