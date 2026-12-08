@@ -1,6 +1,6 @@
 # Elthoria for Game Masters & Players
 
-Welcome to the **tabletop side** of the Elthoria documentation. No code, no server jargon — just how to install Elthoria, run smoother sessions, keep your campaign memory sharp across months of play, and keep GM secrets safe from accidental spoilers.
+Welcome to the **tabletop side** of Elthoria — a **TTRPG agentic game environment** built for real campaigns. No code, no server jargon — just how to launch your table, run smoother sessions, let a living world and persistent NPCs evolve between adventures, and keep GM secrets safe from accidental spoilers.
 
 > [!TIP]
 > **Looking for architecture, MCP tools, Java modules, or building from source?** Switch over to **[Elthoria for Developers](/developers/)**.

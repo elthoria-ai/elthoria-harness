@@ -1,19 +1,19 @@
-# Elthoria Harness
+# Elthoria — TTRPG Agentic Game Environment
 
-**Authoritative tabletop roleplay state engine, living world simulation, combat/stealth runtime, and MCP Game Master harness — built on top of the upstream [Kompile Harness](https://getkompile.github.io/kompile/).**
+**A self-contained tabletop RPG agentic game environment: authoritative rules & character sheets, tactical combat & stealth, autonomous living world simulation with persistent NPCs, interactive hex & battle boards, and 358 deterministic MCP tools — powered by [Kompile](https://getkompile.github.io/kompile/).**
 
-- **Documentation & Walkthroughs:** https://elthoria-ai.github.io/elthoria-harness/
-- **Repository:** https://github.com/elthoria-ai/elthoria-harness
-- **Game application:** https://github.com/elthoria-ai/elthoria-game
-- **Upstream Kompile Harness:** https://getkompile.github.io/kompile/
+- **Documentation, How to Play & Walkthroughs:** https://elthoria-ai.github.io/elthoria-harness/
+- **Open-Source Runtime & Distribution Repository (`elthoria-harness`):** https://github.com/elthoria-ai/elthoria-harness
+- **Full Studio Game Application:** https://github.com/elthoria-ai/elthoria-game
+- **Underlying Agent Runtime (Kompile):** https://getkompile.github.io/kompile/
 
 This repository starts with fresh Git history. The legacy `campaign-builder` checkout is not a parent, submodule, build input, or migration target.
 
 ---
 
-## How the harness works
+## How the agentic game environment works
 
-Elthoria splits **reasoning & chat infrastructure** from **authoritative tabletop game state** across two cooperating processes:
+Elthoria separates **AI reasoning & chat runtime** from **authoritative TTRPG game state and world simulation** across two cooperating processes:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────┐

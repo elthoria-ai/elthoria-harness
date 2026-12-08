@@ -146,8 +146,9 @@ onMounted(async () => {
         </div>
 
         <div class="kompile-install-sublinks">
-          <a :href="withBase('/getting-started/installation')">Install options &amp; channels</a>
-          <a :href="withBase('/walkthroughs/first-campaign')">First campaign</a>
+          <a :href="withBase('/how-to-play')">How to play</a>
+          <a :href="withBase('/walkthroughs/world-setup-with-an-agent')">Set up a world</a>
+          <a :href="withBase('/getting-started/installation')">Install options</a>
           <a href="https://github.com/elthoria-ai/elthoria-harness/releases" target="_blank" rel="noopener noreferrer">
             All releases
           </a>

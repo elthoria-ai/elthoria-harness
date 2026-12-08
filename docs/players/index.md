@@ -4,7 +4,7 @@ Playing a tabletop RPG solo is one of the most rewarding ways to enjoy the hobby
 
 Yet anyone who has played solo with **pen and paper** or a **manual VTT setup** knows the catch: you end up wearing **every hat at the table**. You invent the dungeon, play the enemies, track hit points and buff stacking, consult your oracle and random tables, update your thread and NPC lists, draw the hex map, and transcribe a session journal — all while trying *not* to spoil yourself on the mystery you just rolled up.
 
-This guide walks through **how solo RPG players actually play** — comparing classic pen-and-paper and VTT solo setups against running your solo table in **Elthoria Harness** — and takes you step by step through a real solo session from a **player's perspective**.
+This guide walks through **how solo RPG players actually play** — comparing classic pen-and-paper and VTT solo setups against running your solo table inside **Elthoria's TTRPG agentic game environment** — and takes you step by step through a real solo session from a **player's perspective**.
 
 > [!TIP]
 > **Want the 2-minute session loop first?** Read **[How to Play Elthoria](/how-to-play)** or **[Setting Up a World with an Agent (Player Perspective)](/walkthroughs/world-setup-with-an-agent#player-perspective-spoiler-free-world-setup)**. Looking for the Game Master handbook or technical internals? Browse **[Elthoria for Game Masters & Players](/gm/)** or **[Elthoria for Developers](/developers/)**.
@@ -29,11 +29,11 @@ In traditional pen-and-paper or manual VTT setups, four friction points commonly
 
 ---
 
-## Classic solo setup vs. Elthoria Harness
+## Classic solo setup vs. Elthoria
 
 If you already play solo with pen & paper, Obsidian, or a VTT, here is how every piece of a standard solo toolkit maps directly into Elthoria:
 
-| What solo players juggle traditionally | Classic Pen & Paper / Manual VTT Setup | How Elthoria Harness handles it for you |
+| What solo players juggle traditionally | Classic Pen & Paper / Manual VTT Setup | How Elthoria handles it for you |
 | --- | --- | --- |
 | **GM Hat & Hidden Secrets** | You switch between Player Hat and GM Hat, trying not to metagame | **True Player-Safe Boundary:** Elthoria tracks hidden stealthed foes, non-omniscient NPC beliefs, and faction plots behind the screen — keeping your play dashboard and `/elthoria-recap` spoiler-free |
 | **Oracle & Random Twists** | Mythic GME Fate Chart, One Page Solo Engine, index-card d6 tables, or VTT roll-table macros | **Built-in Percentile Fate Oracle** (9 odds tiers × live 1–9 Chaos Factor, *Exceptional Yes/No*, doubles-triggered Random Events) + **Custom Weighted Tables** + **Built-in Sensory/Exploration Generators** |
@@ -262,7 +262,7 @@ Elthoria replaces both with a **deterministic Living World Simulator** running b
 
 Already love running solo games in **Foundry VTT** for its dynamic lighting, walls, soundscapes, animated dice, and system-specific character sheets? You don't have to give Foundry up.
 
-With Elthoria's installable **`elthoria-acp-bridge`** Foundry VTT module (v12 / v13), Foundry stays your visual tabletop while your local Elthoria Harness serves as your **AI Game Master, Fate Oracle, campaign memory, and living world** right inside Foundry's chat:
+With Elthoria's installable **`elthoria-acp-bridge`** Foundry VTT module (v12 / v13), Foundry stays your visual tabletop while your local Elthoria game environment serves as your **AI Game Master, Fate Oracle, campaign memory, and living world** right inside Foundry's chat:
 
 1. Install **`elthoria-acp-bridge`** via Foundry's 1-Click Manifest URL (see **[Connecting Foundry VTT & Other VTTs](/gm/vtt)**).
 2. Run `elthoria acp --ws` locally (100% loopback `127.0.0.1`, token-authenticated).

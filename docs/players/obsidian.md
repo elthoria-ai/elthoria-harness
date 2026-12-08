@@ -2,7 +2,7 @@
 
 Many solo RPG players and Game Masters already live inside **Obsidian** — keeping campaign wikis, NPC dossiers, hex notes, session journals, `[[wikilinks]]`, and visual relationship graphs in a local Markdown vault.
 
-Because Elthoria Harness runs on top of the bundled Kompile engine, you can connect Obsidian **wholly through Elthoria** — using the browser **Web Harness** (`elthoria harness`), in-chat slash commands (`/integrations`), your running AI agent, and clean `elthoria` wrapper commands — without installing a separate Kompile CLI or copying notes around by hand.
+Because Elthoria runs on top of the bundled Kompile engine, you can connect Obsidian **wholly through Elthoria** — using the browser **Web Workspace** (`elthoria harness`), in-chat slash commands (`/integrations`), your running AI agent, and clean `elthoria` wrapper commands — without installing a separate Kompile CLI or copying notes around by hand.
 
 This tutorial walks through **five progressive levels of integration**, starting with a 3-minute zero-plugin setup and building up to live vault sync, `.kgraph` knowledge-graph import/export, and multi-hop graph reasoning over your campaign world.
 

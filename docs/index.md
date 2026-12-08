@@ -2,60 +2,75 @@
 layout: home
 
 hero:
-  name: Elthoria Harness
-  text: The AI Game Master Workspace That Never Forgets Your Campaign
-  tagline: Keep exact character sheets, combat math, hidden enemies, tactical & hex maps, living world history, and house rules in one self-contained download — no coding required.
+  name: Elthoria
+  text: The TTRPG Agentic Game Environment
+  tagline: A persistent tabletop game environment where AI Game Masters, players, and autonomous NPCs play inside real rules, tactical battle grids, living hex worlds, faction economies, and spoiler-safe campaign memory — in one self-contained install.
   image:
     light: /images/logo/elthoria-logo-blue.svg
     dark: /images/logo/elthoria-logo-white.svg
-    alt: Elthoria Harness Logo
+    alt: Elthoria Logo
   actions:
     - theme: brand
       text: How to Play
       link: /how-to-play
     - theme: alt
-      text: GM Guide
-      link: /gm/
+      text: Set Up a World
+      link: /walkthroughs/world-setup-with-an-agent
     - theme: alt
       text: For Solo Players
       link: /players/
     - theme: alt
-      text: Set Up a World
-      link: /walkthroughs/world-setup-with-an-agent
+      text: GM Guide
+      link: /gm/
     - theme: alt
       text: For Developers
       link: /developers/
 
 features:
-  - title: Real Character Sheets & Exact Rules Math
-    details: Tracks hit points, spell slots, buffs, conditions, equipment, and Pathfinder-style bonus stacking deterministically — your AI GM never guesses stats or botches attack math.
-    link: /gm/running-sessions
-    linkText: Running smooth sessions
-  - title: Tactical Combat, Initiative & Hidden Enemies
-    details: Manage turn order, battle-grid movement, one-step undo when someone forgets a reaction, and stealthed ambushers without accidentally leaking enemy coordinates to players.
-    link: /walkthroughs/combat-and-tactics
-    linkText: Combat & stealth walkthrough
-  - title: Campaign Memory Across Months of Play
-    details: Separates live character canon, past-session recall, spoiler-free recaps, keyword-triggered Lorebooks, rulebooks, and your table's house rules so continuity never breaks.
-    link: /gm/memory
-    linkText: How your AI GM remembers
-  - title: Living World, Fate Oracle & Random Tables
-    details: Advance factions, rumors, and overland travel a week at a time, preview "what if?" consequences safely before committing canon, and roll on custom weighted tables and the percentile Fate Oracle.
-    link: /gm/tables
-    linkText: Random tables & oracle overview
-  - title: Persistent Hex Worlds & Tactical Battle Boards
-    details: Generate overland hex regions and dungeon battle grids on the fly and save them to your campaign — when the party returns six sessions later, everything is still where you left it.
+  - title: Deterministic Rules, Sheets & Combat Math
+    details: Tracks hit points, spell slots, buffs, conditions, equipment, and Pathfinder-style bonus stacking inside a real rules engine — agents act within real mechanics instead of guessing stats.
+    link: /gm/combat
+    linkText: Combat & rules engine
+  - title: Autonomous Living World & Persistent NPCs
+    details: Simulates realms, 12-good markets, factions, rumors, and non-omniscient NPCs with their own goals and beliefs — advancing week by week with causal traces and safe "what-if?" previews.
+    link: /gm/how-a-world-works
+    linkText: How the living world works
+  - title: Tactical Battle Boards, Hex Maps & Stealth
+    details: Persisted overland hex frontiers, linked dungeon battle grids, 5-10-5 movement, hidden stealthed ambushers behind the screen, one-step undo, and a native Foundry VTT bridge.
     link: /walkthroughs/maps-and-exploration
-    linkText: Maps & boards walkthrough
-  - title: Bring Your Own Rulebooks & Homebrew PDFs
-    details: Inspect and review your own PDFs privately, publish only player-safe lore to shared search, and import verified encounter tables straight into your live table roller.
-    link: /walkthroughs/lore-and-content-workbench
-    linkText: Lore & PDF workbench
+    linkText: Maps, boards & VTT
+  - title: Spoiler-Safe Agentic Campaign Memory
+    details: Separates live character canon, past-session recall, spoiler-free recaps, keyword-triggered Lorebooks, rulebooks, Obsidian vaults, and table house rules across months of play.
+    link: /gm/memory
+    linkText: How campaign memory works
+  - title: Fate Oracle, Custom Tables & Generators
+    details: Roll on the 9-tier percentile Fate Oracle with live Chaos Factor, build weighted custom tables, or import Markdown roll tables and Fantasy Statblocks straight from Obsidian.
+    link: /gm/tables
+    linkText: Tables & Fate Oracle
+  - title: Agent-Native Runtime (358 MCP Tools)
+    details: Play in Elthoria's built-in browser or terminal table with any AI provider — or connect Claude, Codex, Antigravity, Obsidian, Foundry VTT, or custom agents over MCP and ACP.
+    link: /walkthroughs/world-setup-with-an-agent
+    linkText: Set up a world with an agent
 ---
 
 <InstallWidget />
 
 <div class="vp-doc" style="max-width: 820px; margin: 0 auto 48px;">
+
+## Why an agentic game environment (not just an AI chat wrapper)
+
+Ordinary AI chat pretends to be a tabletop game inside a fragile text transcript — so hit points drift, buffs double-stack, hidden enemies leak into prose, and the world evaporates between sessions.
+
+**Elthoria is a real TTRPG game environment built for AI agents and human players to share:**
+
+| Pillar of the environment | What Elthoria runs deterministically | What your AI agent & players experience |
+| --- | --- | --- |
+| **1. Authoritative Rules & Combat State** | Character sheets, HP, AC, typed bonus stacking, initiative, 5-10-5 movement, hidden stealth perception, and reversible undo | Agents query live stats and roll real checks before narrating — failures never become canon |
+| **2. Autonomous Living World** | 6 connected world layers (realms & markets, hex regions, settlements, factions, noble houses, persistent non-omniscient NPCs) | NPCs act on what *they* actually know, rumors mutate as they spread, and every twist has a traceable cause |
+| **3. Persistent Spatial Boards & VTTs** | Interactive **Hex World Boards**, linked **Tactical Battle Boards**, ANTLR map DSLs, and a **Foundry VTT** ACP bridge | Break a door in Session 2 and return in Session 8 — the ruins, terrain, and survivors are still where you left them |
+| **4. Bring-Your-Own Agent, Vault & Books** | 358 MCP tools, Fate Oracle, custom weighted tables, Obsidian vault & `.canvas` graph sync, and guarded PDF Content Workbench | Play with ChatGPT, Claude, Gemini, OpenRouter, or external MCP agents — and switch models mid-campaign without losing state |
+
+---
 
 ## How to play: what a typical session loop looks like
 
@@ -149,13 +164,14 @@ Run `/elthoria-content` to register the PDF privately, review extracted drafts, 
 
 ---
 
-## Building, hosting, or extending Elthoria?
+## Building, hosting, or integrating with Elthoria?
 
-The site defaults to the **Game Master guide**, with a dedicated **[For Developers](/developers/)** track covering:
+The site leads with playing and running campaigns in Elthoria's game environment, with a dedicated **[For Developers](/developers/)** track covering:
 
-- **[Developer Overview & Architecture](/developers/)** — self-contained `elthoria-tabletop-runtime` & `elthoria-workbench-runtime` module map, Kompile harness boundary, and 16 zero-Angular TypeScript SDKs + 4 browser apps
-- **[Memory Architecture Deep Dive](/concepts/memory)** — `elthoria-memory`, epistemic authority, bounded `<untrusted-memory>` turn recall, `.kgraph`, and Kompile FTS5/BM25 + dense vectors
-- **[358 Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts (plus 11 resources and 17 prompts) for characters, combat, stealth, world sim, boards, and Content Workbench
+- **[Developer Overview & Architecture](/developers/)** — self-contained `elthoria-tabletop-runtime` & `elthoria-workbench-runtime` module map, living-world engine, Kompile runtime boundary, and 16 zero-Angular TypeScript SDKs + 4 browser apps
+- **[Setting Up a World with an Agent (Developer Perspective)](/walkthroughs/world-setup-with-an-agent#developer-perspective-programmatic-mcp-headless-world-setup)** — deterministic MCP tool call pipeline and headless `elthoria exec --output-format stream-json` provisioning
+- **[Memory Architecture Deep Dive](/concepts/memory)** — `elthoria-memory`, epistemic authority, bounded `<untrusted-memory>` turn recall, `.kgraph`, and hybrid FTS5/BM25 + dense vector search
+- **[358 Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts (plus 11 resources and 17 prompts) for characters, combat, stealth, living worlds, boards, Obsidian import, and Content Workbench
 - **[CLI, MCP & Integration](/reference/cli-and-launcher)** — `stdio`/`sse` transports, launcher flags, and **[Upstream Kompile Docs ↗](https://getkompile.github.io/kompile/)**
 
 ---

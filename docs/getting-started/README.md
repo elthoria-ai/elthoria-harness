@@ -1,9 +1,9 @@
 # Quick Start
 
-Get Elthoria running locally in a few minutes as either a **Kompile-backed AI Game Master harness** (`elthoria`) or a **standalone headless MCP server** (`elthoria server`) for any MCP-capable client.
+Get **Elthoria — the TTRPG Agentic Game Environment** — running locally in a few minutes as a **browser play table** (`elthoria web`), a **terminal GM table** (`elthoria`), or a **standalone headless MCP game server** (`elthoria server`) for any MCP-capable agent.
 
 > [!TIP]
-> **Looking for model authentication, provider setup, or CLI/Web chat basics?** Elthoria delegates all model, auth, and chat infrastructure to the upstream Kompile harness. See **[Kompile Installation & Updates ↗](https://getkompile.github.io/kompile/getting-started/installation)** and **[Starting an Agent & Remote Sign-In Walkthroughs ↗](https://getkompile.github.io/kompile/getting-started/agent-walkthroughs)**.
+> **Looking for model authentication, provider setup, or CLI/Web chat basics?** Elthoria delegates model providers, auth, and chat runtime plumbing to the bundled upstream Kompile engine. See **[Kompile Installation & Updates ↗](https://getkompile.github.io/kompile/getting-started/installation)** and **[Starting an Agent & Remote Sign-In Walkthroughs ↗](https://getkompile.github.io/kompile/getting-started/agent-walkthroughs)**.
 
 ---
 

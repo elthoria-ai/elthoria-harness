@@ -1,15 +1,15 @@
 # Elthoria for Developers
 
-Welcome to the **engineering & architecture side** of the Elthoria Harness documentation. This track covers the self-contained Java/Spring/MCP runtime (`elthoria-tabletop-runtime` and `elthoria-workbench-runtime`), provider-neutral memory contracts, the upstream Kompile process boundary, 16 zero-Angular TypeScript SDKs + 4 browser apps, portable distribution builds, and the 358-tool MCP contract (plus 11 resources and 17 prompts).
+Welcome to the **engineering & architecture side** of **Elthoria — the TTRPG Agentic Game Environment** (packaged in the `elthoria-harness` repository). This track covers the self-contained Java/Spring/MCP game runtime (`elthoria-tabletop-runtime`, `elthoria-workbench-runtime`, and `elthoria-world-simulation-*`), provider-neutral memory contracts, the upstream Kompile process boundary, 16 zero-Angular TypeScript SDKs + 4 browser apps, portable distribution builds, and the 358-tool MCP contract (plus 11 resources and 17 prompts).
 
 > [!TIP]
-> **Looking for a jargon-free tabletop guide for running sessions?** Switch over to **[Elthoria for Game Masters & Players](/gm/)**.
+> **Looking for a jargon-free tabletop guide for playing or running sessions?** Switch over to **[How to Play](/how-to-play)** or **[Elthoria for Game Masters & Players](/gm/)**.
 
 ---
 
 ## System architecture at a glance
 
-Elthoria Harness separates **general AI harness infrastructure** (owned by upstream Kompile) from **authoritative RPG state, deterministic simulation, and tabletop MCP tools** (owned by Elthoria):
+Elthoria separates **general AI agent runtime plumbing** (owned by upstream Kompile) from the **deterministic TTRPG game environment — rules, living world simulation, spatial boards, and 358 tabletop MCP tools** (owned by Elthoria):
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐

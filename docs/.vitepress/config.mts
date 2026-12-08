@@ -138,9 +138,9 @@ const developerSidebar = [
 
 export default defineConfig({
   lang: 'en-US',
-  title: 'Elthoria Harness',
+  title: 'Elthoria',
   description:
-    'AI tabletop Game Master workspace with exact character sheets, combat & stealth tracking, living world simulation, tactical & hex maps, and layered campaign memory.',
+    'The TTRPG Agentic Game Environment — deterministic rules, tactical combat & stealth, autonomous living worlds with persistent NPCs, interactive hex & battle boards, and layered campaign memory.',
   base,
   cleanUrls: true,
   lastUpdated: true,
@@ -171,9 +171,9 @@ export default defineConfig({
     logo: {
       light: '/images/logo/elthoria-logo-blue.svg',
       dark: '/images/logo/elthoria-logo-white.svg',
-      alt: 'Elthoria Harness'
+      alt: 'Elthoria'
     },
-    siteTitle: 'Elthoria Harness',
+    siteTitle: 'Elthoria',
 
     search: {
       provider: 'local'
@@ -218,7 +218,7 @@ export default defineConfig({
     },
 
     footer: {
-      message: 'Built on the upstream Kompile harness. Released under the MIT License.',
+      message: 'Elthoria — The TTRPG Agentic Game Environment (powered by Kompile). Released under the MIT License.',
       copyright: 'Copyright © 2026 Elthoria AI'
     }
   }

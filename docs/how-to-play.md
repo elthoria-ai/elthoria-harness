@@ -1,6 +1,6 @@
 # How to Play Elthoria (And What a Typical Loop Looks Like)
 
-Never played with an AI Game Master backed by a real rules & world engine before? This page shows **how a real session actually feels from start to finish** — what you type, what Elthoria tracks automatically behind the screen, how to bounce cleanly between roleplay and rules talk, and how a campaign stays coherent across months of play.
+Never played inside a **TTRPG agentic game environment** before? This page shows **how a real session actually feels from start to finish** — what you type, what Elthoria simulates and tracks deterministically behind the screen, how to bounce cleanly between roleplay and rules talk, and how a living world stays coherent across months of play.
 
 > [!TIP]
 > **Need to install first or build a brand-new setting?** Start with **[Quick Start & Setup](/getting-started/)** or **[Setting Up a World with an Agent (Player, GM & Developer)](/walkthroughs/world-setup-with-an-agent)**.

@@ -1,6 +1,6 @@
 # Setting Up a World with an AI Agent (Player, GM & Developer Overview)
 
-Elthoria already includes deep guides for every piece of a living campaign — world simulation layers, persistent NPCs, hex maps, Obsidian vaults, PDF rulebooks, and 358 deterministic MCP tools. This page ties all of those existing resources together in one place and walks through **how to set up a brand-new campaign world using an AI agent** from three perspectives:
+As a **TTRPG agentic game environment**, Elthoria already includes deep guides for every layer of a living campaign — world simulation, persistent non-omniscient NPCs, hex maps, Obsidian vaults, PDF rulebooks, and 358 deterministic MCP tools. This page ties all of those existing resources together in one place and walks through **how to set up a brand-new campaign world using an AI agent** from three perspectives:
 
 - **[Player Perspective](#player-perspective-spoiler-free-world-setup)** — spin up a living world with your AI GM in five minutes while staying completely spoiler-free.
 - **[GM Perspective](#gm-perspective-co-authoring-curating-a-living-world)** — co-author factions, settlements, persistent NPCs, hex boards, rumors, secrets, and custom tables with an AI co-pilot.

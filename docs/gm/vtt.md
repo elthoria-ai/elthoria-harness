@@ -1,6 +1,6 @@
 # Connecting Foundry VTT & Other VTTs (ACP v1)
 
-Elthoria ships built-in Tactical Battle Boards and Hex World Maps inside `elthoria web`, **and** includes a real, installable **Foundry VTT (v12 / v13) module** (`elthoria-acp-bridge`) that connects Foundry directly to your local Elthoria Harness over **Agent Client Protocol (ACP) v1** WebSockets — plus provider-neutral contracts for Owlbear Rodeo, Roll20, or custom browser VTTs.
+Elthoria ships built-in Tactical Battle Boards and Hex World Maps inside `elthoria web`, **and** includes a real, installable **Foundry VTT (v12 / v13) module** (`elthoria-acp-bridge`) that connects Foundry directly to your local Elthoria game environment over **Agent Client Protocol (ACP) v1** WebSockets — plus provider-neutral contracts for Owlbear Rodeo, Roll20, or custom browser VTTs.
 
 ---
 
