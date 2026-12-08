@@ -1151,27 +1151,49 @@ PY
     fi
 
     local artifacts_ok=false
-    local game_dir="${ELTHORIA_GAME_DIR:-$ELTHORIA_DIST_HOME/../../elthroia-game}"
+    local game_dir="${ELTHORIA_GAME_DIR:-$ELTHORIA_DIST_HOME/../../elthoria-game}"
+    local closure_launcher=""
+    local closure_runtime=""
+    local closure_app=""
+    local tabletop_jars=("$ELTHORIA_DIST_HOME"/lib/deps/elthoria-tabletop-runtime-*.jar)
     if [ -f "$ELTHORIA_DIST_HOME/lib/elthoria-mcp-server.jar" ] \
+            && [ -f "${tabletop_jars[0]:-}" ]; then
+        artifacts_ok=true
+        closure_launcher="$ELTHORIA_DIST_HOME/lib/elthoria-mcp-server.jar"
+        closure_runtime="${tabletop_jars[0]}"
+        if [ -f "$ELTHORIA_DIST_HOME/lib/elthoria-app.jar" ]; then
+            closure_app="$ELTHORIA_DIST_HOME/lib/elthoria-app.jar"
+        fi
+    elif [ -f "$ELTHORIA_DIST_HOME/lib/elthoria-mcp-server.jar" ] \
             && [ -f "$ELTHORIA_DIST_HOME/lib/elthoria-app.jar" ]; then
         artifacts_ok=true
-    elif [ -d "$ELTHORIA_DIST_HOME/target" ] \
-            && [ -d "$game_dir/elthoria-app/target" ]; then
+        closure_launcher="$ELTHORIA_DIST_HOME/lib/elthoria-mcp-server.jar"
+        closure_app="$ELTHORIA_DIST_HOME/lib/elthoria-app.jar"
+    elif [ -d "$ELTHORIA_DIST_HOME/target" ]; then
         local launcher_jars=("$ELTHORIA_DIST_HOME"/target/elthoria-mcp-server-*.jar)
+        local dev_tabletop_jars=("$ELTHORIA_DIST_HOME"/../elthoria-tabletop-runtime/target/elthoria-tabletop-runtime-*.jar)
         local app_jars=("$game_dir"/elthoria-app/target/campaign-builder-*.jar)
-        [ -f "${launcher_jars[0]:-}" ] && [ -f "${app_jars[0]:-}" ] && artifacts_ok=true
-    fi
-    if [ "$artifacts_ok" = true ]; then
-        echo "Server artifacts:      OK"
-        if [ -f "$ELTHORIA_DIST_HOME/lib/elthoria-app.jar" ]; then
-            closure_launcher="$ELTHORIA_DIST_HOME/lib/elthoria-mcp-server.jar"
-            closure_app="$ELTHORIA_DIST_HOME/lib/elthoria-app.jar"
-        else
+        if [ -f "${launcher_jars[0]:-}" ] && [ -f "${dev_tabletop_jars[0]:-}" ]; then
+            artifacts_ok=true
+            closure_launcher="${launcher_jars[0]}"
+            closure_runtime="${dev_tabletop_jars[0]}"
+        elif [ -f "${launcher_jars[0]:-}" ] && [ -f "${app_jars[0]:-}" ]; then
+            artifacts_ok=true
             closure_launcher="${launcher_jars[0]}"
             closure_app="${app_jars[0]}"
         fi
-        if verify_artifact_closure "$closure_launcher" \
-                && verify_artifact_closure "$closure_app"; then
+    fi
+    if [ "$artifacts_ok" = true ]; then
+        echo "Server artifacts:      OK"
+        local closure_ok=true
+        verify_artifact_closure "$closure_launcher" || closure_ok=false
+        if [ -n "$closure_runtime" ]; then
+            verify_artifact_closure "$closure_runtime" || closure_ok=false
+        fi
+        if [ -n "$closure_app" ]; then
+            verify_artifact_closure "$closure_app" || closure_ok=false
+        fi
+        if [ "$closure_ok" = true ]; then
             echo "Artifact closure:       OK (headless policy)"
         else
             echo "Artifact closure:       REJECTED"

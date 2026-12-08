@@ -92,7 +92,7 @@ class ElthoriaLauncherTest {
                     mapper.convertValue(server.path("env"), Map.class));
             assertEquals(List.of("-Dfile.encoding=UTF-8", "-Dspring.devtools.restart.enabled=false",
                             "-Djava.awt.headless=true", "-Duser.dir=${ELTHORIA_RUNTIME_DIR}", "-cp",
-                            "${ELTHORIA_DIST_HOME}/lib/elthoria-mcp-server.jar:${ELTHORIA_DIST_HOME}/lib/elthoria-app.jar",
+                            "${ELTHORIA_DIST_HOME}/lib/elthoria-mcp-server.jar:${ELTHORIA_DIST_HOME}/lib/deps/*:${ELTHORIA_DIST_HOME}/lib/elthoria-app.jar",
                             "ai.elthoria.mcp.server.StandaloneMcpServerApplication", "--mcp.server.transport=stdio"),
                     mapper.convertValue(server.path("args"), List.class));
             assertEquals("elthoria_chat", config.path("mcpServers").path("elthoria")
@@ -884,6 +884,30 @@ class ElthoriaLauncherTest {
         assertFalse(result.output().contains("quarantined mismatched knowledge artifacts"), result.output());
         assertTrue(Files.isRegularFile(crawl.resolve("graph.kgraph")));
         assertFalse(Files.exists(workspace.resolve("data/quarantine")));
+    }
+
+    @Test
+    void doctorPassesForSelfContainedTabletopRuntimeDistribution() throws Exception {
+        assumeUnix();
+        Path dist = tempDir.resolve("self-contained-dist");
+        createDistributionFixture(dist);
+        Files.delete(dist.resolve("lib/elthoria-app.jar"));
+        Files.createDirectories(dist.resolve("lib/deps"));
+        writeJar(dist.resolve("lib/deps/elthoria-tabletop-runtime-0.1.6.jar"), "ai/elthoria/mcp/ElthoriaMcpProviders.class");
+
+        Path fakeKompile = executable("fake-kompile-doctor", "#!/usr/bin/env bash\nexit 0\n");
+        Path home = tempDir.resolve("self-contained-doctor-home");
+
+        ProcessResult result = run(
+                List.of("bash", dist.resolve("bin/elthoria").toString(), "doctor"),
+                Map.of(
+                        "ELTHORIA_HOME", home.toString(),
+                        "ELTHORIA_KOMPILE", fakeKompile.toString()));
+
+        assertEquals(0, result.exitCode(), result.output());
+        assertTrue(result.output().contains("Server artifacts:      OK"), result.output());
+        assertTrue(result.output().contains("Artifact closure:       OK (headless policy)"), result.output());
+        assertTrue(result.output().contains("Status:                ready"), result.output());
     }
 
     private void createDistributionFixture(Path dist, String... appEntries) throws IOException {

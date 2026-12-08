@@ -10,7 +10,6 @@ KOMPILE_ROOT="${KOMPILE_INSTALL_DIR:-$HOME/.kompile}"
 required=(
     "bin/elthoria"
     "lib/elthoria-mcp-server.jar"
-    "lib/elthoria-app.jar"
     "libexec/elthoria-server"
     "share/elthoria/VERSION"
     "share/elthoria/harness/.mcp.json"
@@ -48,7 +47,20 @@ fi
 # Keep archive policy in the launcher so doctor and installation use exactly one
 # bounded, recursive scanner. This command performs no application startup.
 "$DIST_ROOT/bin/elthoria" verify-artifact "$DIST_ROOT/lib/elthoria-mcp-server.jar"
-"$DIST_ROOT/bin/elthoria" verify-artifact "$DIST_ROOT/lib/elthoria-app.jar"
+shopt -s nullglob
+tabletop_jars=("$DIST_ROOT"/lib/deps/elthoria-tabletop-runtime-*.jar)
+shopt -u nullglob
+if [ "${#tabletop_jars[@]}" -gt 0 ]; then
+    "$DIST_ROOT/bin/elthoria" verify-artifact "${tabletop_jars[0]}"
+    if [ -f "$DIST_ROOT/lib/elthoria-app.jar" ]; then
+        "$DIST_ROOT/bin/elthoria" verify-artifact "$DIST_ROOT/lib/elthoria-app.jar"
+    fi
+elif [ -f "$DIST_ROOT/lib/elthoria-app.jar" ]; then
+    "$DIST_ROOT/bin/elthoria" verify-artifact "$DIST_ROOT/lib/elthoria-app.jar"
+else
+    echo "error: incomplete Elthoria distribution; missing lib/deps/elthoria-tabletop-runtime-*.jar (or lib/elthoria-app.jar)" >&2
+    exit 1
+fi
 
 version="$(tr -d '\r\n' < "$DIST_ROOT/share/elthoria/VERSION")"
 if [ -z "$version" ] || [[ "$version" == */* ]]; then

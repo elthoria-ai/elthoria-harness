@@ -14,7 +14,7 @@
         "-Djava.awt.headless=true",
         "-Duser.dir=${ELTHORIA_RUNTIME_DIR}",
         "-cp",
-        "${ELTHORIA_DIST_HOME}/lib/elthoria-mcp-server.jar:${ELTHORIA_DIST_HOME}/lib/elthoria-app.jar",
+        "${ELTHORIA_DIST_HOME}/lib/elthoria-mcp-server.jar:${ELTHORIA_DIST_HOME}/lib/deps/*:${ELTHORIA_DIST_HOME}/lib/elthoria-app.jar",
         "ai.elthoria.mcp.server.StandaloneMcpServerApplication",
         "--mcp.server.transport=stdio"
       ],
