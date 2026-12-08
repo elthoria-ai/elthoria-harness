@@ -169,14 +169,16 @@ Before inviting players (or switching to your Player Hat):
 
 ### How agent tool calls flow into persistent world state
 
-```mermaid
-flowchart LR
-    Agent["AI Agent / MCP Client<br/>(Kompile, Claude, Codex, Script)"] -->|MCP stdio / SSE| MCP["Elthoria MCP Server<br/>(elthoria-tabletop-runtime · 358 tools)"]
-    MCP -->|JPA / Flyway| H2["H2 Canonical DB<br/>(elthoria.mv.db)"]
-    MCP -->|Deterministic Sim| Sim["World Simulation Engine<br/>(elthoria-world-simulation-*)"]
-    Sim -->|Primary World Sync| Lore["Living World Lorebook<br/>& Bounded LLM Context"]
-    Sim -->|Historical Archive| Graph["Unified World & Vault Graph<br/>(graph.kgraph)"]
-    MCP -->|Revision-Checked Boards| Boards["Hex & Tactical Boards<br/>(ANTLR Map DSL + UI Panels)"]
+```text
+  AI Agent / MCP Client (Kompile, Claude, Codex, Script)
+       │  MCP stdio / localhost SSE
+       ▼
+  Elthoria MCP Server (elthoria-tabletop-runtime · 358 tools)
+       ├──► H2 Canonical DB ($ELTHORIA_HOME/data/elthoria.mv.db)
+       ├──► World Simulation Engine (elthoria-world-simulation-*)
+       │       ├──► Primary "Living World" Lorebook & Bounded LLM Context
+       │       └──► Unified World & Vault Graph (graph.kgraph)
+       └──► Revision-Checked Hex & Tactical Boards (ANTLR Map DSL + UI Panels)
 ```
 
 ### 1. Connect your agent or start the standalone MCP server

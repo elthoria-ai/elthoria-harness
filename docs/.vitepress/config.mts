@@ -7,6 +7,7 @@ const gmSidebar = [
     text: 'For Game Masters & Players',
     collapsed: false,
     items: [
+      { text: 'How to Play (Typical Loop)', link: '/how-to-play' },
       { text: 'Start Here (GM Guide)', link: '/gm/' },
       { text: 'For Solo Players (Player Walkthrough)', link: '/players/' },
       { text: 'Connecting Obsidian & Graphs', link: '/players/obsidian' },
@@ -179,6 +180,7 @@ export default defineConfig({
     },
 
     nav: [
+      { text: 'How to Play', link: '/how-to-play' },
       { text: 'For Players', link: '/players/' },
       { text: 'GM Guide', link: '/gm/', activeMatch: '^/(gm|getting-started)/' },
       { text: 'Providers', link: '/gm/providers' },

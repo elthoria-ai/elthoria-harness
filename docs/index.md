@@ -11,14 +11,17 @@ hero:
     alt: Elthoria Harness Logo
   actions:
     - theme: brand
-      text: Start Playing (GM Guide)
+      text: How to Play
+      link: /how-to-play
+    - theme: alt
+      text: GM Guide
       link: /gm/
     - theme: alt
       text: For Solo Players
       link: /players/
     - theme: alt
-      text: How Memory Works
-      link: /gm/memory
+      text: Set Up a World
+      link: /walkthroughs/world-setup-with-an-agent
     - theme: alt
       text: For Developers
       link: /developers/
@@ -53,6 +56,35 @@ features:
 <InstallWidget />
 
 <div class="vp-doc" style="max-width: 820px; margin: 0 auto 48px;">
+
+## How to play: what a typical session loop looks like
+
+Every session — whether a 20-minute solo scene or a 3-hour group night — follows the same grounded rhythm:
+
+```text
+  1. Open Table              2. Core Turn Loop (repeat each beat)
+  ┌─────────────────────┐    ┌──────────────────────────────────────────┐
+  │ elthoria web        │    │ Act IC (/elthoria-turn)                  │
+  │ /elthoria-play      ├───►│   → Check sheets & roll Rules / Oracle   │
+  │ /elthoria-recap     │    │   → Commit canon & refresh Play Panels   │
+  └─────────────────────┘    │   → Narrate spoiler-free outcome         │
+                             └───────────────┬──────────────▲───────────┘
+                                             │              │
+                     ┌───────────────────────▼────┐    ┌────┴──────────────────────┐
+                     │ 3. Optional World Tick     │    │ 4. Wrap & Save            │
+                     │ Advance 1 week on travel/  │    │ Log a quick journal recap │
+                     │ downtime (never automatic) │    │ Auto-saved in ~/.elthoria │
+                     └────────────────────────────┘    └───────────────────────────┘
+```
+
+- **Act In Character (IC):** Speak or act naturally (add `/elthoria-turn` when you want dice, combat math, or state updates) — Elthoria checks your real sheets, keeps hidden ambushers behind the screen, and updates HP/boards only when actions succeed.
+- **Pause Out of Character (`OOC:`):** Prefix with `OOC:` (or `/elthoria-rules`) to ask rules questions, check AC breakdowns, preview *"what-if?"* consequences, or say *"Undo that last attack"* without touching canon.
+- **Click Play Panels silently:** Inspect **Tactical board**, **Hex board**, and **World inspection** side-by-side with zero clutter in the story log.
+- **Resume weeks later in 30 seconds:** Run `/elthoria-play` + `/elthoria-recap` for a spoiler-free refresher pulled straight from your saved campaign.
+
+- **Full step-by-step loop:** [How to Play Elthoria](/how-to-play) · [Setting Up a World with an Agent (Player, GM & Dev)](/walkthroughs/world-setup-with-an-agent) · [For Solo Players](/players/)
+
+---
 
 ## How your AI GM remembers your campaign (at a glance)
 

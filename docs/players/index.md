@@ -7,7 +7,7 @@ Yet anyone who has played solo with **pen and paper** or a **manual VTT setup** 
 This guide walks through **how solo RPG players actually play** — comparing classic pen-and-paper and VTT solo setups against running your solo table in **Elthoria Harness** — and takes you step by step through a real solo session from a **player's perspective**.
 
 > [!TIP]
-> **Want to set up a living world with an agent first?** See **[Setting Up a World with an Agent (Player, GM & Dev)](/walkthroughs/world-setup-with-an-agent#player-perspective-spoiler-free-world-setup)**. Looking for the Game Master handbook or technical internals? Browse **[Elthoria for Game Masters & Players](/gm/)** or **[Elthoria for Developers](/developers/)**.
+> **Want the 2-minute session loop first?** Read **[How to Play Elthoria](/how-to-play)** or **[Setting Up a World with an Agent (Player Perspective)](/walkthroughs/world-setup-with-an-agent#player-perspective-spoiler-free-world-setup)**. Looking for the Game Master handbook or technical internals? Browse **[Elthoria for Game Masters & Players](/gm/)** or **[Elthoria for Developers](/developers/)**.
 
 ---
 

@@ -88,6 +88,7 @@ Read the full plain-English guide — including a *"Where should I put this?"* c
 
 ## Where to go next
 
+- **[How to Play Elthoria (Typical Session & Turn Loop)](/how-to-play)** — visual walkthrough of a real session from `/elthoria-play` and `/elthoria-recap` through IC/OOC turns, combat, hex crawls, and weekly downtime.
 - **[Setting Up a World with an Agent (Player, GM & Developer Overview)](/walkthroughs/world-setup-with-an-agent)** — master index of existing world-building docs plus end-to-end walkthroughs for setting up a living world with an AI agent from Player, GM, and Developer perspectives.
 - **[Elthoria for Solo Players (Player Perspective Walkthrough)](/players/)** — how solo RPG players use Elthoria compared to classic pen-and-paper and VTT setups, with a full Session 0 → first adventure → hex crawl → Foundry VTT hybrid walkthrough.
 - **[Connecting an AI Provider (Subscriptions & API Keys)](/gm/providers)** — sign in with an existing subscription (ChatGPT, Claude, Gemini, GitHub Copilot, OpenCode) or a pay-as-you-go API key (OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Fireworks, Together).
