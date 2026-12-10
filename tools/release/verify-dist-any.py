@@ -37,6 +37,7 @@ REQUIRED_FILES = [
     "share/elthoria/harness/.kompile/skills/elthoria-recap.md",
     "share/elthoria/harness/.kompile/skills/elthoria-rules.md",
     "share/elthoria/harness/.kompile/skills/elthoria-content.md",
+    "share/elthoria/harness/.kompile/agents/elthoria-discord-gm.md",
     "share/elthoria/harness/.web/index.html",
     "share/elthoria/harness/.web/main.js",
     "share/elthoria/harness/.web/styles.css",

@@ -114,6 +114,7 @@ Commands:
   source [ARGS...]   Manage external source & Obsidian/NoteSync connections against this workspace.
   graph [ARGS...]    Inspect, query, import, export, or merge workspace knowledge graphs (.kgraph / JSON).
   acp [ARGS...]      Expose Elthoria over Agent Client Protocol v1 (stdio, or --ws for VTTs like Foundry).
+  discord [CMD]      Serve this campaign as a Discord bot (setup | serve | status | remove | paths).
   spin build [ARGS]  Assemble a full .kspin with the embedded runtime and all components.
   exec PROMPT...     Run one non-interactive GM turn through the $ELTHORIA_ENGINE_NAME chat.
   crawl [ARGS...]    Crawl the managed local source folder.
@@ -136,6 +137,8 @@ Examples:
   elthoria graph stats
   elthoria server --transport stdio
   elthoria server --transport sse --port 8083
+  elthoria discord setup --channel 987654321098765432
+  elthoria discord serve
 
 Environment:
   ELTHORIA_PRODUCT_NAME    User-facing product display name (default: Elthoria).
@@ -150,6 +153,8 @@ Environment:
   ELTHORIA_HARNESS_SYNC  Set to 0 to preserve roles/skills; .mcp.json stays forced.
   ELTHORIA_DATA_DIR      Persistent Campaign Builder database directory.
   ELTHORIA_RUNTIME_DIR   Working directory for relative application state.
+  ELTHORIA_DISCORD_DATA_DIR    Isolated Discord bot store (default: ELTHORIA_HOME/channels).
+  ELTHORIA_DISCORD_CONNECTION  Default Discord connection name (default: elthoria-discord).
 USAGE
 }
 
@@ -482,6 +487,7 @@ prepare_harness() {
     sync_harness_file ".kompile/skills/elthoria-recap.md"
     sync_harness_file ".kompile/skills/elthoria-rules.md"
     sync_harness_file ".kompile/skills/elthoria-content.md"
+    sync_harness_file ".kompile/agents/elthoria-discord-gm.md"
     sync_harness_file "AGENTS.md"
 
     # Project initialization can inject generic stdio/SSE MCP entries. Complete
@@ -926,6 +932,443 @@ run_server() {
     exec bash "$SERVER_LAUNCHER" "$@"
 }
 
+# --- Discord bot -------------------------------------------------------------
+#
+# The engine's channel runtime owns the Discord Gateway connection, allowlist
+# checks, message chunking and per-conversation sessions. Elthoria owns three
+# things on top of it:
+#   1. An isolated channel store under ELTHORIA_HOME, so no other engine web
+#      harness auto-starts (and double-serves) this bot token.
+#   2. The locked-down elthoria-discord-gm agent bound to this one workspace.
+#   3. A per-turn guard (`__discord-turn`) that every engine turn passes through:
+#      it refuses agent/workspace/session switches requested from Discord and
+#      serializes turns, because the Elthoria server owns its data exclusively.
+ELTHORIA_DISCORD_AGENT="elthoria-discord-gm"
+
+discord_usage() {
+    cat <<USAGE
+Usage: elthoria discord COMMAND [ARGS...]
+
+Serve this Elthoria campaign to Discord through the $ELTHORIA_ENGINE_NAME channel runtime.
+
+Commands:
+  setup    Create (or --replace) the Discord bot connection for this workspace.
+  serve    Run the bot in the foreground until Ctrl-C.
+  status   Show saved bot connections (no secrets).
+  remove   Delete a bot connection and its encrypted token.
+  paths    Print the bot store, connection, agent, and workspace paths.
+
+setup options:
+  --channel ID          Allow a Discord channel (repeatable; preferred).
+  --guild ID            Allow every channel in a Discord server (repeatable).
+  --token-env VAR       Read the bot token from VAR (default: DISCORD_BOT_TOKEN).
+  --token-file PATH     Read the bot token from an owner-only file.
+  --token-stdin         Read the bot token from one stdin line.
+  --model ID            Pin the GM model for Discord turns.
+  --no-require-mention  Answer every allowed guild message, not just @mentions.
+  --name NAME           Connection name (default: \$ELTHORIA_DISCORD_CONNECTION).
+  --replace             Remove an existing connection with this name first.
+
+serve options:
+  [NAME...]             Connections to run (default: \$ELTHORIA_DISCORD_CONNECTION).
+  --all                 Run every enabled connection in the Elthoria bot store.
+  --wait-seconds N      Seconds to wait for readiness before printing status.
+
+Examples:
+  export DISCORD_BOT_TOKEN=...
+  elthoria discord setup --channel 987654321098765432
+  elthoria discord serve
+USAGE
+}
+
+discord_init_paths() {
+    ELTHORIA_DISCORD_CONNECTION="${ELTHORIA_DISCORD_CONNECTION:-elthoria-discord}"
+    ELTHORIA_DISCORD_DATA_DIR="$(python3 - "${ELTHORIA_DISCORD_DATA_DIR:-$ELTHORIA_HOME/channels}" \
+            "$HOME" "$ELTHORIA_WORKSPACE" <<'PY'
+import os, sys
+path = os.path.realpath(os.path.abspath(sys.argv[1]))
+# Engine web harnesses auto-start every enabled bot in their data directory:
+# the user's shared engine home, or a workspace-scoped .kompile directory.
+for shared in (os.path.join(sys.argv[2], ".kompile"), os.path.join(sys.argv[3], ".kompile")):
+    if path == os.path.realpath(shared):
+        raise SystemExit("error: ELTHORIA_DISCORD_DATA_DIR must not be " + shared
+                         + "; engine web harnesses auto-start bots stored there")
+print(path)
+PY
+)"
+    ELTHORIA_DISCORD_STORE="$ELTHORIA_DISCORD_DATA_DIR/kclaw/channel-connections.json"
+    export ELTHORIA_DISCORD_DATA_DIR ELTHORIA_DISCORD_CONNECTION
+}
+
+discord_valid_name() {
+    if [[ ! "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]]; then
+        echo "error: invalid Discord connection name: $1" >&2
+        return 2
+    fi
+}
+
+discord_prepare_store() {
+    python3 - "$ELTHORIA_DISCORD_DATA_DIR" <<'PY'
+import os, sys
+root = sys.argv[1]
+for path in (root, os.path.join(root, "kclaw"), os.path.join(root, "guard-bin")):
+    if os.path.islink(path):
+        raise SystemExit("error: refusing symbolic-link Discord bot store path: " + path)
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    os.chmod(path, 0o700)
+PY
+}
+
+discord_require_engine() {
+    local kompile="$1" help
+    help="$("$kompile" auth channel connect --help 2>&1 || true)"
+    case "$help" in
+        *--data-dir*) return 0 ;;
+    esac
+    echo "error: the $ELTHORIA_ENGINE_NAME at $kompile cannot keep an isolated channel store" >&2
+    echo "  (its 'auth channel connect' has no --data-dir). Upgrade the engine runtime." >&2
+    return 1
+}
+
+discord_setup() {
+    local name="$ELTHORIA_DISCORD_CONNECTION" model="" token_env="" token_file=""
+    local token_stdin=false require_mention=true replace=false sources=0 kompile value
+    local -a guilds=() channels=()
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --channel|--guild|--token-env|--token-file|--model|--name)
+                if [ "$#" -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
+                    echo "error: $1 requires a value" >&2
+                    return 2
+                fi
+                value="$2"
+                case "$1" in
+                    --channel) channels+=("$value") ;;
+                    --guild) guilds+=("$value") ;;
+                    --token-env) token_env="$value"; sources=$((sources + 1)) ;;
+                    --token-file) token_file="$value"; sources=$((sources + 1)) ;;
+                    --model) model="$value" ;;
+                    --name) name="$value" ;;
+                esac
+                shift 2
+                ;;
+            --token-stdin) token_stdin=true; sources=$((sources + 1)); shift ;;
+            --no-require-mention) require_mention=false; shift ;;
+            --replace) replace=true; shift ;;
+            -h|--help) discord_usage; return 0 ;;
+            *)
+                echo "error: unsupported discord setup option: $1" >&2
+                echo "  The bot's workspace, agent, and inbound policy are managed by Elthoria." >&2
+                return 2
+                ;;
+        esac
+    done
+    discord_valid_name "$name"
+    if [ "${#channels[@]}" -eq 0 ] && [ "${#guilds[@]}" -eq 0 ]; then
+        echo "error: allow at least one --channel ID or --guild ID; Elthoria never serves every Discord server" >&2
+        return 2
+    fi
+    for value in "${channels[@]}" "${guilds[@]}"; do
+        if [[ ! "$value" =~ ^[0-9]{15,21}$ ]]; then
+            echo "error: Discord IDs are 15-21 digit snowflakes (enable Developer Mode, then Copy ID): $value" >&2
+            return 2
+        fi
+    done
+    if [ "$sources" -gt 1 ]; then
+        echo "error: use only one of --token-env, --token-file, or --token-stdin" >&2
+        return 2
+    fi
+    if [ "$sources" -eq 0 ]; then
+        token_env="DISCORD_BOT_TOKEN"
+    fi
+    if [ -n "$token_env" ]; then
+        if [[ ! "$token_env" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+            echo "error: invalid --token-env variable name: $token_env" >&2
+            return 2
+        fi
+        if [ -z "${!token_env:-}" ]; then
+            echo "error: $token_env is empty; export your Discord bot token or use --token-file/--token-stdin" >&2
+            return 2
+        fi
+    fi
+    if [ -n "$token_file" ] && [ ! -f "$token_file" ]; then
+        echo "error: --token-file not found: $token_file" >&2
+        return 2
+    fi
+    if [ -n "$model" ] && [[ ! "$model" =~ ^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$ ]]; then
+        echo "error: invalid --model id: $model" >&2
+        return 2
+    fi
+
+    kompile="$(find_kompile)"
+    discord_require_engine "$kompile"
+    prepare_harness "$kompile"
+    discord_prepare_store
+
+    if [ "$replace" = true ]; then
+        "$kompile" auth channel disconnect "$name" --data-dir "$ELTHORIA_DISCORD_DATA_DIR" --yes \
+            >/dev/null 2>&1 || true
+    fi
+
+    local -a args=(auth channel connect discord
+        --data-dir "$ELTHORIA_DISCORD_DATA_DIR"
+        --name "$name"
+        --engine KOMPILE_CLI
+        --agent "$ELTHORIA_DISCORD_AGENT"
+        --non-interactive
+        --set "workingDirectory=$ELTHORIA_WORKSPACE"
+        --set "requireMentionInGuilds=$require_mention"
+        --set "allowAllInbound=false"
+        --set "allowHarnessSend=false")
+    if [ "${#channels[@]}" -gt 0 ]; then
+        args+=(--set "allowedChannelIds=$(IFS=,; printf '%s' "${channels[*]}")")
+    fi
+    if [ "${#guilds[@]}" -gt 0 ]; then
+        args+=(--set "allowedGuildIds=$(IFS=,; printf '%s' "${guilds[*]}")")
+    fi
+    if [ -n "$model" ]; then
+        args+=(--model "$model")
+    fi
+    if [ -n "$token_env" ]; then
+        args+=(--secret-from-env "botToken=$token_env")
+    elif [ -n "$token_file" ]; then
+        args+=(--secret-file "botToken=$token_file")
+    else
+        args+=(--secret-stdin botToken)
+    fi
+    if ! "$kompile" "${args[@]}"; then
+        echo "error: Discord bot setup failed. If '$name' already exists, re-run with --replace." >&2
+        return 1
+    fi
+    echo
+    echo "Discord bot '$name' saved to $ELTHORIA_DISCORD_DATA_DIR (token encrypted, never printed)."
+    echo "Start it with: elthoria discord serve${name:+ $name}"
+}
+
+discord_serve() {
+    local all=false kompile
+    local -a names=() extra=()
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --all) all=true; shift ;;
+            --wait-seconds)
+                if [ "$#" -lt 2 ] || [[ ! "$2" =~ ^[0-9]+$ ]]; then
+                    echo "error: --wait-seconds requires a number" >&2
+                    return 2
+                fi
+                extra+=("$1" "$2"); shift 2 ;;
+            --wait-seconds=*) extra+=("$1"); shift ;;
+            -h|--help) discord_usage; return 0 ;;
+            -*)
+                echo "error: unsupported discord serve option: $1" >&2
+                echo "  The bot's workspace, store, and engine are managed by Elthoria." >&2
+                return 2
+                ;;
+            *) discord_valid_name "$1"; names+=("$1"); shift ;;
+        esac
+    done
+    if [ "$all" = true ] && [ "${#names[@]}" -gt 0 ]; then
+        echo "error: use either --all or connection names" >&2
+        return 2
+    fi
+    if [ "$all" = false ] && [ "${#names[@]}" -eq 0 ]; then
+        names=("$ELTHORIA_DISCORD_CONNECTION")
+    fi
+    if [ ! -f "$ELTHORIA_DISCORD_STORE" ]; then
+        echo "error: no Discord bot is configured in $ELTHORIA_DISCORD_DATA_DIR" >&2
+        echo "  Run: elthoria discord setup --channel <channel-id>" >&2
+        return 1
+    fi
+
+    kompile="$(find_kompile)"
+    discord_require_engine "$kompile"
+    prepare_harness "$kompile"
+    discord_prepare_store
+
+    # Engine turns resolve `kompile` from PATH first. Put a private shim there so
+    # every turn re-enters this launcher's guard before reaching the engine.
+    local guard_dir="$ELTHORIA_DISCORD_DATA_DIR/guard-bin"
+    python3 - "$guard_dir/kompile" "$SOURCE_PATH" <<'PY'
+import os, shlex, sys, tempfile
+target, launcher = sys.argv[1], os.path.realpath(sys.argv[2])
+body = ("#!/usr/bin/env bash\n"
+        "# Generated by 'elthoria discord serve'; routes engine turns through the Elthoria guard.\n"
+        "exec " + shlex.quote(launcher) + " __discord-turn \"$@\"\n")
+fd, temporary = tempfile.mkstemp(prefix=".kompile.", dir=os.path.dirname(target))
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(body)
+    os.chmod(temporary, 0o700)
+    os.replace(temporary, target)
+finally:
+    if os.path.exists(temporary):
+        os.unlink(temporary)
+PY
+    export ELTHORIA_DISCORD_GUARD_DIR="$guard_dir"
+    export ELTHORIA_DISCORD_REAL_KOMPILE="$kompile"
+    export ELTHORIA_DISCORD_WORKSPACE="$ELTHORIA_WORKSPACE"
+    export ELTHORIA_DISCORD_TURN_LOCK="$ELTHORIA_DISCORD_DATA_DIR/turn.lock"
+    export ELTHORIA_KOMPILE="$kompile"
+    export PATH="$guard_dir:$PATH"
+    cd "$ELTHORIA_WORKSPACE"
+    echo "Serving $ELTHORIA_PRODUCT_NAME campaign workspace $ELTHORIA_WORKSPACE to Discord" \
+        "(agent $ELTHORIA_DISCORD_AGENT). Keep 'elthoria chat'/'elthoria web' closed on this" \
+        "campaign while the bot runs." >&2
+    exec "$kompile" auth channel serve \
+        --data-dir "$ELTHORIA_DISCORD_DATA_DIR" \
+        -C "$ELTHORIA_WORKSPACE" \
+        "${extra[@]}" "${names[@]}"
+}
+
+discord_status() {
+    local kompile
+    kompile="$(find_kompile)"
+    discord_require_engine "$kompile"
+    if [ ! -f "$ELTHORIA_DISCORD_STORE" ]; then
+        echo "No Discord bot configured in $ELTHORIA_DISCORD_DATA_DIR."
+        echo "Run: elthoria discord setup --channel <channel-id>"
+        return 0
+    fi
+    if [ "$#" -gt 0 ]; then
+        discord_valid_name "$1"
+        exec "$kompile" auth channel status "$1" --data-dir "$ELTHORIA_DISCORD_DATA_DIR"
+    fi
+    exec "$kompile" auth channel list --data-dir "$ELTHORIA_DISCORD_DATA_DIR"
+}
+
+discord_remove() {
+    local name="${1:-$ELTHORIA_DISCORD_CONNECTION}" kompile
+    discord_valid_name "$name"
+    kompile="$(find_kompile)"
+    discord_require_engine "$kompile"
+    exec "$kompile" auth channel disconnect "$name" --data-dir "$ELTHORIA_DISCORD_DATA_DIR" --yes
+}
+
+discord_paths() {
+    printf 'store=%s\n' "$ELTHORIA_DISCORD_DATA_DIR"
+    printf 'connections=%s\n' "$ELTHORIA_DISCORD_STORE"
+    printf 'connection=%s\n' "$ELTHORIA_DISCORD_CONNECTION"
+    printf 'agent=%s\n' "$ELTHORIA_DISCORD_AGENT"
+    printf 'workspace=%s\n' "$ELTHORIA_WORKSPACE"
+}
+
+run_discord() {
+    local subcommand="${1:-help}"
+    [ "$#" -gt 0 ] && shift
+    discord_init_paths
+    case "$subcommand" in
+        setup|connect) discord_setup "$@" ;;
+        serve|run|start) discord_serve "$@" ;;
+        status|list|ls) discord_status "$@" ;;
+        remove|disconnect) discord_remove "$@" ;;
+        paths) discord_paths ;;
+        help|-h|--help) discord_usage ;;
+        *)
+            echo "error: unknown discord command: $subcommand (supported: setup, serve, status, remove, paths)" >&2
+            return 2
+            ;;
+    esac
+}
+
+# Every engine turn started by `elthoria discord serve` arrives here through the
+# guard-bin shim as `kompile exec --json [...] -`. Python stays the process image
+# only until it execs the real engine, so the engine inherits the original stdin
+# (the player's prompt) and the held turn lock, and timeouts signal the engine.
+run_discord_turn() {
+    local guard=""
+    IFS= read -r -d '' guard <<'PY' || true
+import fcntl, os, re, sys
+
+AGENT = "elthoria-discord-gm"
+args = sys.argv[1:]
+env = dict(os.environ)
+real = env.get("ELTHORIA_DISCORD_REAL_KOMPILE", "")
+guard_dir = env.get("ELTHORIA_DISCORD_GUARD_DIR", "")
+workspace = env.get("ELTHORIA_DISCORD_WORKSPACE", "")
+lock_path = env.get("ELTHORIA_DISCORD_TURN_LOCK", "")
+
+
+def refuse(message):
+    sys.stderr.write("Elthoria Discord table: " + message + "\n")
+    raise SystemExit(2)
+
+
+if not real or not os.path.isabs(real) or not os.access(real, os.X_OK):
+    refuse("the engine is not configured; restart the bot with elthoria discord serve.")
+if not workspace or not lock_path:
+    refuse("the campaign workspace is not configured; restart the bot with elthoria discord serve.")
+workspace = os.path.realpath(workspace)
+if guard_dir:
+    guard_real = os.path.realpath(guard_dir)
+    env["PATH"] = os.pathsep.join(
+        entry for entry in env.get("PATH", "").split(os.pathsep)
+        if entry and os.path.realpath(entry) != guard_real)
+for key in ("ELTHORIA_DISCORD_GUARD_DIR", "ELTHORIA_DISCORD_REAL_KOMPILE",
+            "ELTHORIA_DISCORD_TURN_LOCK", "ELTHORIA_DISCORD_WORKSPACE"):
+    env.pop(key, None)
+
+if not args or args[0] != "exec":
+    # Not a channel turn (the channel runtime only starts `exec`); stay transparent.
+    os.execve(real, [real] + args, env)
+
+model = session = requested_agent = cwd = None
+resume = streams_json = reads_stdin = False
+index = 1
+while index < len(args):
+    argument = args[index]
+    if argument == "--json":
+        streams_json = True
+        index += 1
+    elif argument == "-":
+        reads_stdin = True
+        index += 1
+    elif argument in ("--model", "--agent", "--session-id", "--resume", "-r", "-C", "--cwd"):
+        if index + 1 >= len(args):
+            refuse(argument + " requires a value.")
+        value = args[index + 1]
+        index += 2
+        if argument == "--model":
+            model = value
+        elif argument == "--agent":
+            requested_agent = value
+        elif argument == "--session-id":
+            session, resume = value, False
+        elif argument in ("--resume", "-r"):
+            session, resume = value, True
+        else:
+            cwd = value
+    else:
+        refuse("unsupported engine option " + argument + ".")
+
+if not streams_json or not reads_stdin:
+    refuse("turns must stream JSON and read the prompt from stdin.")
+if requested_agent is not None and requested_agent not in (AGENT, "default"):
+    refuse("switching agents is disabled at this table. Send !agent default to return to the Elthoria GM.")
+if cwd is not None and os.path.realpath(cwd) != workspace:
+    refuse("switching workspaces is disabled at this table. Send !use local to return to the campaign.")
+if session is not None and not re.fullmatch(r"channel-[0-9a-f]{1,24}", session):
+    refuse("attaching to other chat sessions is disabled at this table. Send !detach to return to your table session.")
+if model is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}", model):
+    refuse("that model id is not valid. Send !model default to clear it.")
+
+command = [real, "exec", "--json"]
+if model:
+    command += ["--model", model]
+command += ["--agent", AGENT]
+if session:
+    command += ["--resume" if resume else "--session-id", session]
+command += ["-C", workspace, "-"]
+
+# The Elthoria server owns its campaign data exclusively: one turn at a time.
+lock = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+fcntl.flock(lock, fcntl.LOCK_EX)
+os.set_inheritable(lock, True)
+os.chdir(workspace)
+os.execve(real, command, env)
+PY
+    exec python3 -I -c "$guard" "$@"
+}
+
 print_version() {
     local version_file="$ELTHORIA_DIST_HOME/share/elthoria/VERSION"
     if [ -f "$version_file" ]; then
@@ -1136,6 +1579,7 @@ PY
             && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-recap.md" ] \
             && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-rules.md" ] \
             && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-content.md" ] \
+            && [ -f "$HARNESS_TEMPLATE/.kompile/agents/elthoria-discord-gm.md" ] \
             && [ -f "$HARNESS_TEMPLATE/AGENTS.md" ]; then
         echo "Harness templates:     OK"
     else
@@ -1248,6 +1692,14 @@ case "$command_name" in
     acp)
         shift
         run_acp "$@"
+        ;;
+    discord)
+        shift
+        run_discord "$@"
+        ;;
+    __discord-turn)
+        shift
+        run_discord_turn "$@"
         ;;
     exec)
         shift

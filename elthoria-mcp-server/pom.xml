@@ -128,6 +128,7 @@
                     <mkdir dir="${project.build.directory}/elthoria/libexec"/>
                     <mkdir dir="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/roles"/>
                     <mkdir dir="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/skills"/>
+                    <mkdir dir="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/agents"/>
                     <copy file="${project.basedir}/elthoria"
                           tofile="${project.build.directory}/elthoria/bin/elthoria"/>
                     <copy file="${project.basedir}/install.sh"
@@ -168,6 +169,8 @@
                           tofile="${project.build.directory}/elthoria/share/elthoria/harness/AGENTS.md"/>
                     <copy file="${project.basedir}/src/main/harness/.kompile/roles/elthoria-gm.md"
                           tofile="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/roles/elthoria-gm.md"/>
+                    <copy file="${project.basedir}/src/main/harness/.kompile/agents/elthoria-discord-gm.md"
+                          tofile="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/agents/elthoria-discord-gm.md"/>
                     <copy todir="${project.build.directory}/elthoria/share/elthoria/harness/.kompile/skills">
                       <fileset dir="${project.basedir}/src/main/harness/.kompile/skills" includes="elthoria-*.md"/>
                     </copy>

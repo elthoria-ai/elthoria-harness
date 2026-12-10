@@ -19,6 +19,7 @@
     "share/elthoria/harness/.mcp.json",
     "share/elthoria/harness/.kompile/roles/elthoria-gm.md",
     "share/elthoria/harness/.kompile/skills/elthoria-content.md",
+    "share/elthoria/harness/.kompile/agents/elthoria-discord-gm.md",
     "share/elthoria/harness/.web/index.html", "share/elthoria/harness/.web/main.js"
   ],
   "entrypoint": "components/elthoria/bin/elthoria"

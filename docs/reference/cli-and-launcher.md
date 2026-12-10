@@ -21,6 +21,7 @@ Usage: elthoria [COMMAND] [ARGS...]
 | `source [ARGS...]` *(alias `sources`)* | Manage external source, fast local Obsidian vault ingestion, and NoteSync connections against the shared workspace | `elthoria source ingest obsidian --local --skip-reasoning-learning --path ~/Documents/MyCampaignVault/Player-Safe` |
 | `graph [ARGS...]` | Inspect, query, import, export, or merge knowledge graphs via a running `kompile-server` (for zero-server local `.kgraph` import/export/query, use `graph_import` / `graph_export` / `graph_reasoning_query` inside `elthoria harness`) | `elthoria graph import --file=world.kgraph --format=kgraph` |
 | `acp [ARGS...]` | Expose Elthoria over Agent Client Protocol (ACP) v1 on stdio, or pass `--ws` for a localhost WebSocket bridge for Foundry VTT and other browser VTTs (see [Connecting Foundry VTT & Other VTTs](/gm/vtt)) | `elthoria acp --ws --port 9188` |
+| `discord [setup\|serve\|status\|remove\|paths]` | Serve the campaign to Discord players as a bot through the engine's channel runtime, using an isolated bot store, the locked-down `elthoria-discord-gm` agent, and a per-turn table guard (see [Running a Discord Table](/gm/discord)) | `elthoria discord setup --channel 987654321098765432` then `elthoria discord serve` |
 | `exec PROMPT...` | Run one non-interactive GM turn through Kompile chat (supports default streaming `text`, `--json` / `--output-format stream-json`, `--output-last-message`, `--timeout`, `--resume`, and provider overrides — see [Headless & Streaming Mode](/reference/streaming-and-headless)) | `elthoria exec --output-format stream-json "/elthoria-recap"` |
 | `server [ARGS...]` | Run the headless Elthoria MCP server over `stdio` or `sse` with safe local defaults (H2 console disabled, timed world advancement off) | `elthoria server --transport stdio --port 0` |
 | `crawl [ARGS...]` | Run Kompile's offline crawl against the managed `data/input_documents/elthoria/` source directory | `elthoria crawl --pipeline-id standard-text` |
@@ -103,7 +104,9 @@ Stable launcher flags translate cleanly to Spring Boot properties (raw Spring `-
 | `ELTHORIA_RUNTIME_DIR` | `$ELTHORIA_HOME/runtime` | Working directory for server-relative runtime state |
 | `ELTHORIA_KOMPILE` | *(resolved from PATH / `~/.kompile`)* | Path or command name for the upstream `kompile` binary |
 | `KOMPILE_INSTALL_DIR` | `~/.kompile` | Selects which existing Kompile installation to reuse (never modified by Elthoria) |
-| `ELTHORIA_HARNESS_SYNC` | `1` | Set to `0` to preserve custom local edits to `.kompile/roles/` and `.kompile/skills/`; `.mcp.json` is always regenerated and verified |
+| `ELTHORIA_HARNESS_SYNC` | `1` | Set to `0` to preserve custom local edits to `.kompile/roles/`, `.kompile/skills/`, and `.kompile/agents/`; `.mcp.json` is always regenerated and verified |
+| `ELTHORIA_DISCORD_DATA_DIR` | `$ELTHORIA_HOME/channels` | Isolated Discord bot store (connections, encrypted token, channel sessions, turn lock); never the shared `~/.kompile` store |
+| `ELTHORIA_DISCORD_CONNECTION` | `elthoria-discord` | Default connection name for `elthoria discord setup`, `serve`, and `remove` |
 | `ELTHORIA_APP_JAR` | *(optional — omitted when `elthoria-tabletop-runtime-*.jar` is bundled in `lib/deps/`)* | Optional override path to a downstream `campaign-builder` shaded JAR (not required in standalone `v0.1.4+` builds) |
 | `ELTHORIA_GAME_VERSION` | `1.0-SNAPSHOT` | Optional version selector when explicitly loading a downstream `org.example:campaign-builder` artifact in source-launcher mode |
 | `ELTHORIA_PRODUCT_NAME` / `ELTHORIA_ENGINE_NAME` | `Elthoria` / `Elthoria engine` | Optional display-name overrides for help text, titles, and logs |

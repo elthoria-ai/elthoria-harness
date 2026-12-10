@@ -52,6 +52,7 @@ Running `elthoria` (or `elthoria web`, `elthoria exec`, `elthoria crawl`) automa
 | `.kompile/skills/elthoria-recap.md` | Grounded player-facing session recaps from journal/world state. |
 | `.kompile/skills/elthoria-rules.md` | Rules & lore lookup workflow combining typed Elthoria tools with local Kompile search/graph reasoning. |
 | `.kompile/skills/elthoria-content.md` | Guarded PDF intake, parsing, review, publication, and roll-table catalog import workflow. |
+| `.kompile/agents/elthoria-discord-gm.md` | Locked-down Discord GM agent used only by `elthoria discord serve` turns (gateway + read-only knowledge tools; no shell/file/web/crawl tools). See [Running a Discord Table](/gm/discord). |
 | `AGENTS.md` | Fallback grounding contract, visibility rules, and board/content safety invariants. |
 | `kompile.project.json` | Registers the workspace with Kompile's folder-local crawl profile. |
 | `data/input_documents/elthoria/` | Managed retrieval root for user-owned rulebooks and player-safe published derivatives. |

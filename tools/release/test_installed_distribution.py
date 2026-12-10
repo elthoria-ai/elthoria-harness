@@ -58,6 +58,7 @@ REQUIRED_DISTRIBUTION_FILES = (
     "share/elthoria/harness/.kompile/skills/elthoria-turn.md",
     "share/elthoria/harness/.kompile/skills/elthoria-recap.md",
     "share/elthoria/harness/.kompile/skills/elthoria-rules.md",
+    "share/elthoria/harness/.kompile/agents/elthoria-discord-gm.md",
     "share/elthoria/harness/AGENTS.md",
 )
 

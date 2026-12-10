@@ -238,6 +238,7 @@ mkdir -p "${OUTPUT_DIR}" \
     "${STAGE_ROOT}/runtime/kompile" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/roles" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/skills" \
+    "${STAGE_ROOT}/share/elthoria/harness/.kompile/agents" \
     "${STAGE_ROOT}/share/elthoria/harness/.web" \
     "${STAGE_ROOT}/share/elthoria/harness/.hex-board-host" \
     "${STAGE_ROOT}/share/elthoria/harness/.tactical-board-host" \
@@ -318,6 +319,8 @@ cp "${ROOT}/elthoria-mcp-server/src/main/harness/.kompile/roles/elthoria-gm.md" 
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/roles/elthoria-gm.md"
 cp "${ROOT}/elthoria-mcp-server/src/main/harness/.kompile/skills"/elthoria-*.md \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/skills/"
+cp "${ROOT}/elthoria-mcp-server/src/main/harness/.kompile/agents/elthoria-discord-gm.md" \
+    "${STAGE_ROOT}/share/elthoria/harness/.kompile/agents/elthoria-discord-gm.md"
 cp "${PLAY_PANELS_DIST}/index.html" "${PLAY_PANELS_DIST}/main.js" "${PLAY_PANELS_DIST}/styles.css" \
     "${STAGE_ROOT}/share/elthoria/harness/.web/"
 cp "${HEX_HOST_DIST}/index.html" "${HEX_HOST_DIST}/main.js" \

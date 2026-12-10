@@ -22,6 +22,7 @@ const gmSidebar = [
       { text: 'Combat, Movement & Stealth', link: '/gm/combat' },
       { text: 'Random Tables & Oracle', link: '/gm/tables' },
       { text: 'Foundry VTT & External VTTs', link: '/gm/vtt' },
+      { text: 'Running a Discord Table', link: '/gm/discord' },
       { text: 'Campaign Saves & Backups', link: '/gm/campaign-saves' },
       { text: 'Running Sessions, Maps & Prep', link: '/gm/running-sessions' },
       { text: 'Quick Start & Setup', link: '/getting-started/' }
@@ -85,7 +86,8 @@ const developerSidebar = [
       { text: 'CLI & Launcher Reference', link: '/reference/cli-and-launcher' },
       { text: 'Headless & Streaming Mode (stream-json)', link: '/reference/streaming-and-headless' },
       { text: 'MCP Server, Prompts & Resources', link: '/reference/mcp-and-prompts' },
-      { text: 'Foundry VTT & Multi-VTT ACP Bridge', link: '/gm/vtt' }
+      { text: 'Foundry VTT & Multi-VTT ACP Bridge', link: '/gm/vtt' },
+      { text: 'Discord Bot (Channel Runtime)', link: '/gm/discord' }
     ]
   },
   {
