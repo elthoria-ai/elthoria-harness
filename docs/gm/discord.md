@@ -44,7 +44,7 @@ Click **Discord** and fill in the form:
 | Allowed guild IDs | Only if every channel in the server should reach the GM. |
 | Require mention in guilds | Recommended. Players address the GM with `@YourBot …`. |
 | Working directory | Leave blank: turns run in the harness's own working directory, which is the Elthoria workspace. Set it to the Elthoria workspace path if this connection might be served by a different harness. |
-| Target chat session | Optional. Pick your running GM chat to route the table into that same live session (see below). Leave blank for a per-player Discord conversation. |
+| Target chat session | Optional. Pick your open `elthoria web` play session or running `elthoria chat` to route the table into that same live session (see below). Leave blank for a per-player Discord conversation. |
 
 Save it, enable it, and use **Test** to send a test message. Any running harness serves the connection from then on.
 
@@ -69,7 +69,12 @@ elthoria channel disable elthoria-table
 
 ### Run the table inside your live GM session
 
-A channel can be attached to a running chat session: set **Target chat session** on the Channels page, or send `!sessions` and then `!attach <session-id>` from Discord (`!detach` undoes it). Messages are then delivered into that live session's own process, tagged with the Discord sender. They share its conversation, its Elthoria server and its campaign state, so no second Elthoria server starts. This works for a live `elthoria chat` session. The `elthoria web` play session does not accept attached channel messages yet. A channel attached to it runs each message as a resumed turn of that session in a separate process instead.
+A channel can be attached to a running chat session: set **Target chat session** on the Channels page, or send `!sessions` and then `!attach <session-id>` from Discord (`!detach` undoes it). Messages are then delivered into that live session's own process, tagged with the Discord sender. They share its conversation, its Elthoria server and its campaign state, so no second Elthoria server starts. This works for a live `elthoria chat` session and for the `elthoria web` play session:
+
+- **`elthoria web` play session.** While the play page has the session open, it appears in `!sessions` and in the Target chat session list. Its session id stays the same for the workspace, so you set it once. Discord messages become turns of that same play session, queued behind whatever the browser is running, and each reply goes back to Discord. Reloading the play page shows a Discord turn that is in progress. While a Discord turn runs, the play page can't send. Just as during its own turns, it reports the session as busy until the turn finishes.
+- **`elthoria chat`.** The live terminal session takes Discord messages between your own prompts.
+
+If the play session is closed or has idled out, an attached channel falls back to running each message as a resumed turn of that session in a separate process.
 
 ## What `elthoria-discord-gm` allows
 
@@ -87,4 +92,4 @@ The agent is installed in the workspace at `.kompile/agents/elthoria-discord-gm.
 | The bot is online but never replies | Message Content Intent is enabled, the channel ID is allowlisted, and you @mentioned the bot (if mentions are required). |
 | Nothing connects | Make sure `elthoria web` or `elthoria harness` is running and the connection is **enabled** on the Channels page. |
 | Replies don't use Elthoria tools | Set the Harness Agent to `elthoria-discord-gm`, and leave the working directory blank or set it to the Elthoria workspace. |
-| A turn says another Elthoria server owns the data directory | The message ran as its own turn process next to a session that already holds the campaign. Attach the channel to your live `elthoria chat` session (see above) so Discord turns run in that session's process. |
+| A turn says another Elthoria server owns the data directory | The message ran as its own turn process next to a session that already holds the campaign. Attach the channel to your open `elthoria web` play session or live `elthoria chat` session (see above), so Discord turns run in that session's process. |
