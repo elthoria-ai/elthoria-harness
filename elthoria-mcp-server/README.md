@@ -214,8 +214,9 @@ On first run it creates `${ELTHORIA_HOME:-~/.elthoria}/kompile-harness` with:
 - `.kompile/roles/elthoria-gm.md`, the external-GM role;
 - `.kompile/skills/elthoria-{play,turn,recap,rules}.md`, player-facing prompt
   orchestration for common play loops;
-- `.kompile/agents/elthoria-discord-gm.md`, the locked-down agent that
-  `elthoria discord serve` runs for Discord players (see `docs/gm/discord.md`);
+- `.kompile/agents/elthoria-discord-gm.md`, the locked-down agent to select as
+  the Harness Agent of a Discord channel in the harness Channels page (see
+  `docs/gm/discord.md`);
 - `AGENTS.md`, fallback grounding instructions;
 - `kompile.project.json`, registering the folder with Kompile;
 - `data/input_documents/elthoria/`, the managed local crawl source directory

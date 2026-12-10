@@ -87,7 +87,7 @@ const developerSidebar = [
       { text: 'Headless & Streaming Mode (stream-json)', link: '/reference/streaming-and-headless' },
       { text: 'MCP Server, Prompts & Resources', link: '/reference/mcp-and-prompts' },
       { text: 'Foundry VTT & Multi-VTT ACP Bridge', link: '/gm/vtt' },
-      { text: 'Discord Bot (Channel Runtime)', link: '/gm/discord' }
+      { text: 'Discord & Chat Channels', link: '/gm/discord' }
     ]
   },
   {
