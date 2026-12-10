@@ -2,13 +2,13 @@
 
 Players can join your Elthoria campaign from Discord (or Slack, Telegram, WhatsApp or Email). Elthoria does not run its own bot. It uses the chat-channel support that is already built into the engine harness:
 
-- **Configured centrally in the harness.** You add the bot on the harness **Channels** page (`/#/channels`) or with the same command line. The engine stores the connection and its encrypted bot token in its own channel store.
-- **Served by the running Elthoria harness.** When `elthoria harness` is running, it starts every enabled channel and answers each Discord message as a GM turn in the Elthoria workspace, with the Elthoria tools available.
-- **Elthoria adds two things:** the `elthoria-discord-gm` agent (a GM tuned for Discord with no shell, file, web or crawl tools) and `elthoria channel`, which runs the harness's channel commands from the Elthoria workspace.
+- **Configured centrally in the harness.** You add the bot on the harness **Channels** page, opened from the **Chat Channels** button in `elthoria web` (or `/#/channels` in `elthoria harness`), or with the same command line. The engine stores the connection and its encrypted bot token in its own channel store.
+- **Served by the running Elthoria instance.** While `elthoria web` or `elthoria harness` is running, it starts every enabled channel and answers each Discord message as a GM turn in the Elthoria workspace, with the Elthoria tools available.
+- **Elthoria adds:** the `elthoria-discord-gm` agent (a GM tuned for Discord with no shell, file, web or crawl tools), which the Channels page pre-fills for new connections in `elthoria web`, and `elthoria channel`, which runs the harness's channel commands from the Elthoria workspace.
 
 ```mermaid
 flowchart LR
-    D["Discord players"] -->|"@mention / DM"| H["elthoria harness<br/>(channel runtime)"]
+    D["Discord players"] -->|"@mention / DM"| H["elthoria web / harness<br/>(channel runtime)"]
     H -->|"GM turn, agent elthoria-discord-gm"| W["Elthoria workspace<br/>+ Elthoria MCP tools"]
     W -->|"reply"| H --> D
 ```
@@ -21,14 +21,16 @@ flowchart LR
 4. Invite the bot to your server with the **bot** scope and the *Send Messages* and *Read Message History* permissions.
 5. Turn on **Developer Mode** in Discord (User Settings → Advanced), then right-click your table channel and choose **Copy Channel ID**.
 
-## 2. Add the channel in the harness
+## 2. Add the channel
 
-Start the full harness on the Elthoria workspace and open its Channels page:
+Open the Channels page from the play UI:
 
 ```bash
-elthoria harness --open-browser
-# in the tab that opens, go to /#/channels (pin the port with --web-port if you like)
+elthoria web --open-browser
+# click "Chat Channels" in the header; it opens in its own tab so your play session keeps running
 ```
+
+The same page is also the **Channels** tab of the full harness (`elthoria harness --open-browser`, then `/#/channels`).
 
 Click **Discord** and fill in the form:
 
@@ -36,7 +38,7 @@ Click **Discord** and fill in the form:
 |---|---|
 | Name | e.g. `elthoria-table` |
 | Bot token | Paste the token. It is masked and stored encrypted. If you already connected Discord on the Integrations page, you can leave it blank to reuse that token. |
-| Harness Agent | `elthoria-discord-gm` |
+| Harness Agent | `elthoria-discord-gm` (already filled in when you open the page from `elthoria web`) |
 | Model | Optional. Leave blank to use your default model. |
 | Allowed channel IDs | Your table channel ID. Use this rather than allowing a whole server. |
 | Allowed guild IDs | Only if every channel in the server should reach the GM. |
@@ -78,6 +80,6 @@ The agent is installed in the workspace at `.kompile/agents/elthoria-discord-gm.
 | Symptom | Check |
 |---|---|
 | The bot is online but never replies | Message Content Intent is enabled, the channel ID is allowlisted, and you @mentioned the bot (if mentions are required). |
-| Nothing connects | Make sure `elthoria harness` is running and the connection is **enabled** on `/#/channels`. |
+| Nothing connects | Make sure `elthoria web` or `elthoria harness` is running and the connection is **enabled** on the Channels page. |
 | Replies don't use Elthoria tools | Set the Harness Agent to `elthoria-discord-gm`, and leave the working directory blank or set it to the Elthoria workspace. |
-| A turn says the campaign data is in use | Another Elthoria process (for example a separate `elthoria web` session) is holding the same campaign. Close it and try again. |
+| A turn says another Elthoria server owns the data directory | The Elthoria server holds a campaign exclusively. An open play session in `elthoria web` (or another Discord turn still running) is using it. Close the play session while the table plays on Discord, or wait for the other turn to finish. |

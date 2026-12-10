@@ -24,6 +24,9 @@
   ],
   "nativeActionPolicy": "elthoria.content.v1",
   "mcpServers": ["elthoria"],
+  "channels": {
+    "defaultAgent": "elthoria-discord-gm"
+  },
   "readCapabilities": {
     "connection": "mcp__elthoria__get_play_connection",
     "dashboard": "mcp__elthoria__get_play_dashboard",

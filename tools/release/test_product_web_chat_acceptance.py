@@ -355,6 +355,7 @@ class ProductWebChatAcceptance(unittest.TestCase):
             self.assertEqual(set(policy["nativeTools"]), NATIVE_TOOLS)
             self.assertEqual(len(policy["nativeTools"]), 14)
             self.assertEqual(policy["nativeActionPolicy"], "elthoria.content.v1")
+            self.assertEqual(policy["channels"], {"defaultAgent": "elthoria-discord-gm"})
             artifacts = {"cli": cli_jar, "web": web_jar, "elthoria": DIST / "lib/elthoria-app.jar",
                 "elthoriaMcp": DIST / "lib/elthoria-mcp-server.jar", "mcpConfiguration": template / "product-mcp.json",
                 "gmRole": template / ".kompile/roles/elthoria-gm.md",
