@@ -123,8 +123,10 @@ def main() -> None:
         route_paths = {r["path"] for r in policy["domainProxy"]["routes"]}
         assert "/api/hex-boards/{mapId}" in route_paths
         assert "/api/hex-boards/{mapId}/commands" in route_paths
-        # Harness channel management (Discord etc.) is exposed in the play host with the table agent.
-        assert policy["channels"] == {"defaultAgent": "elthoria-discord-gm"}
+        # The bundled public Kompile (0.1.0-rc.3) rejects the `channels` policy field and has no
+        # harness channel runtime. Re-add `"channels": {"defaultAgent": "elthoria-discord-gm"}`
+        # together with the bump to a Kompile release that carries product-host channels.
+        assert "channels" not in policy, "channels requires a bundled Kompile newer than 0.1.0-rc.3"
 
         web_js = (root / "share/elthoria/harness/.web/main.js").read_text(encoding="utf-8")
         if re.search(r"ɵɵdefineComponent|@angular/core|@angular/compiler", web_js):

@@ -2,6 +2,10 @@
 
 Players can join your Elthoria campaign from Discord (or Slack, Telegram, WhatsApp or Email). Elthoria does not run its own bot. It uses the chat-channel support that is already built into the engine harness:
 
+::: warning Requires the next Kompile release
+Current Elthoria distributions bundle Kompile `0.1.0-rc.3`, which does not include the harness channel runtime. This page describes how a Discord table works once Elthoria bundles a Kompile release with harness channels, product-host channel management and live session attach. Until then, the **Chat Channels** button does not appear in `elthoria web`, and an Elthoria instance does not serve channels.
+:::
+
 - **Configured centrally in the harness.** You add the bot on the harness **Channels** page, opened from the **Chat Channels** button in `elthoria web` (or `/#/channels` in `elthoria harness`), or with the same command line. The engine stores the connection and its encrypted bot token in its own channel store.
 - **Served by the running Elthoria instance.** While `elthoria web` or `elthoria harness` is running, it starts every enabled channel and answers each Discord message as a GM turn in the Elthoria workspace, with the Elthoria tools available.
 - **Elthoria adds:** the `elthoria-discord-gm` agent (a GM tuned for Discord with no shell, file, web or crawl tools), which the Channels page pre-fills for new connections in `elthoria web`, and `elthoria channel`, which runs the harness's channel commands from the Elthoria workspace.
