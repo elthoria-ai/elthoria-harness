@@ -12,6 +12,7 @@ KOMPILE_VERSION="${ELTHORIA_KOMPILE_VERSION:-0.1.0-rc.3}"
 KOMPILE_REPO="${ELTHORIA_KOMPILE_REPO:-GetKompile/kompile}"
 KOMPILE_ZIP=""
 KOMPILE_CHAT_JAR="${ELTHORIA_KOMPILE_CHAT_JAR:-}"
+KOMPILE_HOME="${ELTHORIA_KOMPILE_HOME:-}"
 SKIP_TESTS=false
 SKIP_FRONTEND=false
 SKIP_MAVEN=false
@@ -27,6 +28,8 @@ Options:
   --kompile-version VERSION  Public GetKompile/kompile release version to bundle (default: 0.1.0-rc.3)
   --kompile-zip PATH         Use a pre-downloaded kompile-dist-*-cli-harness-any.zip instead of downloading
   --kompile-chat-jar PATH    Override runtime/kompile/lib/kompile-chat-harness.jar with a locally built JAR
+  --kompile-home DIR         Do not bundle Kompile: build for the installed Kompile at DIR (e.g. ~/.kompile).
+                             For local installs; the launcher resolves that engine at run time.
   --game-jar PATH            Optional compiled elthoria-app.jar to bundle into lib/elthoria-app.jar
   --skip-tests               Skip frontend and Maven unit tests during packaging
   --skip-frontend            Reuse already-built frontend/apps/*/dist assets
@@ -79,6 +82,14 @@ while [ "$#" -gt 0 ]; do
             ;;
         --kompile-chat-jar=*)
             KOMPILE_CHAT_JAR="${1#*=}"
+            shift
+            ;;
+        --kompile-home)
+            KOMPILE_HOME="${2:?--kompile-home requires a value}"
+            shift 2
+            ;;
+        --kompile-home=*)
+            KOMPILE_HOME="${1#*=}"
             shift
             ;;
         --game-jar)
@@ -135,10 +146,33 @@ if [ -n "${GAME_JAR}" ] && [ ! -f "${GAME_JAR}" ]; then
     exit 1
 fi
 
-echo "==> Building self-contained Elthoria Harness (${VARIANT}) version=${VERSION} (bundling Kompile ${KOMPILE_VERSION})"
+BUNDLE_KOMPILE=true
+if [ -n "${KOMPILE_HOME}" ]; then
+    if [ -n "${KOMPILE_ZIP}" ] || [ -n "${KOMPILE_CHAT_JAR}" ]; then
+        echo "error: --kompile-home cannot be combined with --kompile-zip or --kompile-chat-jar" >&2
+        exit 2
+    fi
+    KOMPILE_HOME="$(cd "${KOMPILE_HOME}" 2>/dev/null && pwd || true)"
+    if [ -z "${KOMPILE_HOME}" ] || [ ! -x "${KOMPILE_HOME}/bin/kompile" ] \
+            || [ ! -f "${KOMPILE_HOME}/lib/kompile-cli.jar" ] \
+            || [ ! -f "${KOMPILE_HOME}/lib/kompile-chat-harness.jar" ]; then
+        echo "error: --kompile-home must be a Kompile installation with bin/kompile and lib/kompile-{cli,chat-harness}.jar" >&2
+        exit 1
+    fi
+    BUNDLE_KOMPILE=false
+    KOMPILE_VERSION="installed"
+fi
+
+if [ "${BUNDLE_KOMPILE}" = "true" ]; then
+    echo "==> Building self-contained Elthoria Harness (${VARIANT}) version=${VERSION} (bundling Kompile ${KOMPILE_VERSION})"
+else
+    echo "==> Building Elthoria Harness (${VARIANT}) version=${VERSION} for the installed Kompile at ${KOMPILE_HOME} (not bundled)"
+fi
 
 # 1. Resolve & SHA-256 verify the public Kompile cli-harness-any runtime
-if [ -z "${KOMPILE_ZIP}" ]; then
+if [ "${BUNDLE_KOMPILE}" != "true" ]; then
+    :
+elif [ -z "${KOMPILE_ZIP}" ]; then
     CACHE_DIR="${ELTHORIA_BUILD_CACHE_DIR:-${RUNNER_TEMP:-${HOME}/.cache/elthoria-build}/kompile}"
     mkdir -p "${CACHE_DIR}"
     KOMPILE_ASSET="kompile-dist-${KOMPILE_VERSION}-cli-harness-any.zip"
@@ -235,7 +269,6 @@ mkdir -p "${OUTPUT_DIR}" \
     "${STAGE_ROOT}/libexec" \
     "${STAGE_ROOT}/jbang" \
     "${STAGE_ROOT}/lib/deps" \
-    "${STAGE_ROOT}/runtime/kompile" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/roles" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/skills" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/agents" \
@@ -245,6 +278,8 @@ mkdir -p "${OUTPUT_DIR}" \
     "${STAGE_ROOT}/share/elthoria/integrations/foundry-vtt/elthoria-acp-bridge" \
     "${STAGE_ROOT}/share/elthoria/spin"
 
+if [ "${BUNDLE_KOMPILE}" = "true" ]; then
+mkdir -p "${STAGE_ROOT}/runtime/kompile"
 python3 - "${KOMPILE_ZIP}" "${STAGE_ROOT}/runtime/kompile" <<'PY'
 import os
 import shutil
@@ -293,6 +328,10 @@ if [ -n "${KOMPILE_CHAT_JAR}" ]; then
     echo "==> Overriding runtime/kompile/lib/kompile-chat-harness.jar with ${KOMPILE_CHAT_JAR}"
     cp "${KOMPILE_CHAT_JAR}" "${STAGE_ROOT}/runtime/kompile/lib/kompile-chat-harness.jar"
 fi
+ENGINE_LIB="${STAGE_ROOT}/runtime/kompile/lib"
+else
+ENGINE_LIB="${KOMPILE_HOME}/lib"
+fi
 
 cp "${ROOT}/elthoria-mcp-server/elthoria" "${STAGE_ROOT}/bin/elthoria"
 cp "${ROOT}/elthoria-mcp-server/elthoria-server.cmd" "${STAGE_ROOT}/bin/elthoria-server.cmd"
@@ -314,6 +353,35 @@ fi
 cp "${ROOT}/elthoria-mcp-server/src/main/harness/.mcp.json" "${STAGE_ROOT}/share/elthoria/harness/.mcp.json"
 cp "${ROOT}/elthoria-mcp-server/src/main/harness/product-mcp.json" "${STAGE_ROOT}/share/elthoria/harness/product-mcp.json"
 cp "${ROOT}/elthoria-mcp-server/src/main/harness/product-chat-policy.json" "${STAGE_ROOT}/share/elthoria/harness/product-chat-policy.json"
+
+# Product-host channel management (Chat Channels page + live session attach) is shipped only when
+# every policy parser of the targeted engine accepts `channels`; older engines reject the field.
+PRODUCT_CHANNELS=false
+if python3 "${ROOT}/tools/release/kompile_capabilities.py" product-channels "${ENGINE_LIB}"; then
+    PRODUCT_CHANNELS=true
+    python3 - "${STAGE_ROOT}/share/elthoria/harness/product-chat-policy.json" \
+        "${ROOT}/elthoria-mcp-server/src/main/harness/product-chat-channels.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+policy_path, channels_path = Path(sys.argv[1]), Path(sys.argv[2])
+policy = json.loads(policy_path.read_text(encoding="utf-8"))
+channels = json.loads(channels_path.read_text(encoding="utf-8"))
+if "channels" in policy:
+    raise SystemExit("error: source product-chat-policy.json must not declare channels; use product-chat-channels.json")
+staged = {}
+for key, value in policy.items():
+    staged[key] = value
+    if key == "mcpServers":
+        staged["channels"] = channels
+staged.setdefault("channels", channels)
+policy_path.write_text(json.dumps(staged, indent=2) + "\n", encoding="utf-8")
+PY
+    echo "==> Targeted Kompile supports product-host channels: enabled Chat Channels in product-chat-policy.json"
+else
+    echo "==> Targeted Kompile lacks product-host channels: product-chat-policy.json ships without channels"
+fi
 cp "${ROOT}/elthoria-mcp-server/src/main/harness/AGENTS.md" "${STAGE_ROOT}/share/elthoria/harness/AGENTS.md"
 cp "${ROOT}/elthoria-mcp-server/src/main/harness/.kompile/roles/elthoria-gm.md" \
     "${STAGE_ROOT}/share/elthoria/harness/.kompile/roles/elthoria-gm.md"
@@ -340,7 +408,8 @@ chmod 755 \
 
 GIT_COMMIT="$(git -C "${ROOT}" rev-parse --short=12 HEAD 2>/dev/null || echo 'unknown')"
 
-python3 - "${STAGE_ROOT}" "${VERSION}" "${KOMPILE_VERSION}" "${GIT_COMMIT}" "${BUNDLED_APP}" <<'PY'
+python3 - "${STAGE_ROOT}" "${VERSION}" "${KOMPILE_VERSION}" "${GIT_COMMIT}" "${BUNDLED_APP}" \
+    "${BUNDLE_KOMPILE}" "${PRODUCT_CHANNELS}" <<'PY'
 import json
 import sys
 from datetime import datetime, timezone
@@ -351,6 +420,21 @@ version = sys.argv[2]
 kompile_version = sys.argv[3]
 git_commit = sys.argv[4]
 bundled_app = sys.argv[5] == "true"
+bundled_kompile = sys.argv[6] == "true"
+product_channels = sys.argv[7] == "true"
+if bundled_kompile:
+    kompile_component = {
+        "version": kompile_version,
+        "path": "runtime/kompile",
+        "bundled": True,
+        "variant": "cli-harness-any",
+        "cliJar": "runtime/kompile/lib/kompile-cli.jar",
+        "webChatJar": "runtime/kompile/lib/kompile-chat-harness.jar"
+    }
+else:
+    # Local build: the launcher resolves the installed engine at run time
+    # (ELTHORIA_KOMPILE, KOMPILE_INSTALL_DIR, PATH, then ~/.kompile).
+    kompile_component = {"version": "installed", "bundled": False}
 
 info = {
     "schemaVersion": "elthoria.dist-info.v1",
@@ -365,14 +449,8 @@ info = {
     "components": {
         "launcher": {"path": "bin/elthoria", "jbang": True, "native": False},
         "jbangEntrypoint": {"path": "jbang/Elthoria.java", "catalog": "jbang-catalog.json"},
-        "kompile": {
-            "version": kompile_version,
-            "path": "runtime/kompile",
-            "bundled": True,
-            "variant": "cli-harness-any",
-            "cliJar": "runtime/kompile/lib/kompile-cli.jar",
-            "webChatJar": "runtime/kompile/lib/kompile-chat-harness.jar"
-        },
+        "kompile": kompile_component,
+        "productChannels": {"enabled": product_channels},
         "mcpServer": {"path": "lib/elthoria-mcp-server.jar", "jar": True, "native": False},
         "tabletopRuntime": {"path": "lib/deps", "selfContained": True},
         "webPanels": {"path": "share/elthoria/harness/.web", "zeroAngular": True, "hexBoardTab": True},
@@ -445,6 +523,9 @@ VERIFY_FLAGS=()
 if [ -n "${KOMPILE_CHAT_JAR}" ]; then
     VERIFY_FLAGS+=(--require-product-chat)
 fi
+if [ "${BUNDLE_KOMPILE}" != "true" ]; then
+    VERIFY_FLAGS+=(--kompile-home "${KOMPILE_HOME}")
+fi
 
 python3 "${ROOT}/tools/release/verify-dist-any.py" \
     --archive "${ARCHIVE}" \
@@ -452,5 +533,9 @@ python3 "${ROOT}/tools/release/verify-dist-any.py" \
     --version "${VERSION}" \
     "${VERIFY_FLAGS[@]}"
 
-echo "==> Built self-contained JBang / any-platform distribution:"
+if [ "${BUNDLE_KOMPILE}" = "true" ]; then
+    echo "==> Built self-contained JBang / any-platform distribution:"
+else
+    echo "==> Built local distribution for the installed Kompile at ${KOMPILE_HOME} (not for publishing):"
+fi
 ls -lh "${OUTPUT_DIR}"

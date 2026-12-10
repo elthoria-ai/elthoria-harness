@@ -8,9 +8,20 @@ import os
 import re
 import subprocess
 import tempfile
+import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kompile_capabilities import supports_product_channels  # noqa: E402
+
+PRODUCT_CHANNELS = {"defaultAgent": "elthoria-discord-gm"}
+
+BUNDLED_RUNTIME_FILES = [
+    "runtime/kompile/bin/kompile",
+    "runtime/kompile/lib/kompile-cli.jar",
+    "runtime/kompile/lib/kompile-chat-harness.jar",
+]
 
 REQUIRED_FILES = [
     ".dist-info.json",
@@ -23,9 +34,6 @@ REQUIRED_FILES = [
     "libexec/elthoria-spin-build.py",
     "jbang/Elthoria.java",
     "lib/elthoria-mcp-server.jar",
-    "runtime/kompile/bin/kompile",
-    "runtime/kompile/lib/kompile-cli.jar",
-    "runtime/kompile/lib/kompile-chat-harness.jar",
     "share/elthoria/VERSION",
     "share/elthoria/harness/.mcp.json",
     "share/elthoria/harness/product-mcp.json",
@@ -62,7 +70,10 @@ def main() -> None:
     parser.add_argument("--base", required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--require-product-chat", action="store_true")
+    parser.add_argument("--kompile-home", type=Path,
+                        help="Local build for this installed Kompile (no bundled runtime)")
     args = parser.parse_args()
+    bundled = args.kompile_home is None
 
     archive = args.archive.resolve()
     verify_sha256(archive)
@@ -84,10 +95,14 @@ def main() -> None:
         if not root.is_dir():
             raise SystemExit(f"error: archive missing top-level directory {args.base}")
 
-        for rel in REQUIRED_FILES:
+        for rel in REQUIRED_FILES + (BUNDLED_RUNTIME_FILES if bundled else []):
             p = root / rel
             if not p.is_file():
                 raise SystemExit(f"error: missing required distribution file: {rel}")
+        if not bundled and (root / "runtime/kompile").exists():
+            raise SystemExit("error: a --kompile-home build must not bundle runtime/kompile")
+        engine_root = (root / "runtime/kompile") if bundled else args.kompile_home.resolve()
+        engine_lib = engine_root / "lib"
 
         deps = list((root / "lib/deps").glob("*.jar"))
         if not deps:
@@ -98,8 +113,7 @@ def main() -> None:
             "libexec/elthoria-server",
             "install.sh",
             "jbang/Elthoria.java",
-            "runtime/kompile/bin/kompile",
-        ):
+        ) + (("runtime/kompile/bin/kompile",) if bundled else ()):
             if not os.access(root / executable, os.X_OK):
                 raise SystemExit(f"error: expected executable permission on {executable}")
 
@@ -108,7 +122,7 @@ def main() -> None:
         assert dist_info["version"] == args.version, dist_info
         assert dist_info["platform"] == "any", dist_info
         assert dist_info["execution"] == "jbang-jvm", dist_info
-        assert dist_info["components"]["kompile"]["bundled"] is True, dist_info
+        assert dist_info["components"]["kompile"]["bundled"] is bundled, dist_info
         assert dist_info["components"]["webPanels"]["zeroAngular"] is True, dist_info
         assert dist_info["components"]["webPanels"]["hexBoardTab"] is True, dist_info
 
@@ -123,10 +137,16 @@ def main() -> None:
         route_paths = {r["path"] for r in policy["domainProxy"]["routes"]}
         assert "/api/hex-boards/{mapId}" in route_paths
         assert "/api/hex-boards/{mapId}/commands" in route_paths
-        # The bundled public Kompile (0.1.0-rc.3) rejects the `channels` policy field and has no
-        # harness channel runtime. Re-add `"channels": {"defaultAgent": "elthoria-discord-gm"}`
-        # together with the bump to a Kompile release that carries product-host channels.
-        assert "channels" not in policy, "channels requires a bundled Kompile newer than 0.1.0-rc.3"
+        # `channels` ships exactly when every policy parser of the targeted engine accepts it
+        # (older engines, such as public 0.1.0-rc.3, reject the field and have no channel runtime).
+        engine_channels = supports_product_channels(engine_lib)
+        assert dist_info["components"]["productChannels"]["enabled"] is engine_channels, dist_info
+        if engine_channels:
+            assert policy.get("channels") == PRODUCT_CHANNELS, policy.get("channels")
+            print("OK: targeted Kompile supports product-host channels; Chat Channels enabled")
+        else:
+            assert "channels" not in policy, "targeted Kompile would reject the channels policy field"
+            print("OK: targeted Kompile lacks product-host channels; policy ships without channels")
 
         web_js = (root / "share/elthoria/harness/.web/main.js").read_text(encoding="utf-8")
         if re.search(r"ɵɵdefineComponent|@angular/core|@angular/compiler", web_js):
@@ -148,7 +168,7 @@ def main() -> None:
             "ai/kompile/app/services/agent/ProductChatSessionService.class",
         ]
         found_product_classes = set()
-        with zipfile.ZipFile(root / "runtime/kompile/lib/kompile-chat-harness.jar") as chat_jar:
+        with zipfile.ZipFile(engine_lib / "kompile-chat-harness.jar") as chat_jar:
             for entry in chat_jar.namelist():
                 if entry.startswith("BOOT-INF/lib/kompile-app-web-chat-harness-") and entry.endswith(".jar"):
                     with zipfile.ZipFile(io.BytesIO(chat_jar.read(entry))) as nested:
@@ -190,9 +210,9 @@ def main() -> None:
         if expected_line not in proc.stdout:
             raise SystemExit(f"error: unexpected version output: {proc.stdout!r} (expected {expected_line!r})")
 
-        # Verify bundled Kompile CLI executes without any external Kompile installation
+        # Verify the targeted Kompile CLI executes (a bundled one needs no external installation)
         kompile_proc = subprocess.run(
-            [str(root / "runtime/kompile/bin/kompile"), "--version"],
+            [str(engine_root / "bin/kompile"), "--version"],
             cwd=str(root),
             env=env,
             text=True,
@@ -201,11 +221,14 @@ def main() -> None:
         )
         if kompile_proc.returncode != 0:
             raise SystemExit(
-                f"error: bundled runtime/kompile/bin/kompile --version failed ({kompile_proc.returncode}): "
+                f"error: {engine_root}/bin/kompile --version failed ({kompile_proc.returncode}): "
                 f"{kompile_proc.stderr}"
             )
 
-    print(f"Verified self-contained {archive.name} ({args.version}, bundled Kompile + JBang/any): OK")
+    if bundled:
+        print(f"Verified self-contained {archive.name} ({args.version}, bundled Kompile + JBang/any): OK")
+    else:
+        print(f"Verified local {archive.name} ({args.version}, installed Kompile at {engine_root}): OK")
 
 
 if __name__ == "__main__":
