@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitepress'
+import { emitRawMarkdownPages, markdownAlternateUrl } from './agentReadiness'
 
 const base = process.env.DOCS_BASE || '/elthoria-harness/'
+const siteOrigin = 'https://elthoria-ai.github.io'
+const siteUrl = `${siteOrigin}${base}`
 
 const gmSidebar = [
   {
@@ -147,6 +150,43 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
 
+  sitemap: {
+    hostname: siteUrl
+  },
+
+  transformHead({ pageData }) {
+    const rel = pageData.relativePath
+      .replace(/(^|\/)index\.md$/, '$1')
+      .replace(/\.md$/, '')
+    const canonical = `${siteUrl}${rel}`
+    const mdAlternate = markdownAlternateUrl(siteUrl, pageData.relativePath)
+    const title = pageData.title
+      ? pageData.title.includes('Elthoria')
+        ? pageData.title
+        : `${pageData.title} | Elthoria`
+      : 'Elthoria | The TTRPG Agentic Game Environment'
+    const description =
+      pageData.description ||
+      'The TTRPG Agentic Game Environment — deterministic rules, tactical combat & stealth, autonomous living worlds with persistent NPCs, interactive hex & battle boards, and layered campaign memory.'
+    return [
+      ['link', { rel: 'canonical', href: canonical }],
+      ['link', { rel: 'alternate', type: 'text/markdown', href: mdAlternate }],
+      ['meta', { name: 'elthoria:docs-version', content: '0.1.0' }],
+      ['meta', { property: 'og:site_name', content: 'Elthoria' }],
+      ['meta', { property: 'og:type', content: rel === '' ? 'website' : 'article' }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:url', content: canonical }],
+      ['meta', { name: 'twitter:card', content: 'summary' }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: description }]
+    ]
+  },
+
+  buildEnd(siteConfig) {
+    emitRawMarkdownPages(siteConfig)
+  },
+
   rewrites: {
     ':dir/README.md': ':dir/index.md',
     ':dir/:sub/README.md': ':dir/:sub/index.md'
@@ -220,7 +260,7 @@ export default defineConfig({
     },
 
     footer: {
-      message: 'Elthoria — The TTRPG Agentic Game Environment (powered by Kompile). Released under the MIT License.',
+      message: 'Elthoria — The TTRPG Agentic Game Environment (powered by Kompile). Released under the MIT License. <a href="/elthoria-harness/changelog">Changelog</a> · <a href="/elthoria-harness/llms.txt">llms.txt</a> · <a href="/elthoria-harness/openapi.json">OpenAPI</a> · <a href="/elthoria-harness/.well-known/mcp.json">MCP</a>',
       copyright: 'Copyright © 2026 Elthoria AI'
     }
   }

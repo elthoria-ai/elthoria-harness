@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vitepress dev .",
     "package:foundry": "python3 ../tools/release/package-foundry-module.py",
-    "build": "npm run package:foundry && vitepress build .",
+    "generate:llms": "node scripts/generate-llms.mjs",
+    "build": "npm run package:foundry && npm run generate:llms && vitepress build .",
     "preview": "vitepress preview ."
   },
   "devDependencies": {

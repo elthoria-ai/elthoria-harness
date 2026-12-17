@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "name": "elthoria",
+  "displayName": "Elthoria TTRPG MCP Server",
+  "version": "0.1.0",
+  "description": "Local-first TTRPG Agentic Game Environment MCP server exposing 358 tools for deterministic combat, character sheets, tactical/hex boards, living world simulation, persistent NPCs, Fate Oracle, custom tables, and spoiler-safe campaign memory.",
+  "homepage": "https://elthoria-ai.github.io/elthoria-harness/",
+  "documentation": "https://elthoria-ai.github.io/elthoria-harness/reference/mcp-and-prompts.md",
+  "toolReference": "https://elthoria-ai.github.io/elthoria-harness/roleplay-tools/index.md",
+  "llmsTxt": "https://elthoria-ai.github.io/elthoria-harness/llms.txt",
+  "openApi": "https://elthoria-ai.github.io/elthoria-harness/openapi.json",
+  "transports": [
+    {
+      "type": "stdio",
+      "command": "elthoria",
+      "args": ["server", "--transport", "stdio", "--port", "0"],
+      "description": "Isolated stdio MCP server for Claude Desktop, Claude Code, Codex, Antigravity, and custom clients."
+    },
+    {
+      "type": "sse",
+      "url": "http://127.0.0.1:8083/mcp/sse",
+      "description": "Shared localhost SSE MCP server (`elthoria server --transport sse --port 8083 --server.address=127.0.0.1`)."
+    }
+  ],
+  "authentication": {
+    "required": false,
+    "notes": "Localhost/stdio only. Keep bound to 127.0.0.1."
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Elthoria Local Play & MCP Server API",
+    "version": "0.1.0",
+    "description": "Localhost HTTP endpoints for the Elthoria Web Play Harness (:9181) and headless MCP/VTT server (:8083). Runs strictly on 127.0.0.1 with no cloud account or API key required.",
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "security": [],
+  "servers": [
+    { "url": "http://127.0.0.1:8083", "description": "Elthoria Headless MCP & Campaign API Server (:8083)" },
+    { "url": "http://127.0.0.1:9181", "description": "Elthoria Web Play UI (:9181)" }
+  ],
+  "paths": {
+    "/mcp/sse": {
+      "get": {
+        "summary": "Connect to Elthoria's 358-tool MCP server over Server-Sent Events (SSE)",
+        "responses": { "200": { "description": "text/event-stream MCP session" } }
+      }
+    },
+    "/api/setup/status": {
+      "get": {
+        "summary": "Check local runtime readiness on the Web Play Harness (:9181)",
+        "responses": { "200": { "description": "Readiness JSON" } }
+      }
+    }
+  }
+}

@@ -29,17 +29,31 @@ curl -fsSL https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/i
 irm https://raw.githubusercontent.com/elthoria-ai/elthoria-harness/main/install.ps1 | iex
 ```
 
-Everything installs cleanly into `${ELTHORIA_HOME:-~/.elthoria}` (verified via SHA-256) and never touches `~/.kompile`. Then launch:
+Everything installs cleanly into `${ELTHORIA_HOME:-~/.elthoria}` (verified via SHA-256) and never touches `~/.kompile`. Open a new terminal (or run `export PATH="$HOME/.elthoria/bin:$PATH"` on macOS/Linux), then launch:
 
 ```bash
+# Verify installation health
+elthoria doctor
+
 # Web Play UI (Chat + Tactical Board + Hex Board + World Inspection)
 elthoria web --web-port 9181 --open-browser
 
 # Or interactive GM terminal chat
 elthoria
+```
 
-# Verify installation health
-elthoria doctor
+**Expected output from `elthoria doctor`:**
+
+```text
+[OK] Elthoria home: ~/.elthoria
+[OK] MCP server & web play panels ready
+[OK] Local Kompile engine ready (run `elthoria web` or `elthoria`)
+```
+
+You can also verify the running Web Play Harness over HTTP (see the machine-readable **[OpenAPI 3.1 spec](/openapi.json)** and **[MCP manifest](/.well-known/mcp.json)**):
+
+```bash
+curl -s http://127.0.0.1:9181/api/setup/status
 ```
 
 ---
