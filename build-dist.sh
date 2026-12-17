@@ -276,6 +276,7 @@ mkdir -p "${OUTPUT_DIR}" \
     "${STAGE_ROOT}/share/elthoria/harness/.hex-board-host" \
     "${STAGE_ROOT}/share/elthoria/harness/.tactical-board-host" \
     "${STAGE_ROOT}/share/elthoria/integrations/foundry-vtt/elthoria-acp-bridge" \
+    "${STAGE_ROOT}/share/elthoria/config" \
     "${STAGE_ROOT}/share/elthoria/spin"
 
 if [ "${BUNDLE_KOMPILE}" = "true" ]; then
@@ -396,6 +397,9 @@ cp "${HEX_HOST_DIST}/index.html" "${HEX_HOST_DIST}/main.js" \
 cp "${TACTICAL_HOST_DIST}/index.html" "${TACTICAL_HOST_DIST}/main.js" \
     "${STAGE_ROOT}/share/elthoria/harness/.tactical-board-host/"
 cp -R "${ROOT}/elthoria-mcp-server/src/main/spin/." "${STAGE_ROOT}/share/elthoria/spin/"
+if [ -d "${ROOT}/elthoria-mcp-server/src/main/config" ]; then
+    cp -R "${ROOT}/elthoria-mcp-server/src/main/config/." "${STAGE_ROOT}/share/elthoria/config/"
+fi
 cp -R "${ROOT}/integrations/foundry-vtt/elthoria-acp-bridge/." \
     "${STAGE_ROOT}/share/elthoria/integrations/foundry-vtt/elthoria-acp-bridge/"
 printf '%s\n' "${VERSION}" > "${STAGE_ROOT}/share/elthoria/VERSION"

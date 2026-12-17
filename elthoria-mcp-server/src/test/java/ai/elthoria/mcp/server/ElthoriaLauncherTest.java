@@ -559,6 +559,47 @@ class ElthoriaLauncherTest {
     }
 
     @Test
+    void modelsSubcommandsSeedPresetsAndDelegateToUnifiedLocalModelsBootstrap() throws Exception {
+        assumeUnix();
+        Path capture = tempDir.resolve("models-args.txt");
+        Path fakeKompile = executable("fake-kompile-models", """
+                #!/usr/bin/env bash
+                printf '%s\n' "$@" > "$ELTHORIA_CAPTURE"
+                """);
+        Path home = tempDir.resolve("models-home");
+        Path workspace = home.resolve("kompile-harness");
+
+        ProcessResult statusRes = run(
+                List.of("bash", launcher().toString(), "models", "status", "--json"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(),
+                        "ELTHORIA_CAPTURE", capture.toString(),
+                        "ELTHORIA_HOME", home.toString()));
+        assertEquals(0, statusRes.exitCode(), statusRes.output());
+        assertTrue(Files.isRegularFile(workspace.resolve("config/model-presets.json")));
+        assertEquals(List.of("local-models", "presets", "--workspace", workspace.toString(), "--json"),
+                Files.readAllLines(capture));
+
+        ProcessResult installRes = run(
+                List.of("bash", launcher().toString(), "models", "install", "--dry-run"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(),
+                        "ELTHORIA_CAPTURE", capture.toString(),
+                        "ELTHORIA_HOME", home.toString()));
+        assertEquals(0, installRes.exitCode(), installRes.output());
+        assertEquals(List.of("local-models", "bootstrap", "--workspace", workspace.toString(), "--dry-run"),
+                Files.readAllLines(capture));
+
+        ProcessResult selectRes = run(
+                List.of("bash", launcher().toString(), "models", "select", "embedding", "BAAI/bge-small-en-v1.5"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(),
+                        "ELTHORIA_CAPTURE", capture.toString(),
+                        "ELTHORIA_HOME", home.toString()));
+        assertEquals(0, selectRes.exitCode(), selectRes.output());
+        assertEquals(List.of("local-models", "select", "embedding", "BAAI/bge-small-en-v1.5",
+                "--workspace", workspace.toString()),
+                Files.readAllLines(capture));
+    }
+
+    @Test
     void syncOptOutNeverPreservesAnUntrustedMcpCommand() throws Exception {
         assumeUnix();
         Path home = tempDir.resolve("trust-home");

@@ -119,6 +119,7 @@ Commands:
   exec PROMPT...     Run one non-interactive GM turn through the $ELTHORIA_ENGINE_NAME chat.
   crawl [ARGS...]    Crawl the managed local source folder.
   knowledge [CMD]    Manage workspace knowledge (paths | markdown [ARGS...]).
+  models [CMD]       Inspect, swap, or install local model slots (status | install | select).
   project [ARGS...]  Run a project command against the shared workspace.
   server [ARGS...]   Run the full Elthoria MCP server (stdio or SSE).
   doctor             Verify the engine, harness templates, and server artifacts.
@@ -493,6 +494,9 @@ prepare_harness() {
     unset KOMPILE_MCP_TRUSTED_WORKSPACE
     ensure_knowledge_project "$kompile"
     sync_harness_file ".mcp.json" true
+
+    # Seed declarative model-presets.json without clobbering operator edits.
+    seed_model_presets
 
     # Seed user-facing product naming into the managed app config so hosted
     # views (browser title, product header, error copy) show the harness brand,
@@ -891,6 +895,63 @@ run_crawl() {
         --document "$ELTHORIA_KNOWLEDGE_SOURCES_DIR" \
         --knowledge-base "$ELTHORIA_KNOWLEDGE_BASE" \
         "$@"
+}
+
+seed_model_presets() {
+    local preset_src=""
+    if [ -f "$ELTHORIA_DIST_HOME/share/elthoria/config/model-presets.json" ]; then
+        preset_src="$ELTHORIA_DIST_HOME/share/elthoria/config/model-presets.json"
+    elif [ -f "$ELTHORIA_DIST_HOME/src/main/config/model-presets.json" ]; then
+        preset_src="$ELTHORIA_DIST_HOME/src/main/config/model-presets.json"
+    fi
+    if [ -n "$preset_src" ]; then
+        mkdir -p "$ELTHORIA_WORKSPACE/config"
+        if [ ! -f "$ELTHORIA_WORKSPACE/config/model-presets.json" ]; then
+            cp "$preset_src" "$ELTHORIA_WORKSPACE/config/model-presets.json"
+        fi
+    fi
+}
+
+run_models() {
+    local sub="${1:-status}"
+    if [ "$#" -gt 0 ]; then
+        shift
+    fi
+    if [ "$sub" = "-h" ] || [ "$sub" = "--help" ] || [ "$sub" = "help" ]; then
+        cat <<MODELS_USAGE
+Usage: elthoria models [status|install|select] [OPTIONS]
+
+Delegates to the $ELTHORIA_ENGINE_NAME unified local model bootstrap (shared cache
+by default so models are never duplicated across workspaces; pass --scope workspace
+for isolation).
+
+Subcommands:
+  status [--json]                          Show local-runtime & per-slot readiness
+  install [--slot NAME] [--all] [--dry-run] [--scope shared|workspace] [--no-convert]
+                                           Download & prepare declared local models
+  select <slot> <owner/model|active-provider|none>
+                                           Swap any flexible slot (persists in model-selections.json)
+MODELS_USAGE
+        return 0
+    fi
+    seed_model_presets
+    local kompile
+    kompile="$(find_kompile)"
+    case "$sub" in
+        status|presets|slots)
+            exec "$kompile" local-models presets --workspace "$ELTHORIA_WORKSPACE" "$@"
+            ;;
+        install|bootstrap)
+            exec "$kompile" local-models bootstrap --workspace "$ELTHORIA_WORKSPACE" "$@"
+            ;;
+        select)
+            exec "$kompile" local-models select "$@" --workspace "$ELTHORIA_WORKSPACE"
+            ;;
+        *)
+            echo "error: unknown models subcommand '$sub' (expected: status, install, select)" >&2
+            return 2
+            ;;
+    esac
 }
 
 run_project() {
@@ -1299,6 +1360,10 @@ case "$command_name" in
                 exit 2
                 ;;
         esac
+        ;;
+    models)
+        shift
+        run_models "$@"
         ;;
     project)
         shift

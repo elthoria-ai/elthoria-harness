@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "kompile.model-presets.v1",
+  "note": "Declarative local model slots for tabletop lore search, optional reranking, rulebook/handout OCR, and offline GM play. Weights are NOT bundled; install on demand via 'elthoria models install' (shared cache by default) or 'model_library' / 'model_runtime'. Dimensions and footprints are derived dynamically from model metadata.",
+  "slots": {
+    "embedding": {
+      "default": "BAAI/bge-base-en-v1.5",
+      "options": ["BAAI/bge-small-en-v1.5", "BAAI/bge-base-en-v1.5", "BAAI/bge-m3", "none"],
+      "role": "embedding",
+      "runtime": "local-runtime",
+      "bootstrapByDefault": true,
+      "flexible": true,
+      "notes": "Local dense encoder for campaign lore, rulebooks, session recaps, and Obsidian vaults (keep optimizerFp16=false)."
+    },
+    "reranker": {
+      "default": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+      "options": ["cross-encoder/ms-marco-MiniLM-L-6-v2", "cross-encoder/ms-marco-MiniLM-L-12-v2", "none"],
+      "role": "reranker",
+      "runtime": "local-runtime",
+      "bootstrapByDefault": false,
+      "flexible": true,
+      "notes": "Optional cross-encoder reranker for sharper rules and lore citation lookup."
+    },
+    "visionOcr": {
+      "default": "active-multimodal-chat",
+      "options": ["active-multimodal-chat", "ds4sd/SmolDocling-256M-preview", "microsoft/Florence-2-base"],
+      "role": "vision-ocr",
+      "runtime": "provider",
+      "bootstrapByDefault": false,
+      "flexible": true,
+      "notes": "Optional scanned rulebook, handout, and map OCR slot; uses active multimodal provider by default."
+    },
+    "chatLlm": {
+      "default": "active-provider-or-kompile-local",
+      "role": "llm",
+      "runtime": "provider",
+      "bootstrapByDefault": false,
+      "flexible": true,
+      "notes": "Uses your active GM AI provider or any offline local GGUF/SameDiff model."
+    }
+  }
+}
