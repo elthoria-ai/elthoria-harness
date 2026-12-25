@@ -73,8 +73,11 @@ import ai.elthoria.contracts.simulation.WorldSimulationWeekReport;
 import ai.elthoria.contracts.simulation.WorldTravelCommandResult;
 import ai.elthoria.contracts.simulation.WorldTravelPlanCommand;
 import ai.elthoria.contracts.simulation.WorldTravelStatus;
+import ai.elthoria.worldsim.WorldSimGraphAndBotFacadeService;
 import ai.elthoria.worldsim.WorldSimulationService;
 import ai.elthoria.worldsim.WorldSimHistoricalGraphQueryService;
+import ai.elthoria.worldsim.engine.reasoning.WorldBotStateHookService;
+import ai.elthoria.worldsim.engine.reasoning.WorldLiveGraphQueryService;
 import ai.elthoria.worldsim.model.AgentPersonalEvent;
 import ai.elthoria.worldsim.model.InboundWorldEvent;
 import ai.elthoria.worldsim.model.LocationState;
@@ -211,6 +214,9 @@ public class WorldSimMcpTools {
     private WorldSimHistoricalGraphQueryService historicalGraphQueryService;
 
     @Autowired
+    private WorldSimGraphAndBotFacadeService graphAndBotFacade;
+
+    @Autowired
     private WorldFactExplanationPort factExplanationPort;
 
     @Autowired
@@ -275,7 +281,15 @@ public class WorldSimMcpTools {
                 worldScenesTool(),
                 worldPlaceProfileTool(),
                 runSimCommandTool(),
-                worldEventLogTool()
+                worldEventLogTool(),
+                liveGraphQueryTool(),
+                analyzeWorldHealthTool(),
+                discoverWorldRelationsTool(),
+                checkWorldEntityAdmissionTool(),
+                previewWorldEntityImpactTool(),
+                submitBotObservationTool(),
+                evaluateBotActionTool(),
+                botDeltaFeedTool()
         );
     }
 
@@ -4338,6 +4352,382 @@ public class WorldSimMcpTools {
                 return McpToolRegistry.errorResult("Failed to read the world event log: " + e.getMessage());
             }
         });
+    }
+
+    private McpServerFeatures.SyncToolSpecification liveGraphQueryTool() {
+        String schema = """
+                {
+                    "type": "object",
+                    "properties": {
+                        "campaign_id": {"type": "integer"},
+                        "simulation_id": {"type": "integer"},
+                        "intent": {"type": "string", "description": "OVERVIEW, SCHEMA, SEARCH, RELATIONS, DESCRIBE, NEIGHBORS, PATH, TIMELINE, FACTS, RANK, SUBGRAPH, COMMUNITIES, VERIFY, WHY, WHY_NOT, CALCULATE, SCENARIO, or SOLVE_TARGET"},
+                        "entity_id": {"type": "string"},
+                        "target_id": {"type": "string"},
+                        "relation_type": {"type": "string"},
+                        "query_text": {"type": "string"},
+                        "direction": {"type": "string", "enum": ["OUTGOING", "INCOMING", "BOTH"]},
+                        "max_depth": {"type": "integer", "minimum": 1, "maximum": 6},
+                        "top_k": {"type": "integer", "minimum": 1, "maximum": 50},
+                        "observer_entity_id": {"type": "string", "description": "Optional bot/NPC entity id to restrict results to their non-omniscient epistemic subgraph"},
+                        "epistemic_radius": {"type": "integer", "minimum": 1, "maximum": 4},
+                        "target_metric_label": {"type": "string"},
+                        "control_metric_label": {"type": "string"},
+                        "target_value": {"type": "number"},
+                        "min_control": {"type": "number"},
+                        "max_control": {"type": "number"},
+                        "interventions": {"type": "object"}
+                    },
+                    "required": ["intent"]
+                }
+                """;
+        Tool tool = new Tool(
+                "query_world_sim_live_graph",
+                "Run a read-only Kompile GraphQueryEngine query against the live world simulation graph, "
+                        + "with optional non-omniscient observer_entity_id epistemic scoping and quantitative "
+                        + "CALCULATE/SCENARIO/SOLVE_TARGET counterfactuals.",
+                schema);
+        return new McpServerFeatures.SyncToolSpecification(tool, (exchange, args) -> {
+            try {
+                WorldSimulationReference sim = resolveSim(args);
+                if (sim == null) return McpToolRegistry.errorResult("No active world simulation found.");
+                Map<String, Object> result = graphAndBotFacade.queryLiveGraph(
+                        sim.simulationId(),
+                        new WorldLiveGraphQueryService.LiveQueryRequest(
+                                McpToolRegistry.getOptionalString(args, "intent"),
+                                McpToolRegistry.getOptionalString(args, "entity_id"),
+                                McpToolRegistry.getOptionalString(args, "target_id"),
+                                McpToolRegistry.getOptionalString(args, "relation_type"),
+                                McpToolRegistry.getOptionalString(args, "query_text"),
+                                McpToolRegistry.getOptionalString(args, "direction"),
+                                optionalInt(args, "max_depth"),
+                                optionalInt(args, "top_k"),
+                                McpToolRegistry.getOptionalString(args, "observer_entity_id"),
+                                optionalInt(args, "epistemic_radius"),
+                                McpToolRegistry.getOptionalString(args, "target_metric_label"),
+                                McpToolRegistry.getOptionalString(args, "control_metric_label"),
+                                optionalDouble(args, "target_value"),
+                                optionalDouble(args, "min_control"),
+                                optionalDouble(args, "max_control"),
+                                optionalDoubleMap(args, "interventions")));
+                return McpToolRegistry.successResult(result, objectMapper);
+            } catch (Exception e) {
+                return McpToolRegistry.errorResult("Live graph query failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private McpServerFeatures.SyncToolSpecification analyzeWorldHealthTool() {
+        String schema = """
+                {
+                    "type": "object",
+                    "properties": {
+                        "campaign_id": {"type": "integer"},
+                        "simulation_id": {"type": "integer"}
+                    }
+                }
+                """;
+        Tool tool = new Tool(
+                "analyze_world_health",
+                "Compute structural world-building diagnostics: Louvain community modularity, disconnected "
+                        + "components, isolated entities, top Brandes power brokers, native OWL-RL consistency "
+                        + "violations, dangling references, and crisis sensitivity.",
+                schema);
+        return new McpServerFeatures.SyncToolSpecification(tool, (exchange, args) -> {
+            try {
+                WorldSimulationReference sim = resolveSim(args);
+                if (sim == null) return McpToolRegistry.errorResult("No active world simulation found.");
+                return McpToolRegistry.successResult(
+                        graphAndBotFacade.analyzeWorldHealth(sim.simulationId()), objectMapper);
+            } catch (Exception e) {
+                return McpToolRegistry.errorResult("World health analysis failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private McpServerFeatures.SyncToolSpecification discoverWorldRelationsTool() {
+        String schema = """
+                {
+                    "type": "object",
+                    "properties": {
+                        "campaign_id": {"type": "integer"},
+                        "simulation_id": {"type": "integer"},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 50}
+                    }
+                }
+                """;
+        Tool tool = new Tool(
+                "discover_world_relations",
+                "Run Kompile RelationCandidateDiscovery over the live world graph to suggest plausible "
+                        + "missing rivalries, allegiances, trade corridors, and artifact claims for world building.",
+                schema);
+        return new McpServerFeatures.SyncToolSpecification(tool, (exchange, args) -> {
+            try {
+                WorldSimulationReference sim = resolveSim(args);
+                if (sim == null) return McpToolRegistry.errorResult("No active world simulation found.");
+                Integer limit = optionalInt(args, "limit");
+                return McpToolRegistry.successResult(
+                        graphAndBotFacade.discoverMissingRelations(
+                                sim.simulationId(), limit == null ? 15 : limit),
+                        objectMapper);
+            } catch (Exception e) {
+                return McpToolRegistry.errorResult("Relation discovery failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private McpServerFeatures.SyncToolSpecification checkWorldEntityAdmissionTool() {
+        String schema = """
+                {
+                    "type": "object",
+                    "properties": {
+                        "campaign_id": {"type": "integer"},
+                        "simulation_id": {"type": "integer"},
+                        "candidate_name": {"type": "string"},
+                        "entity_kind": {"type": "string"},
+                        "aliases": {"type": "array", "items": {"type": "string"}},
+                        "description": {"type": "string"}
+                    },
+                    "required": ["candidate_name"]
+                }
+                """;
+        Tool tool = new Tool(
+                "check_world_entity_admission",
+                "Evaluate whether a proposed world entity should REUSE an existing canonical entity or "
+                        + "CREATE_PROVISIONAL using Kompile collective entity resolution and graph admission.",
+                schema);
+        return new McpServerFeatures.SyncToolSpecification(tool, (exchange, args) -> {
+            try {
+                WorldSimulationReference sim = resolveSim(args);
+                if (sim == null) return McpToolRegistry.errorResult("No active world simulation found.");
+                return McpToolRegistry.successResult(
+                        graphAndBotFacade.checkEntityAdmission(
+                                sim.simulationId(),
+                                McpToolRegistry.getOptionalString(args, "candidate_name"),
+                                McpToolRegistry.getOptionalString(args, "entity_kind"),
+                                optionalStringList(args, "aliases"),
+                                McpToolRegistry.getOptionalString(args, "description")),
+                        objectMapper);
+            } catch (Exception e) {
+                return McpToolRegistry.errorResult("Entity admission check failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private McpServerFeatures.SyncToolSpecification previewWorldEntityImpactTool() {
+        String schema = """
+                {
+                    "type": "object",
+                    "properties": {
+                        "campaign_id": {"type": "integer"},
+                        "simulation_id": {"type": "integer"},
+                        "entity_id": {"type": "string"}
+                    },
+                    "required": ["entity_id"]
+                }
+                """;
+        Tool tool = new Tool(
+                "preview_world_entity_impact",
+                "Preview the non-mutating blast radius of editing or deleting a world entity (neighbors, "
+                        + "2-hop reach, leadership vacancies, affected quests/rumors/secrets, stability baseline).",
+                schema);
+        return new McpServerFeatures.SyncToolSpecification(tool, (exchange, args) -> {
+            try {
+                WorldSimulationReference sim = resolveSim(args);
+                if (sim == null) return McpToolRegistry.errorResult("No active world simulation found.");
+                return McpToolRegistry.successResult(
+                        graphAndBotFacade.previewEntityImpact(
+                                sim.simulationId(),
+                                McpToolRegistry.getOptionalString(args, "entity_id")),
+                        objectMapper);
+            } catch (Exception e) {
+                return McpToolRegistry.errorResult("Entity impact preview failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private McpServerFeatures.SyncToolSpecification submitBotObservationTool() {
+        String schema = """
+                {
+                    "type": "object",
+                    "properties": {
+                        "campaign_id": {"type": "integer"},
+                        "simulation_id": {"type": "integer"},
+                        "bot_id": {"type": "string"},
+                        "observer_entity_id": {"type": "string"},
+                        "subject_name": {"type": "string"},
+                        "subject_kind": {"type": "string"},
+                        "subject_aliases": {"type": "array", "items": {"type": "string"}},
+                        "target_id": {"type": "string"},
+                        "relation_type": {"type": "string"},
+                        "claim_summary": {"type": "string"},
+                        "truth_score": {"type": "number"},
+                        "source_reliability": {"type": "number"},
+                        "severity": {"type": "number"},
+                        "event_type": {"type": "string"},
+                        "commit_to_state": {"type": "boolean"}
+                    },
+                    "required": ["bot_id"]
+                }
+                """;
+        Tool tool = new Tool(
+                "submit_bot_world_observation",
+                "Submit a structured world-state observation from a hooked bot: resolves canonical entity "
+                        + "identity, fuses conflicting beliefs with Dempster-Shafer HighConflictFusion (PCR5), "
+                        + "and optionally commits the update to live world state.",
+                schema);
+        return new McpServerFeatures.SyncToolSpecification(tool, (exchange, args) -> {
+            try {
+                WorldSimulationReference sim = resolveSim(args);
+                if (sim == null) return McpToolRegistry.errorResult("No active world simulation found.");
+                boolean commit = Boolean.TRUE.equals(args.get("commit_to_state"));
+                return McpToolRegistry.successResult(
+                        graphAndBotFacade.processBotObservation(
+                                sim.simulationId(),
+                                new WorldBotStateHookService.BotObservationRequest(
+                                        McpToolRegistry.getOptionalString(args, "bot_id"),
+                                        McpToolRegistry.getOptionalString(args, "observer_entity_id"),
+                                        McpToolRegistry.getOptionalString(args, "subject_name"),
+                                        McpToolRegistry.getOptionalString(args, "subject_kind"),
+                                        optionalStringList(args, "subject_aliases"),
+                                        McpToolRegistry.getOptionalString(args, "target_id"),
+                                        McpToolRegistry.getOptionalString(args, "relation_type"),
+                                        McpToolRegistry.getOptionalString(args, "claim_summary"),
+                                        optionalDouble(args, "truth_score"),
+                                        optionalDouble(args, "source_reliability"),
+                                        optionalDouble(args, "severity"),
+                                        McpToolRegistry.getOptionalString(args, "event_type"),
+                                        commit)),
+                        objectMapper);
+            } catch (Exception e) {
+                return McpToolRegistry.errorResult("Bot observation failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private McpServerFeatures.SyncToolSpecification evaluateBotActionTool() {
+        String schema = """
+                {
+                    "type": "object",
+                    "properties": {
+                        "campaign_id": {"type": "integer"},
+                        "simulation_id": {"type": "integer"},
+                        "bot_id": {"type": "string"},
+                        "actor_entity_id": {"type": "string"},
+                        "target_entity_id": {"type": "string"},
+                        "action_gene": {"type": "string"},
+                        "action_label": {"type": "string"},
+                        "base_plausibility": {"type": "number"},
+                        "estimated_risk": {"type": "number"},
+                        "risk_tolerance": {"type": "number"},
+                        "scenario_metric_label": {"type": "string"},
+                        "scenario_interventions": {"type": "object"}
+                    },
+                    "required": ["bot_id"]
+                }
+                """;
+        Tool tool = new Tool(
+                "evaluate_bot_world_action",
+                "Evaluate a candidate bot action against live world state without mutating state: checks "
+                        + "target-scoped epistemic preconditions (WHY_NOT missing facets), computes nested "
+                        + "QeSemantics QBAF dialectical strength, and optionally runs a quantitative SCENARIO.",
+                schema);
+        return new McpServerFeatures.SyncToolSpecification(tool, (exchange, args) -> {
+            try {
+                WorldSimulationReference sim = resolveSim(args);
+                if (sim == null) return McpToolRegistry.errorResult("No active world simulation found.");
+                return McpToolRegistry.successResult(
+                        graphAndBotFacade.evaluateBotAction(
+                                sim.simulationId(),
+                                new WorldBotStateHookService.BotActionEvaluationRequest(
+                                        McpToolRegistry.getOptionalString(args, "bot_id"),
+                                        McpToolRegistry.getOptionalString(args, "actor_entity_id"),
+                                        McpToolRegistry.getOptionalString(args, "target_entity_id"),
+                                        McpToolRegistry.getOptionalString(args, "action_gene"),
+                                        McpToolRegistry.getOptionalString(args, "action_label"),
+                                        optionalDouble(args, "base_plausibility"),
+                                        optionalDouble(args, "estimated_risk"),
+                                        optionalDouble(args, "risk_tolerance"),
+                                        McpToolRegistry.getOptionalString(args, "scenario_metric_label"),
+                                        optionalDoubleMap(args, "scenario_interventions"))),
+                        objectMapper);
+            } catch (Exception e) {
+                return McpToolRegistry.errorResult("Bot action evaluation failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private McpServerFeatures.SyncToolSpecification botDeltaFeedTool() {
+        String schema = """
+                {
+                    "type": "object",
+                    "properties": {
+                        "campaign_id": {"type": "integer"},
+                        "simulation_id": {"type": "integer"},
+                        "since_id": {"type": "integer"},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 200},
+                        "observer_entity_id": {"type": "string"},
+                        "epistemic_radius": {"type": "integer", "minimum": 1, "maximum": 4}
+                    }
+                }
+                """;
+        Tool tool = new Tool(
+                "get_world_bot_delta",
+                "Read cursor-based world-state delta events (since_id) for hooked bots, optionally "
+                        + "filtered to events intersecting observer_entity_id's epistemic neighborhood.",
+                schema);
+        return new McpServerFeatures.SyncToolSpecification(tool, (exchange, args) -> {
+            try {
+                WorldSimulationReference sim = resolveSim(args);
+                if (sim == null) return McpToolRegistry.errorResult("No active world simulation found.");
+                return McpToolRegistry.successResult(
+                        graphAndBotFacade.readBotDelta(
+                                sim.simulationId(),
+                                safeOptionalLong(args, "since_id"),
+                                optionalInt(args, "limit"),
+                                McpToolRegistry.getOptionalString(args, "observer_entity_id"),
+                                optionalInt(args, "epistemic_radius")),
+                        objectMapper);
+            } catch (Exception e) {
+                return McpToolRegistry.errorResult("Bot delta feed failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private static Integer optionalInt(Map<String, Object> args, String key) {
+        Object value = args == null ? null : args.get(key);
+        if (value instanceof Number n) return n.intValue();
+        if (value instanceof String s && !s.isBlank()) {
+            try {
+                return Integer.parseInt(s.trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static List<String> optionalStringList(Map<String, Object> args, String key) {
+        Object value = args == null ? null : args.get(key);
+        if (!(value instanceof List<?> list)) return List.of();
+        return list.stream().filter(java.util.Objects::nonNull).map(String::valueOf).toList();
+    }
+
+    private static Map<String, Double> optionalDoubleMap(Map<String, Object> args, String key) {
+        Object value = args == null ? null : args.get(key);
+        if (!(value instanceof Map<?, ?> map)) return Map.of();
+        Map<String, Double> out = new LinkedHashMap<>();
+        map.forEach((k, v) -> {
+            if (k != null && v instanceof Number n) {
+                out.put(String.valueOf(k), n.doubleValue());
+            } else if (k != null && v instanceof String s) {
+                try {
+                    out.put(String.valueOf(k), Double.parseDouble(s.trim()));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        });
+        return out;
     }
 
     @SuppressWarnings("unchecked")

@@ -7,11 +7,18 @@ import ai.elthoria.worldsim.model.SimAgent;
 import ai.elthoria.worldsim.model.SimFaction;
 import ai.elthoria.worldsim.model.SimHouse;
 import ai.elthoria.worldsim.model.SimLoreObject;
+import ai.elthoria.worldsim.model.SimRegion;
+import ai.elthoria.worldsim.model.SimSettlement;
 import ai.elthoria.worldsim.model.WorldSimState;
 import ai.kompile.graph.reasoning.mebn.type.TypeRegistry;
 import ai.kompile.graph.reasoning.mebn.type.owl.OwlClass;
 import ai.kompile.graph.reasoning.mebn.type.owl.OwlObjectProperty;
 import ai.kompile.graph.reasoning.mebn.type.owl.OwlOntology;
+import ai.kompile.graph.reasoning.mebn.type.owl.OwlRlReasoner;
+import ai.kompile.graph.reasoning.mebn.type.owl.OwlRlResult;
+import ai.kompile.graph.reasoning.model.GraphEntity;
+import ai.kompile.graph.reasoning.model.GraphRelation;
+import ai.kompile.graph.reasoning.unified.UnifiedGraph;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -335,6 +342,171 @@ public final class WorldOntology {
                 .addObjectProperty(OwlObjectProperty.of("contradicts")
                         .domain("Claim").range("Entity").build())
                 .build();
+    }
+
+    /**
+     * Build an OWL-typed {@link UnifiedGraph} projecting every simulation entity with its most
+     * specific semantic OWL class plus OWL object properties ({@code heads}, {@code locatedIn},
+     * {@code serves}, {@code questTargets}, {@code ownsArtifact}) so Kompile's
+     * {@link OwlRlReasoner} can execute real OWL-RL entailment and disjointness checking.
+     */
+    public static UnifiedGraph buildOwlTypedGraph(WorldSimState state, GraphSnapshot snapshot) {
+        UnifiedGraph graph = new UnifiedGraph();
+        if (state == null) {
+            return graph;
+        }
+        Map<String, Collection<String>> assignments = typeAssignments(state, snapshot);
+        for (Map.Entry<String, Collection<String>> entry : assignments.entrySet()) {
+            String entityId = entry.getKey();
+            List<String> types = new ArrayList<>(entry.getValue());
+            String primaryOwlType = primaryOwlType(types);
+            var builder = GraphEntity.builder(entityId)
+                    .label(labelForEntity(state, entityId))
+                    .type(primaryOwlType)
+                    .attribute("owlTypes", String.join(",", types));
+            for (String type : types) {
+                builder.tag(type);
+            }
+            graph.addEntity(builder.build());
+        }
+
+        int edgeSeq = 0;
+        for (String fid : state.sortedFactionIds()) {
+            SimFaction faction = state.getFactions().get(fid);
+            if (faction.getHeadAgentId() != null && graph.containsEntity(faction.getHeadAgentId())) {
+                graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), faction.getHeadAgentId(), fid)
+                        .type("heads")
+                        .weight(1.0)
+                        .confidence(1.0)
+                        .build());
+            }
+            for (String regionId : faction.getTerritoryRegionIds()) {
+                if (graph.containsEntity(regionId)) {
+                    graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), fid, regionId)
+                            .type("locatedIn")
+                            .weight(1.0)
+                            .confidence(1.0)
+                            .build());
+                }
+            }
+        }
+        for (String hid : state.sortedHouseIds()) {
+            SimHouse house = state.getHouses().get(hid);
+            if (house.getHeadAgentId() != null && graph.containsEntity(house.getHeadAgentId())) {
+                graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), house.getHeadAgentId(), hid)
+                        .type("heads")
+                        .weight(1.0)
+                        .confidence(1.0)
+                        .build());
+            }
+            if (house.getRegionId() != null && graph.containsEntity(house.getRegionId())) {
+                graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), hid, house.getRegionId())
+                        .type("locatedIn")
+                        .weight(1.0)
+                        .confidence(1.0)
+                        .build());
+            }
+        }
+        for (String agentId : state.sortedAgentIds()) {
+            SimAgent agent = state.getAgents().get(agentId);
+            if (agent.getLocationId() != null && graph.containsEntity(agent.getLocationId())) {
+                graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), agentId, agent.getLocationId())
+                        .type("locatedIn")
+                        .weight(1.0)
+                        .confidence(1.0)
+                        .build());
+            }
+            if (agent.getFactionId() != null && graph.containsEntity(agent.getFactionId())) {
+                graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), agentId, agent.getFactionId())
+                        .type("serves")
+                        .weight(1.0)
+                        .confidence(1.0)
+                        .build());
+            }
+            if (agent.getHouseId() != null && graph.containsEntity(agent.getHouseId())) {
+                graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), agentId, agent.getHouseId())
+                        .type("descendedFrom")
+                        .weight(1.0)
+                        .confidence(1.0)
+                        .build());
+            }
+        }
+        for (String settlementId : state.sortedSettlementIds()) {
+            SimSettlement settlement = state.getSettlements().get(settlementId);
+            if (settlement.getRegionId() != null && graph.containsEntity(settlement.getRegionId())) {
+                graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), settlementId, settlement.getRegionId())
+                        .type("locatedIn")
+                        .weight(1.0)
+                        .confidence(1.0)
+                        .build());
+            }
+        }
+        for (String questId : new TreeSet<>(state.getQuests().keySet())) {
+            QuestNode quest = state.getQuests().get(questId);
+            if (quest.getTargetAgentId() != null && graph.containsEntity(quest.getTargetAgentId())) {
+                graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), questId, quest.getTargetAgentId())
+                        .type("questTargets")
+                        .weight(1.0)
+                        .confidence(1.0)
+                        .build());
+            }
+        }
+        for (String objectId : state.sortedLoreObjectIds()) {
+            SimLoreObject obj = state.getLoreObjects().get(objectId);
+            if ("Artifact".equalsIgnoreCase(obj.getOntologyType())
+                    && obj.getHolderId() != null && graph.containsEntity(obj.getHolderId())) {
+                graph.addRelation(GraphRelation.builder("owl_" + (edgeSeq++), obj.getHolderId(), objectId)
+                        .type("ownsArtifact")
+                        .weight(1.0)
+                        .confidence(1.0)
+                        .build());
+            }
+        }
+        return graph;
+    }
+
+    /** Run Kompile's native {@link OwlRlReasoner} against the OWL-typed world graph. */
+    public static OwlRlResult runOwlRlReasoner(WorldSimState state, GraphSnapshot snapshot) {
+        UnifiedGraph owlGraph = buildOwlTypedGraph(state, snapshot);
+        return new OwlRlReasoner().reason(owlGraph, buildOwlOntology());
+    }
+
+    private static String primaryOwlType(List<String> types) {
+        if (types == null || types.isEmpty()) {
+            return "Entity";
+        }
+        // Preserve Dead as primary when present so domain(heads)=FactionHead triggers Dead ⊥ FactionHead in OwlRlReasoner
+        if (types.contains("Dead")) {
+            return "Dead";
+        }
+        return types.get(types.size() - 1);
+    }
+
+    private static String labelForEntity(WorldSimState state, String entityId) {
+        if (state.getAgents().containsKey(entityId)) {
+            return state.getAgents().get(entityId).getName();
+        }
+        if (state.getFactions().containsKey(entityId)) {
+            return state.getFactions().get(entityId).getName();
+        }
+        if (state.getHouses().containsKey(entityId)) {
+            return state.getHouses().get(entityId).getName();
+        }
+        if (state.getRegions().containsKey(entityId)) {
+            SimRegion r = state.getRegions().get(entityId);
+            return r.getName() != null ? r.getName() : entityId;
+        }
+        if (state.getSettlements().containsKey(entityId)) {
+            SimSettlement s = state.getSettlements().get(entityId);
+            return s.getName() != null ? s.getName() : entityId;
+        }
+        if (state.getLoreObjects().containsKey(entityId)) {
+            return state.getLoreObjects().get(entityId).getName();
+        }
+        if (state.getQuests().containsKey(entityId)) {
+            return state.getQuests().get(entityId).getName();
+        }
+        return entityId;
     }
 
     private WorldOntology() {

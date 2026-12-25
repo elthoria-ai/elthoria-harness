@@ -48,6 +48,9 @@ import ai.elthoria.contracts.scene.SceneExperience;
 import ai.elthoria.contracts.simulation.QuestHook;
 import ai.elthoria.contracts.simulation.QuestMaterializationResult;
 import ai.elthoria.contracts.simulation.RuleWeightFeedbackResult;
+import ai.elthoria.worldsim.WorldSimGraphAndBotFacadeService;
+import ai.elthoria.worldsim.engine.reasoning.WorldBotStateHookService;
+import ai.elthoria.worldsim.engine.reasoning.WorldLiveGraphQueryService;
 import ai.elthoria.worldsim.realization.NarrativeRealizationRequest;
 import ai.elthoria.worldsim.realization.NarrativeRealizationResult;
 import ai.elthoria.contracts.simulation.WorldNarrativeCandidateSet;
@@ -256,6 +259,8 @@ public class WorldSimulationController {
     private WorldEntityCommandPort entityCommandPort;
     @Autowired
     private WorldEntityReadPort entityReadPort;
+    @Autowired
+    private WorldSimGraphAndBotFacadeService graphAndBotFacade;
 
     // ---- lifecycle ----
 
@@ -1501,6 +1506,146 @@ public class WorldSimulationController {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("gridId", generated.gridId());
         return result;
+    }
+
+    // ---- live graph, world-building diagnostics & bot state hooks ----
+
+    @PostMapping("/{id}/graph/query")
+    public Map<String, Object> queryLiveGraph(@PathVariable Long id,
+                                              @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> req = body == null ? Map.of() : body;
+        return graphAndBotFacade.queryLiveGraph(id, new WorldLiveGraphQueryService.LiveQueryRequest(
+                strOf(req.get("intent")),
+                strOf(req.get("entityId")),
+                strOf(req.get("targetId")),
+                strOf(req.get("relationType")),
+                strOf(req.get("queryText")),
+                strOf(req.get("direction")),
+                nullableIntOf(req.get("maxDepth")),
+                nullableIntOf(req.get("topK")),
+                strOf(req.get("observerEntityId")),
+                nullableIntOf(req.get("epistemicRadius")),
+                strOf(req.get("targetMetricLabel")),
+                strOf(req.get("controlMetricLabel")),
+                nullableDoubleOf(req.get("targetValue")),
+                nullableDoubleOf(req.get("minControl")),
+                nullableDoubleOf(req.get("maxControl")),
+                doubleMapOf(req.get("interventions"))));
+    }
+
+    @GetMapping("/{id}/graph/world-health")
+    public Map<String, Object> worldHealth(@PathVariable Long id) {
+        return graphAndBotFacade.analyzeWorldHealth(id);
+    }
+
+    @GetMapping("/{id}/graph/discover-relations")
+    public Map<String, Object> discoverRelations(
+            @PathVariable Long id,
+            @RequestParam(name = "limit", defaultValue = "15") int limit) {
+        return graphAndBotFacade.discoverMissingRelations(id, limit);
+    }
+
+    @PostMapping("/{id}/graph/entity-admission")
+    public Map<String, Object> checkEntityAdmission(@PathVariable Long id,
+                                                    @RequestBody Map<String, Object> body) {
+        return graphAndBotFacade.checkEntityAdmission(
+                id,
+                strOf(body.get("candidateName")),
+                strOf(body.get("entityKind")),
+                stringListOf(body.get("aliases")),
+                strOf(body.get("description")));
+    }
+
+    @GetMapping("/{id}/graph/entities/{entityId:.+}/impact")
+    public Map<String, Object> previewEntityImpact(@PathVariable Long id,
+                                                   @PathVariable String entityId) {
+        return graphAndBotFacade.previewEntityImpact(id, entityId);
+    }
+
+    @PostMapping("/{id}/bots/observe")
+    public Map<String, Object> submitBotObservation(@PathVariable Long id,
+                                                    @RequestBody Map<String, Object> body) {
+        return graphAndBotFacade.processBotObservation(id, new WorldBotStateHookService.BotObservationRequest(
+                strOf(body.get("botId")),
+                strOf(body.get("observerEntityId")),
+                strOf(body.get("subjectName")),
+                strOf(body.get("subjectKind")),
+                stringListOf(body.get("subjectAliases")),
+                strOf(body.get("targetId")),
+                strOf(body.get("relationType")),
+                strOf(body.get("claimSummary")),
+                nullableDoubleOf(body.get("truthScore")),
+                nullableDoubleOf(body.get("sourceReliability")),
+                nullableDoubleOf(body.get("severity")),
+                strOf(body.get("eventType")),
+                Boolean.TRUE.equals(body.get("commitToState"))));
+    }
+
+    @PostMapping("/{id}/bots/evaluate-action")
+    public Map<String, Object> evaluateBotAction(@PathVariable Long id,
+                                                 @RequestBody Map<String, Object> body) {
+        return graphAndBotFacade.evaluateBotAction(id, new WorldBotStateHookService.BotActionEvaluationRequest(
+                strOf(body.get("botId")),
+                strOf(body.get("actorEntityId")),
+                strOf(body.get("targetEntityId")),
+                strOf(body.get("actionGene")),
+                strOf(body.get("actionLabel")),
+                nullableDoubleOf(body.get("basePlausibility")),
+                nullableDoubleOf(body.get("estimatedRisk")),
+                nullableDoubleOf(body.get("riskTolerance")),
+                strOf(body.get("scenarioMetricLabel")),
+                doubleMapOf(body.get("scenarioInterventions"))));
+    }
+
+    @GetMapping("/{id}/bots/delta")
+    public Map<String, Object> botDelta(
+            @PathVariable Long id,
+            @RequestParam(name = "sinceId", required = false) Long sinceId,
+            @RequestParam(name = "limit", required = false) Integer limit,
+            @RequestParam(name = "observerEntityId", required = false) String observerEntityId,
+            @RequestParam(name = "epistemicRadius", required = false) Integer epistemicRadius) {
+        return graphAndBotFacade.readBotDelta(id, sinceId, limit, observerEntityId, epistemicRadius);
+    }
+
+    private static String strOf(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private static Integer nullableIntOf(Object value) {
+        if (value == null) return null;
+        if (value instanceof Number n) return n.intValue();
+        try {
+            return Integer.parseInt(String.valueOf(value));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Double nullableDoubleOf(Object value) {
+        if (value == null) return null;
+        if (value instanceof Number n) return n.doubleValue();
+        try {
+            return Double.parseDouble(String.valueOf(value));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static List<String> stringListOf(Object value) {
+        if (!(value instanceof List<?> list)) return List.of();
+        return list.stream().filter(java.util.Objects::nonNull).map(String::valueOf).toList();
+    }
+
+    private static Map<String, Double> doubleMapOf(Object value) {
+        if (!(value instanceof Map<?, ?> map)) return Map.of();
+        Map<String, Double> out = new LinkedHashMap<>();
+        map.forEach((k, v) -> {
+            Double d = nullableDoubleOf(v);
+            if (k != null && d != null) {
+                out.put(String.valueOf(k), d);
+            }
+        });
+        return out;
     }
 
     // ---- weight learning ----

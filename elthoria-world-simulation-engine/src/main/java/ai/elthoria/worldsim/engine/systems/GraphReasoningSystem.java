@@ -465,12 +465,14 @@ public class GraphReasoningSystem {
         }
         for (String factionId : state.sortedFactionIds()) {
             SimFaction faction = state.getFactions().get(factionId);
-            build.graph.addEntity(GraphEntity.builder(factionId)
+            var fb = GraphEntity.builder(factionId)
                     .type("faction").label(faction.getName() == null ? factionId : faction.getName())
                     .weight(clamp01(faction.getPower()))
-                    .attribute("factionType", faction.getType())
-                    .timestamp(weekTime)
-                    .build());
+                    .timestamp(weekTime);
+            if (faction.getType() != null) {
+                fb.attribute("factionType", faction.getType());
+            }
+            build.graph.addEntity(fb.build());
         }
         for (String houseId : state.sortedHouseIds()) {
             SimHouse house = state.getHouses().get(houseId);
@@ -482,24 +484,34 @@ public class GraphReasoningSystem {
         }
         for (String regionId : state.sortedRegionIds()) {
             SimRegion region = state.getRegions().get(regionId);
-            build.graph.addEntity(GraphEntity.builder(regionId)
+            var rb = GraphEntity.builder(regionId)
                     .type("region").label(region.getName() == null ? regionId : region.getName())
                     .weight(clamp01(region.getPopulation()))
-                    .attribute("terrainType", region.getTerrainType())
-                    .attribute("climate", region.getClimate())
-                    .timestamp(weekTime)
-                    .build());
+                    .timestamp(weekTime);
+            if (region.getTerrainType() != null) {
+                rb.attribute("terrainType", region.getTerrainType());
+            }
+            if (region.getClimate() != null) {
+                rb.attribute("climate", region.getClimate());
+            }
+            build.graph.addEntity(rb.build());
         }
         for (String settlementId : state.sortedSettlementIds()) {
             SimSettlement settlement = state.getSettlements().get(settlementId);
-            build.graph.addEntity(GraphEntity.builder(settlementId)
+            var sb = GraphEntity.builder(settlementId)
                     .type("settlement").label(settlement.getName() == null ? settlementId : settlement.getName())
                     .weight(clamp01(Math.max(settlement.getDevelopmentLevel(), 1.0 - settlement.getUnrestRisk())))
-                    .attribute("settlementType", settlement.getType() == null ? null : settlement.getType().name())
-                    .attribute("regionId", settlement.getRegionId())
-                    .attribute("hexCoordinate", settlement.getHexCoordinate())
-                    .timestamp(weekTime)
-                    .build());
+                    .timestamp(weekTime);
+            if (settlement.getType() != null) {
+                sb.attribute("settlementType", settlement.getType().name());
+            }
+            if (settlement.getRegionId() != null) {
+                sb.attribute("regionId", settlement.getRegionId());
+            }
+            if (settlement.getHexCoordinate() != null) {
+                sb.attribute("hexCoordinate", settlement.getHexCoordinate());
+            }
+            build.graph.addEntity(sb.build());
         }
         for (String objectId : state.sortedLoreObjectIds()) {
             SimLoreObject object = state.getLoreObjects().get(objectId);
