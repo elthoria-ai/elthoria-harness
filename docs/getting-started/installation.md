@@ -22,7 +22,9 @@ On a fresh machine that does not yet have `kompile-graph-reasoning:0.1.0-SNAPSHO
 
 ```bash
 git clone --depth 1 https://github.com/GetKompile/kompile.git /tmp/kompile
-mvn -f /tmp/kompile/kompile-graph-reasoning/pom.xml -DskipTests install
+mvn -f /tmp/kompile/pom.xml \
+  -pl kompile-app/kompile-data/kompile-graphs/kompile-graph-reasoning -am \
+  -DskipTests -Dkompile.skip.nd4j.backend=true install
 ```
 
 Then build and test `elthoria-harness` completely standalone:
@@ -112,7 +114,7 @@ To build the same self-contained `elthoria-harness-<version>-any.zip` archive lo
 
 `./build-dist.sh any --kompile-home ~/.kompile` builds the same layout without a bundled `runtime/kompile`. The launcher then runs your installed Kompile, so the build picks up engine features that are newer than the bundled public release. Use it for local installs only, not for publishing. Install the result by unpacking the archive and running its `install.sh` (see below).
 
-Either way, the build checks the Kompile it targets. Product-host channel management (the **Chat Channels** page in `elthoria web` and live session attach; see [Running a Discord Table](/gm/discord)) is enabled in `product-chat-policy.json` only when every policy parser in that Kompile accepts it. Its settings come from `elthoria-mcp-server/src/main/harness/product-chat-channels.json`. With the bundled `0.1.0-rc.3`, the policy ships without `channels`.
+Either way, the build checks the Kompile it targets. Product-host channel management (the **Chat Channels** page in `elthoria web` and live session attach; see [Running a Discord Table](/gm/discord)) is enabled in `product-chat-policy.json` automatically when every policy parser in that Kompile accepts it. Its settings come from `elthoria-mcp-server/src/main/harness/product-chat-channels.json`. Current bundled `0.1.0-rc.3` builds include the harness channel runtime so `channels` is enabled automatically; older engines without channel support ship without `channels`.
 
 Pushing a `v*` tag (or dispatching `.github/workflows/release.yml`) automatically runs `.github/workflows/build-java-distributions.yml`, verifies checksums and archive integrity, and publishes `elthoria-harness-<version>-any.zip`, `elthoria-harness-any.zip`, `elthoria-play-panels.zip`, `elthoria-mcp-server.jar`, `jbang-catalog.json`, and `.sha256` files to GitHub Releases.
 

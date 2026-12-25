@@ -191,7 +191,7 @@ The optional downstream game repository (`elthoria-ai/elthoria-game`) consumes `
 
 ## Build from source
 
-Requires Java 17+, Maven, and `kompile-graph-reasoning:0.1.0-SNAPSHOT` (on a fresh machine, install it once from [GetKompile/kompile](https://github.com/GetKompile/kompile) via `mvn -f kompile/kompile-graph-reasoning/pom.xml -DskipTests install`). No native ND4J/DL4J source build or `elthoria-game` checkout is required.
+Requires Java 17+, Maven, and `kompile-graph-reasoning:0.1.0-SNAPSHOT` (on a fresh machine, install it once from [GetKompile/kompile](https://github.com/GetKompile/kompile) via `mvn -f kompile/pom.xml -pl kompile-app/kompile-data/kompile-graphs/kompile-graph-reasoning -am -DskipTests -Dkompile.skip.nd4j.backend=true install`). No native ND4J/DL4J source build or `elthoria-game` checkout is required.
 
 ```sh
 mvn -DskipTests install

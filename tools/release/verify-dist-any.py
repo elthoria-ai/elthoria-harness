@@ -138,7 +138,7 @@ def main() -> None:
         assert "/api/hex-boards/{mapId}" in route_paths
         assert "/api/hex-boards/{mapId}/commands" in route_paths
         # `channels` ships exactly when every policy parser of the targeted engine accepts it
-        # (older engines, such as public 0.1.0-rc.3, reject the field and have no channel runtime).
+        # (older engines without the channel runtime reject the field).
         engine_channels = supports_product_channels(engine_lib)
         assert dist_info["components"]["productChannels"]["enabled"] is engine_channels, dist_info
         if engine_channels:

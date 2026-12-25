@@ -179,7 +179,22 @@ elif [ -z "${KOMPILE_ZIP}" ]; then
     KOMPILE_ZIP="${CACHE_DIR}/${KOMPILE_ASSET}"
     KOMPILE_SHA="${KOMPILE_ZIP}.sha256"
     KOMPILE_URL="https://github.com/${KOMPILE_REPO}/releases/download/v${KOMPILE_VERSION}/${KOMPILE_ASSET}"
+    NEED_DOWNLOAD=false
     if [ ! -f "${KOMPILE_ZIP}" ] || [ ! -f "${KOMPILE_SHA}" ]; then
+        NEED_DOWNLOAD=true
+    else
+        REMOTE_SHA="${KOMPILE_SHA}.remote"
+        if curl -fsSL -o "${REMOTE_SHA}" "${KOMPILE_URL}.sha256" 2>/dev/null; then
+            if ! cmp -s "${REMOTE_SHA}" "${KOMPILE_SHA}"; then
+                echo "==> Cached ${KOMPILE_ASSET} checksum differs from upstream v${KOMPILE_VERSION}; refreshing..."
+                NEED_DOWNLOAD=true
+            fi
+            rm -f "${REMOTE_SHA}"
+        else
+            rm -f "${REMOTE_SHA}"
+        fi
+    fi
+    if [ "${NEED_DOWNLOAD}" = "true" ]; then
         echo "==> Downloading public Kompile runtime ${KOMPILE_ASSET}..."
         curl -fsSL -o "${KOMPILE_ZIP}.part" "${KOMPILE_URL}"
         curl -fsSL -o "${KOMPILE_SHA}.part" "${KOMPILE_URL}.sha256"
