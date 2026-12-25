@@ -92,8 +92,8 @@ jobs:
             -Ddl4j.repository.url=https://central.sonatype.com/repository/maven-snapshots/ \
             install
 
-      - name: Build and test elthoria-mcp-server reactor slice
-        run: mvn -B -ntp -pl elthoria-mcp-server -am test
+      - name: Build and test elthoria-mcp-server and elthoria-mobile-aot reactor slices
+        run: mvn -B -ntp -pl elthoria-mcp-server,elthoria-mobile-aot -am test
 
       - name: Run launcher and harness artifact boundary tests
         run: |

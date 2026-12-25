@@ -1,0 +1,255 @@
+name: Build Mobile Harness Android AOT SDK
+
+# Builds the embeddable Android arm64-v8a C library (libelthoria_harness_android.so +
+# include/elthoria_harness.h) from elthoria-mobile-aot using stock Oracle GraalVM 21.0.10
+# Native Image and Android NDK r28b (zero Gluon), borrowing Kompile's bionic support layer.
+#
+# Artifact naming:
+#   elthoria-mobile-aot-<version>-android-arm64.zip
+#   elthoria-mobile-aot-<version>-android-arm64.zip.sha256
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: 'Release version (without leading v), e.g. 0.1.8'
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to stamp into the SDK archive (without leading v)'
+        required: true
+        default: '0.1.0-dev'
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GRAALVM_ANDROID_JAVA_VERSION: '21.0.10'
+  ANDROID_NDK_REVISION: '28.1.13356709'
+  ANDROID_API_LEVEL: '28'
+  DL4J_MAVEN_REPOSITORY_URL: ${{ vars.DL4J_MAVEN_REPOSITORY_URL || 'https://central.sonatype.com/repository/maven-snapshots/' }}
+  MAVEN_CENTRAL_MIRROR_URL: https://maven-central.storage-download.googleapis.com/maven2
+
+jobs:
+  build-android-arm64:
+    name: build elthoria-mobile-aot (android-arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Require a GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: |
+          echo "::error::Release jobs run on GitHub-hosted runners only; this runner reports '${{ runner.environment }}'."
+          exit 1
+
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Oracle GraalVM ${{ env.GRAALVM_ANDROID_JAVA_VERSION }}
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: ${{ env.GRAALVM_ANDROID_JAVA_VERSION }}
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          native-image-job-reports: 'true'
+          cache: 'maven'
+
+      - name: Configure Maven Central GCS mirror and DL4J snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.m2/repository"
+          find "$HOME/.m2/repository" \( -name '_remote.repositories' -o -name '*.lastUpdated' \) -delete || true
+          cat > "$HOME/.m2/settings.xml" <<EOF
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <name>GCS Maven Central mirror</name>
+                <url>${MAVEN_CENTRAL_MIRROR_URL}</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+            <profiles>
+              <profile>
+                <id>dl4j-snapshots</id>
+                <repositories>
+                  <repository>
+                    <id>central-snapshots</id>
+                    <url>${DL4J_MAVEN_REPOSITORY_URL}</url>
+                    <releases><enabled>false</enabled></releases>
+                    <snapshots><enabled>true</enabled></snapshots>
+                  </repository>
+                </repositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>dl4j-snapshots</activeProfile>
+            </activeProfiles>
+          </settings>
+          EOF
+
+      - name: Install native cross-build host packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf \
+            build-essential \
+            clang \
+            file \
+            lld \
+            make \
+            qemu-user-static \
+            unzip \
+            zip
+          command -v qemu-aarch64-static
+          command -v clang
+
+      - name: Ensure Android NDK ${{ env.ANDROID_NDK_REVISION }}
+        id: ndk
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          NDK_DIR="${SDK_ROOT}/ndk/${ANDROID_NDK_REVISION}"
+          if [ ! -f "${NDK_DIR}/source.properties" ]; then
+            SDKMANAGER=""
+            for candidate in \
+              "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
+              "${SDK_ROOT}/tools/bin/sdkmanager" \
+              "$(command -v sdkmanager || true)"; do
+              if [ -n "${candidate}" ] && [ -x "${candidate}" ]; then
+                SDKMANAGER="${candidate}"
+                break
+              fi
+            done
+            if [ -z "${SDKMANAGER}" ]; then
+              echo "ERROR: sdkmanager not found under ${SDK_ROOT}" >&2
+              exit 1
+            fi
+            yes | "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --licenses >/dev/null || true
+            "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" "ndk;${ANDROID_NDK_REVISION}"
+          fi
+          test -f "${NDK_DIR}/source.properties"
+          echo "ndk_dir=${NDK_DIR}" >> "$GITHUB_OUTPUT"
+          echo "ANDROID_NDK_ROOT=${NDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=${NDK_DIR}" >> "$GITHUB_ENV"
+          echo "Using Android NDK at ${NDK_DIR}"
+
+      - name: Clone GetKompile/kompile and install kompile-graph-reasoning
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/GetKompile/kompile.git "${RUNNER_TEMP}/kompile-src"
+          mvn -B -ntp -f "${RUNNER_TEMP}/kompile-src/pom.xml" \
+            -pl kompile-app/kompile-data/kompile-graphs/kompile-graph-reasoning -am \
+            -DskipTests -Dkompile.skip.nd4j.backend=true \
+            -Ddl4j.repository.url="${DL4J_MAVEN_REPOSITORY_URL}" \
+            install
+
+      - name: Cache Android bionic LabsJDK + SVM support archives
+        uses: actions/cache@v4
+        with:
+          path: elthoria-mobile-aot/target/android-ndk-work/bionic-support/clibraries/bionic
+          key: elthoria-android-bionic-support-v1-ndk${{ env.ANDROID_NDK_REVISION }}-graal${{ env.GRAALVM_ANDROID_JAVA_VERSION }}
+
+      - name: Cache Android bionic CAP probe results
+        uses: actions/cache@v4
+        with:
+          path: elthoria-mobile-aot/target/android-ndk-work/capcache
+          key: elthoria-android-harness-capcache-v1-ndk${{ env.ANDROID_NDK_REVISION }}-api${{ env.ANDROID_API_LEVEL }}-graal${{ env.GRAALVM_ANDROID_JAVA_VERSION }}
+
+      - name: Validate version
+        id: ver
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${INPUT_VERSION}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "ERROR: Invalid release version: ${INPUT_VERSION}" >&2
+            exit 2
+          fi
+          echo "version=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install elthoria-mobile-aot reactor dependencies and run JVM tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -B -ntp -pl elthoria-mobile-aot -am test
+          mvn -B -ntp -pl elthoria-mobile-aot -am -DskipTests install
+
+      - name: Run host GraalVM Native Image C ABI smoke test
+        shell: bash
+        env:
+          GRAALVM_HOME: ${{ env.JAVA_HOME }}
+          MAVEN_BIN: mvn
+          MOBILE_HARNESS_NATIVE_IMAGE_MAX_HEAP: '9g'
+        run: |
+          set -euo pipefail
+          bash elthoria-mobile-aot/build-host-smoke.sh \
+            --graalvm-home "${GRAALVM_HOME}" \
+            --maven mvn
+
+      - name: Build and verify Android arm64 AOT harness SDK
+        shell: bash
+        env:
+          GRAALVM_HOME: ${{ env.JAVA_HOME }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk_dir }}
+          ANDROID_NDK: ${{ steps.ndk.outputs.ndk_dir }}
+          MAVEN_BIN: mvn
+          MOBILE_HARNESS_NATIVE_IMAGE_MAX_HEAP: '11g'
+          MOBILE_HARNESS_CAP_MAX_HEAP: '9g'
+        run: |
+          set -euo pipefail
+          java -version
+          native-image --version
+          mvn -B -ntp package \
+            -pl elthoria-mobile-aot \
+            -DskipTests \
+            -Delthoria.mobile.harness.aot=true \
+            -Dmobile.harness.android.ndk="${ANDROID_NDK_ROOT}" \
+            -Dmobile.harness.graalvm.home="${GRAALVM_HOME}" \
+            -Dmobile.harness.android.api="${ANDROID_API_LEVEL}" \
+            -Dmobile.harness.kompile.src="${RUNNER_TEMP}/kompile-src"
+
+      - name: Stage release archive and SHA-256 checksum
+        id: stage
+        shell: bash
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          MATCHES=(elthoria-mobile-aot/target/elthoria-mobile-aot-*-android-arm64.zip)
+          shopt -u nullglob
+          if [[ ${#MATCHES[@]} -ne 1 ]]; then
+            echo "ERROR: Expected 1 Android AOT SDK zip, found ${#MATCHES[@]}" >&2
+            exit 1
+          fi
+          ARCHIVE_NAME="elthoria-mobile-aot-${VERSION}-android-arm64.zip"
+          STAGE_DIR="mobile-harness-release"
+          mkdir -p "${STAGE_DIR}"
+          cp "${MATCHES[0]}" "${STAGE_DIR}/${ARCHIVE_NAME}"
+          (
+            cd "${STAGE_DIR}"
+            sha256sum "${ARCHIVE_NAME}" > "${ARCHIVE_NAME}.sha256"
+            sha256sum -c "${ARCHIVE_NAME}.sha256"
+            unzip -l "${ARCHIVE_NAME}"
+          )
+          echo "archive=${ARCHIVE_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Android arm64 harness SDK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: elthoria-mobile-aot-${{ steps.ver.outputs.version }}-android-arm64
+          path: |
+            mobile-harness-release/${{ steps.stage.outputs.archive }}
+            mobile-harness-release/${{ steps.stage.outputs.archive }}.sha256
+          if-no-files-found: error

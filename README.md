@@ -229,6 +229,28 @@ npm --prefix docs run dev     # local preview
 npm --prefix docs run build   # production build into docs/.vitepress/dist
 ```
 
+### Mobile AOT Embedded Harness (Android & iOS, Zero Gluon)
+
+`elthoria-mobile-aot` compiles Elthoria's deterministic world simulation, Kompile graph reasoning (`GraphQueryEngine`, OWL-RL, Louvain/Brandes, entity admission, relation discovery), bot world-state hooks (`bot.observe`, `bot.evaluate_action`, `bot.delta`), lore preview, and QE QBAF tactical combat advisor into a native C shared library (`emh_*` C ABI in [elthoria_harness.h](elthoria-mobile-aot/include/elthoria_harness.h)) with zero JVM, zero Spring Boot, zero JPA/Hibernate, and zero Gluon — borrowing Kompile's stock Oracle GraalVM 21.0.10 + Android NDK r28b / Apple Silicon Xcode XCFramework pipeline.
+
+```sh
+# 1. Host GraalVM 21.0.10 native shared-library build + C ABI smoke test
+GRAALVM_HOME=/path/to/graalvm-21.0.10 bash elthoria-mobile-aot/build-host-smoke.sh
+
+# 2. Android arm64-v8a (16 KiB aligned, RELRO/BIND_NOW, verified ELF)
+bash elthoria-mobile-aot/build-android-ndk.sh \
+  --android-ndk /path/to/android-ndk-28.1.13356709 \
+  --graalvm-home /path/to/graalvm-21.0.10 \
+  --kompile-src ../kompile
+
+# 3. iOS arm64 + iOS Simulator arm64 dual-slice XCFramework (Apple Silicon macOS)
+bash elthoria-mobile-aot/build-ios-xcframework.sh \
+  --graalvm-home /path/to/graalvm-21.0.10 \
+  --kompile-src ../kompile
+```
+
+Releases publish `elthoria-mobile-aot-<version>-android-arm64.zip` and `elthoria-mobile-aot-<version>-ios-arm64.xcframework.zip` alongside their `.sha256` checksums.
+
 ---
 
 ## MCP launcher, optional downstream game composition & `.kspin`

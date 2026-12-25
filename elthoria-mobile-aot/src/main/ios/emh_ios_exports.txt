@@ -1,0 +1,10 @@
+_emh_abi_version
+_emh_attach_thread
+_emh_call
+_emh_create_isolate
+_emh_detach_thread
+_emh_free
+_emh_init
+_emh_last_error
+_emh_shutdown
+_emh_tear_down_isolate

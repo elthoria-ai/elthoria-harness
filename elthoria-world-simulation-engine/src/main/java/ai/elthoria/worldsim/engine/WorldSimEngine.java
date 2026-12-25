@@ -5,8 +5,19 @@ import ai.elthoria.worldsim.engine.reasoning.ForesightService;
 import ai.elthoria.worldsim.engine.reasoning.NarrativeInferenceService;
 import ai.elthoria.worldsim.engine.reasoning.TruthMaintenanceService;
 import ai.elthoria.worldsim.engine.reasoning.WorldInsightService;
+import ai.elthoria.worldsim.engine.scene.CharacterEvolutionSystem;
+import ai.elthoria.worldsim.engine.scene.EvidencePromoter;
+import ai.elthoria.worldsim.engine.scene.GroupEvolutionSystem;
+import ai.elthoria.worldsim.engine.scene.PlaceEvolutionSystem;
+import ai.elthoria.worldsim.engine.scene.SceneCastSystem;
 import ai.elthoria.worldsim.engine.scene.SceneDirector;
+import ai.elthoria.worldsim.engine.scene.SceneInteractionSystem;
+import ai.elthoria.worldsim.engine.scene.SceneMotivationSystem;
+import ai.elthoria.worldsim.engine.scene.SceneScenarioSystem;
+import ai.elthoria.worldsim.engine.scene.SceneStateSeeder;
 import ai.elthoria.worldsim.engine.scene.TrajectoryEvaluator;
+import ai.elthoria.worldsim.engine.scene.TurnOrchestrationSystem;
+import ai.elthoria.worldsim.engine.scene.WorldStateUpdateSystem;
 import ai.elthoria.worldsim.engine.systems.CollapseSystem;
 import ai.elthoria.worldsim.engine.systems.ConsequenceSystem;
 import ai.elthoria.worldsim.engine.systems.ConversationSystem;
@@ -209,5 +220,59 @@ public class WorldSimEngine {
         state.setWeek(state.getWeek() + 1);
         state.setSeason(Season.forWeek(state.getWeek()));
         return result;
+    }
+
+    /**
+     * Construct a self-contained, zero-Spring {@link WorldSimEngine} for embedded, CLI,
+     * test, and GraalVM mobile AOT hosts.
+     */
+    public static WorldSimEngine createStandalone() {
+        WorldSimEngine engine = new WorldSimEngine();
+        engine.ingestionSystem = new IngestionSystem();
+        engine.difficultySystem = new DifficultySystem();
+        engine.macroWorldSystem = new MacroWorldSystem();
+        engine.economySystem = new EconomySystem();
+        engine.factionSystem = new FactionSystem();
+        engine.collapseSystem = new CollapseSystem();
+        engine.propagationSystem = new PropagationSystem();
+        engine.pressureSystem = new PressureSystem();
+        engine.consequenceSystem = new ConsequenceSystem();
+        engine.partyActionSystem = new PartyActionSystem();
+        engine.npcBehaviorSystem = new NpcBehaviorSystem();
+        engine.npcDevelopmentSystem = new NpcDevelopmentSystem();
+        engine.incidentSystem = new IncidentSystem();
+        engine.rumorSystem = new RumorSystem();
+        engine.graphReasoningSystem = new GraphReasoningSystem();
+        engine.predicamentSystem = new PredicamentSystem();
+        engine.relationshipSystem = new RelationshipSystem();
+        engine.conversationSystem = new ConversationSystem();
+        engine.terminalStateSystem = new TerminalStateSystem();
+        engine.decisionSystem = new DecisionSystem();
+        engine.tableOracleSystem = new TableOracleSystem();
+        engine.weekResultBuilder = new WeekResultBuilder();
+        engine.beliefWorldService = new BeliefWorldService();
+        engine.truthMaintenanceService = new TruthMaintenanceService();
+        engine.foresightService = new ForesightService();
+        engine.worldInsightService = new WorldInsightService();
+        engine.narrativeInferenceService = new NarrativeInferenceService();
+        engine.questStorySystem = new QuestStorySystem();
+        engine.questObjectiveSystem = new QuestObjectiveSystem();
+        engine.openingSituationSystem = new OpeningSituationSystem();
+        engine.travelAdvancer = null;
+        SceneStateSeeder seeder = new SceneStateSeeder();
+        EvidencePromoter promoter = new EvidencePromoter();
+        engine.sceneDirector = new SceneDirector(
+                seeder,
+                new SceneCastSystem(),
+                new SceneScenarioSystem(seeder),
+                new SceneMotivationSystem(),
+                new TurnOrchestrationSystem(),
+                new SceneInteractionSystem(),
+                new WorldStateUpdateSystem(),
+                new CharacterEvolutionSystem(promoter),
+                new GroupEvolutionSystem(seeder, promoter),
+                new PlaceEvolutionSystem(seeder, promoter));
+        engine.trajectoryEvaluator = new TrajectoryEvaluator();
+        return engine;
     }
 }

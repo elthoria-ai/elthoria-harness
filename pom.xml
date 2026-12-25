@@ -125,6 +125,7 @@
     <module>elthoria-world-simulation-persistence-jpa</module>
     <module>elthoria-workbench-runtime</module>
     <module>elthoria-tabletop-runtime</module>
+    <module>elthoria-mobile-aot</module>
   </modules>
 
   <properties>

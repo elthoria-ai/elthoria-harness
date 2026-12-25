@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.example</groupId>
+    <artifactId>elthoria-parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>elthoria-mobile-aot</artifactId>
+  <packaging>jar</packaging>
+  <name>Elthoria Mobile AOT Harness</name>
+  <description>
+    Stock-GraalVM 21 AOT-compilable embedded Elthoria harness for mobile (Android arm64-v8a /
+    iOS arm64 + Simulator XCFramework, zero Gluon, zero Spring container, zero JPA/Hibernate)
+    exposing deterministic world simulation, Kompile graph reasoning, world-building diagnostics,
+    bot world-state hooks, tactical QE QBAF combat decisions, and oracle rolls over the stable
+    emh_* C ABI.
+  </description>
+
+  <properties>
+    <mobile.harness.android.ndk>${env.ANDROID_NDK_ROOT}</mobile.harness.android.ndk>
+    <mobile.harness.graalvm.home>${env.GRAALVM_HOME}</mobile.harness.graalvm.home>
+    <mobile.harness.android.api>28</mobile.harness.android.api>
+    <mobile.harness.kompile.src>${project.basedir}/../../kompile</mobile.harness.kompile.src>
+    <graalvm.sdk.version>23.1.5</graalvm.sdk.version>
+  </properties>
+
+  <dependencies>
+    <!-- Pure-Java world simulation, graph reasoning, authoring, lore, rules & oracle closure.
+         Heavy server/JPA/Hibernate/ND4J transitives are excluded so GraalVM Native Image stays
+         small, deterministic, and 100% mobile-safe. -->
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-world-simulation-model</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-world-simulation-engine</artifactId>
+      <version>${project.version}</version>
+      <exclusions>
+        <exclusion><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></exclusion>
+        <exclusion><groupId>org.hibernate</groupId><artifactId>hibernate-core</artifactId></exclusion>
+        <exclusion><groupId>com.zaxxer</groupId><artifactId>HikariCP</artifactId></exclusion>
+        <exclusion><groupId>org.eclipse.deeplearning4j</groupId><artifactId>*</artifactId></exclusion>
+        <exclusion><groupId>org.bytedeco</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-world-simulation-authoring</artifactId>
+      <version>${project.version}</version>
+      <exclusions>
+        <exclusion><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></exclusion>
+        <exclusion><groupId>org.hibernate</groupId><artifactId>hibernate-core</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-world-simulation-lore</artifactId>
+      <version>${project.version}</version>
+      <exclusions>
+        <exclusion><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></exclusion>
+        <exclusion><groupId>org.hibernate</groupId><artifactId>hibernate-core</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-world-simulation-oracle</artifactId>
+      <version>${project.version}</version>
+      <exclusions>
+        <exclusion><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-rules-engine</artifactId>
+      <version>${project.version}</version>
+      <exclusions>
+        <exclusion><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></exclusion>
+        <exclusion><groupId>org.hibernate</groupId><artifactId>hibernate-core</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.example</groupId>
+      <artifactId>elthoria-oracle</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>ai.kompile</groupId>
+      <artifactId>kompile-graph-reasoning</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+      <exclusions>
+        <exclusion><groupId>org.eclipse.deeplearning4j</groupId><artifactId>*</artifactId></exclusion>
+        <exclusion><groupId>org.bytedeco</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+
+    <!-- Lightweight persistence annotations referenced by elthoria-domain POJOs (no JPA runtime) -->
+    <dependency>
+      <groupId>jakarta.persistence</groupId>
+      <artifactId>jakarta.persistence-api</artifactId>
+      <version>2.2.3</version>
+    </dependency>
+
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.datatype</groupId>
+      <artifactId>jackson-datatype-jsr310</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-simple</artifactId>
+    </dependency>
+
+    <!-- GraalVM native-image CEntryPoint & Feature APIs (compile-only, supplied by GraalVM at AOT time) -->
+    <dependency>
+      <groupId>org.graalvm.sdk</groupId>
+      <artifactId>nativeimage</artifactId>
+      <version>${graalvm.sdk.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-api</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-engine</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <profiles>
+    <profile>
+      <id>android-aot</id>
+      <activation>
+        <property>
+          <name>elthoria.mobile.harness.aot</name>
+        </property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <version>3.5.0</version>
+            <executions>
+              <execution>
+                <id>build-android-harness-aot</id>
+                <phase>package</phase>
+                <goals><goal>exec</goal></goals>
+                <configuration>
+                  <executable>bash</executable>
+                  <arguments>
+                    <argument>${project.basedir}/build-android-ndk.sh</argument>
+                    <argument>--android-ndk</argument>
+                    <argument>${mobile.harness.android.ndk}</argument>
+                    <argument>--graalvm-home</argument>
+                    <argument>${mobile.harness.graalvm.home}</argument>
+                    <argument>--android-api</argument>
+                    <argument>${mobile.harness.android.api}</argument>
+                    <argument>--kompile-src</argument>
+                    <argument>${mobile.harness.kompile.src}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-assembly-plugin</artifactId>
+            <version>3.7.1</version>
+            <executions>
+              <execution>
+                <id>package-android-aot-sdk</id>
+                <phase>package</phase>
+                <goals><goal>single</goal></goals>
+                <configuration>
+                  <descriptors>
+                    <descriptor>src/main/assembly/android-aot-sdk.xml</descriptor>
+                  </descriptors>
+                  <appendAssemblyId>true</appendAssemblyId>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

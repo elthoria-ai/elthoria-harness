@@ -1,0 +1,15 @@
+{
+  global:
+    emh_abi_version;
+    emh_attach_thread;
+    emh_call;
+    emh_create_isolate;
+    emh_detach_thread;
+    emh_free;
+    emh_init;
+    emh_last_error;
+    emh_shutdown;
+    emh_tear_down_isolate;
+  local:
+    *;
+};

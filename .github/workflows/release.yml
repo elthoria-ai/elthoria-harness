@@ -88,9 +88,23 @@ jobs:
       platforms: any
       skip_tests: false
 
+  build-mobile-android-aot:
+    name: Build Android arm64 AOT mobile harness SDK
+    needs: plan
+    uses: ./.github/workflows/build-mobile-harness-aot.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
+  build-mobile-ios-aot:
+    name: Build iOS arm64 + Simulator AOT mobile harness XCFramework
+    needs: plan
+    uses: ./.github/workflows/build-mobile-harness-ios-aot.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
   release:
     name: Publish GitHub Release
-    needs: [plan, build-java-any]
+    needs: [plan, build-java-any, build-mobile-android-aot, build-mobile-ios-aot]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
