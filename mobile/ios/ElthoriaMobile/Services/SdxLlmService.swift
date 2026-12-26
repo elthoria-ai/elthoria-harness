@@ -265,7 +265,7 @@ public final class SdxLlmService: LocalChatModelProtocol, @unchecked Sendable {
     public func renderChatPrompt(messagesJson: String, addGenerationPrompt: Bool = true) async throws -> String {
         try executor.sync {
             #if canImport(SdxLlm)
-            guard let rt = runtime, let m = model else {
+            guard let rt = self.runtime, let m = self.model else {
                 throw NSError(domain: "ElthoriaSdx", code: 4, userInfo: [NSLocalizedDescriptionKey: "Model not loaded"])
             }
             var outPtr: UnsafeMutablePointer<CChar>?
@@ -337,7 +337,7 @@ public final class SdxLlmService: LocalChatModelProtocol, @unchecked Sendable {
     public func parseChatResult(requestJson: String, rawText: String) async throws -> String {
         try executor.sync {
             #if canImport(SdxLlm)
-            guard let rt = runtime, let m = model else {
+            guard let rt = self.runtime, let m = self.model else {
                 throw NSError(domain: "ElthoriaSdx", code: 4, userInfo: [NSLocalizedDescriptionKey: "Model not loaded"])
             }
             var outPtr: UnsafeMutablePointer<CChar>?
