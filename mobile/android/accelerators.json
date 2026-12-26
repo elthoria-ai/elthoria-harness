@@ -1,67 +1,193 @@
 {
   "formatVersion": 1,
   "application": "ai.elthoria.mobile",
-  "offlineOnly": true,
   "variants": {
+    "remote": {
+      "gradleFlavor": "remote",
+      "classifier": "android-remote",
+      "minSdk": 28,
+      "apkTask": ":app:assembleRemoteDebug",
+      "remoteOnly": true,
+      "localModelEnabled": false,
+      "requiredNativeLibraries": [],
+      "forbiddenLibraries": [
+        "libsdx_llm.so",
+        "libjnisdx_llm.so",
+        "libnd4jvulkan.so",
+        "libnd4jnnapi.so",
+        "libnd4jhexagon.so",
+        "liblitert-lm.so",
+        "libnd4jcpu.so",
+        "libopenblas.so"
+      ]
+    },
     "vulkan": {
       "gradleFlavor": "vulkan",
+      "classifier": "android-vulkan",
       "minSdk": 28,
       "apkTask": ":app:assembleVulkanDebug",
       "runtimeAar": "sdx-runtime-android-arm64-vulkan.aar",
       "runtimeEnv": "SDX_VULKAN_AAR",
-      "targetProfile": "android-arm64-vulkan",
+      "mavenArtifact": "org.eclipse.deeplearning4j:nd4j-sdx:1.0.0-SNAPSHOT:aar:android-arm64-vulkan",
+      "releaseSelector": {
+        "component": "runtime",
+        "packageRole": "android-aar",
+        "platform": "android-arm64",
+        "variant": "vulkan"
+      },
       "modelFormats": [".sdz", ".gguf", ".ggml"],
+      "remoteOnly": false,
+      "localModelEnabled": true,
+      "requiredBackend": "VULKAN",
       "requiredNativeLibraries": [
         "libsdx_llm.so",
         "libjnisdx_llm.so",
-        "libelthoria_harness_android.so",
-        "libjnielthoria_harness.so"
-      ]
-    },
-    "hexagon": {
-      "gradleFlavor": "hexagon",
-      "minSdk": 28,
-      "apkTask": ":app:assembleHexagonDebug",
-      "runtimeAar": "sdx-runtime-android-arm64-hexagon.aar",
-      "runtimeEnv": "SDX_HEXAGON_AAR",
-      "targetProfile": "android-arm64-hexagon-htp",
-      "modelFormats": [".sdz", ".gguf", ".ggml"],
-      "requiredNativeLibraries": [
-        "libsdx_llm.so",
-        "libjnisdx_llm.so",
-        "libelthoria_harness_android.so",
-        "libjnielthoria_harness.so"
-      ]
+        "libnd4jvulkan.so",
+        "libjnisdx.so",
+        "libjnitokenizers.so",
+        "libtokenizers_wrapper.so",
+        "libtokenizers_ffi.so",
+        "libnd4jcpu.so",
+        "libjnind4jcpu.so",
+        "libopenblas.so",
+        "libjnijavacpp.so",
+        "libomp.so"
+      ],
+      "forbiddenLibraries": [
+        "libnd4jnnapi.so",
+        "libnd4jhexagon.so",
+        "liblitert-lm.so"
+      ],
+      "deviceOnly": true,
+      "aotOnly": true
     },
     "tensorG3": {
       "gradleFlavor": "tensorG3",
+      "classifier": "android-tensorG3",
       "minSdk": 31,
       "apkTask": ":app:assembleTensorG3Debug",
       "runtimeAar": "sdx-runtime-android-arm64-tensor-g3.aar",
       "runtimeEnv": "SDX_TENSOR_G3_AAR",
-      "targetProfile": "android-arm64-nnapi-accelerator",
+      "mavenArtifact": "org.eclipse.deeplearning4j:nd4j-sdx:1.0.0-SNAPSHOT:aar:android-arm64-tensor-g3",
+      "releaseSelector": {
+        "component": "runtime",
+        "packageRole": "android-aar",
+        "platform": "android-arm64",
+        "variant": "tensor-g3"
+      },
       "modelFormats": [".sdz", ".gguf", ".ggml"],
+      "remoteOnly": false,
+      "localModelEnabled": true,
+      "requiredBackend": "NNAPI_ACCELERATOR_ONLY",
       "requiredNativeLibraries": [
         "libsdx_llm.so",
         "libjnisdx_llm.so",
-        "libelthoria_harness_android.so",
-        "libjnielthoria_harness.so"
-      ]
+        "libnd4jnnapi.so",
+        "libarm_compute.so",
+        "libjnisdx.so",
+        "libjnitokenizers.so",
+        "libtokenizers_wrapper.so",
+        "libtokenizers_ffi.so",
+        "libnd4jcpu.so",
+        "libjnind4jcpu.so",
+        "libopenblas.so",
+        "libjnijavacpp.so",
+        "libomp.so"
+      ],
+      "forbiddenLibraries": [
+        "libnd4jvulkan.so",
+        "libnd4jhexagon.so",
+        "liblitert-lm.so"
+      ],
+      "deviceOnly": true,
+      "aotOnly": true
+    },
+    "hexagon": {
+      "gradleFlavor": "hexagon",
+      "classifier": "android-hexagon",
+      "minSdk": 28,
+      "apkTask": ":app:assembleHexagonDebug",
+      "runtimeAar": "sdx-runtime-android-arm64-hexagon.aar",
+      "runtimeEnv": "SDX_HEXAGON_AAR",
+      "mavenArtifact": "org.eclipse.deeplearning4j:nd4j-sdx:1.0.0-SNAPSHOT:aar:android-arm64-hexagon",
+      "releaseSelector": {
+        "component": "runtime",
+        "packageRole": "android-aar",
+        "platform": "android-arm64",
+        "variant": "hexagon"
+      },
+      "modelFormats": [".sdz", ".gguf", ".ggml"],
+      "remoteOnly": false,
+      "localModelEnabled": true,
+      "requiredBackend": "HEXAGON",
+      "requiredNativeLibraries": [
+        "libsdx_llm.so",
+        "libjnisdx_llm.so",
+        "libnd4jhexagon.so",
+        "libsdx_hexagon_runtime_skel.so",
+        "libjnisdx.so",
+        "libjnitokenizers.so",
+        "libtokenizers_wrapper.so",
+        "libtokenizers_ffi.so",
+        "libnd4jcpu.so",
+        "libjnind4jcpu.so",
+        "libopenblas.so",
+        "libjnijavacpp.so",
+        "libomp.so"
+      ],
+      "forbiddenLibraries": [
+        "libnd4jvulkan.so",
+        "libnd4jnnapi.so",
+        "liblitert-lm.so"
+      ],
+      "deviceOnly": true,
+      "aotOnly": true
     },
     "tensorG5": {
       "gradleFlavor": "tensorG5",
+      "classifier": "android-tensorG5",
       "minSdk": 28,
       "apkTask": ":app:assembleTensorG5Debug",
       "runtimeAar": "sdx-chat-runtime-android-arm64-google-tensor-g5.aar",
       "runtimeEnv": "SDX_TENSOR_G5_AAR",
-      "targetProfile": "android-arm64-google-tensor-g5",
+      "mavenArtifact": "org.eclipse.deeplearning4j:nd4j-sdx-litertlm:1.0.0-SNAPSHOT:aar:android-arm64-google-tensor-g5",
+      "releaseSelector": {
+        "component": "runtime",
+        "packageRole": "android-aar",
+        "platform": "android-arm64",
+        "variant": "google-tensor-g5"
+      },
       "modelFormats": [".sdz", ".gguf", ".ggml"],
+      "remoteOnly": false,
+      "localModelEnabled": true,
+      "requiredBackend": "npu",
       "requiredNativeLibraries": [
         "libsdx_llm.so",
         "libjnisdx_llm.so",
-        "libelthoria_harness_android.so",
-        "libjnielthoria_harness.so"
-      ]
+        "liblitert-lm.so",
+        "libLiteRtDispatch_GoogleTensor.so",
+        "libGemmaModelConstraintProvider.so",
+        "libnd4jcpu.so",
+        "libjnind4jcpu.so",
+        "libopenblas.so",
+        "libjnijavacpp.so",
+        "libomp.so"
+      ],
+      "forbiddenLibraries": [
+        "libnd4jvulkan.so",
+        "libnd4jnnapi.so",
+        "libnd4jhexagon.so"
+      ],
+      "deviceOnly": true,
+      "aotOnly": true
     }
+  },
+  "elthoriaHarness": {
+    "androidRuntime": "stock-GraalVM-21-native-AOT-C-ABI-v1",
+    "abiVersion": 1,
+    "androidNativeLibraries": [
+      "libelthoria_harness_android.so",
+      "libjnielthoria_harness.so"
+    ]
   }
 }

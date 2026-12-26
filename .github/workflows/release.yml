@@ -88,23 +88,34 @@ jobs:
       platforms: any
       skip_tests: false
 
-  build-mobile-android-aot:
-    name: Build Android arm64 AOT mobile harness SDK
+  build-mobile-android-app:
+    name: Build Elthoria Mobile Android APKs + Android AOT SDK (remote, vulkan, tensorG3)
     needs: plan
-    uses: ./.github/workflows/build-mobile-harness-aot.yml
+    uses: ./.github/workflows/build-elthoria-mobile-android.yml
     with:
       version: ${{ needs.plan.outputs.version }}
+      flavors: "remote,vulkan,tensorG3"
+      buildType: "debug"
+      embedMobileHarnessAot: true
+      uploadTestReports: false
+    secrets: inherit
 
-  build-mobile-ios-aot:
-    name: Build iOS arm64 + Simulator AOT mobile harness XCFramework
+  build-mobile-ios-app:
+    name: Build Elthoria Mobile iOS Archive + iOS AOT XCFramework (ios-arm64-metal)
     needs: plan
-    uses: ./.github/workflows/build-mobile-harness-ios-aot.yml
+    uses: ./.github/workflows/build-elthoria-mobile-ios.yml
     with:
       version: ${{ needs.plan.outputs.version }}
+      targetProfile: "ios-arm64-metal"
+      configuration: "Release"
+      embedMobileHarnessAot: true
+      buildDeviceArchive: true
+      uploadTestReports: false
+    secrets: inherit
 
   release:
     name: Publish GitHub Release
-    needs: [plan, build-java-any, build-mobile-android-aot, build-mobile-ios-aot]
+    needs: [plan, build-java-any, build-mobile-android-app, build-mobile-ios-app]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -170,7 +181,7 @@ jobs:
             echo "ERROR: no checksummed release archives were built." >&2
             exit 1
           fi
-          for ASSET in *.zip *.tar.gz *.jar; do
+          for ASSET in *.zip *.tar.gz *.jar *.apk *.ipa; do
             if [ ! -f "${ASSET}.sha256" ]; then
               echo "ERROR: ${ASSET} has no ${ASSET}.sha256" >&2
               exit 1

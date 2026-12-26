@@ -1,18 +1,25 @@
 package ai.elthoria.mobile
 
+import ai.elthoria.mobile.acquisition.HuggingFaceModelDownloader
+import ai.elthoria.mobile.diagnostics.NativeRuntimeDiagnostics
 import ai.elthoria.mobile.harness.ElthoriaHarnessRuntime
 import ai.elthoria.mobile.harness.ElthoriaLocalGmEngine
 import ai.elthoria.mobile.harness.ElthoriaToolDispatcher
 import ai.elthoria.mobile.model.LocalChatModel
 import ai.elthoria.mobile.model.LocalGenerationResult
+import ai.elthoria.mobile.model.MemoryPreflightReport
+import ai.elthoria.mobile.model.ModelPreparationMemoryPreflight
+import ai.elthoria.mobile.model.RemoteChatClient
 import ai.elthoria.mobile.model.SdxLivePhaseMonitor
 import ai.elthoria.mobile.model.SdxOwnerThreadLifecycle
+import ai.elthoria.mobile.staging.ModelStagingHandoff
 import kotlinx.coroutines.test.runTest
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -165,5 +172,62 @@ class ElthoriaLocalGmEngineTest {
         val decode = SdxLivePhaseMonitor.parseLine("DECODING|tok/s=21.4|1250")
         assertNotNull(decode)
         assertEquals("DECODING", decode!!.badge)
+    }
+
+    @Test
+    fun modelStagingHandoffValidatesAndBuildsTargetUri() {
+        assertNull(ModelStagingHandoff.baseUrlProblem("http://workstation:8090", allowBlank = false))
+        assertNotNull(ModelStagingHandoff.baseUrlProblem("ftp://bad/host", allowBlank = false))
+        assertNotNull(ModelStagingHandoff.baseUrlProblem("http://host:8090/../escape", allowBlank = false))
+
+        val uri = ModelStagingHandoff.build("http://workstation:8090", "android-arm64-nnapi-accelerator")
+        assertEquals(
+            "http://workstation:8090/download?target=android-arm64-nnapi-accelerator&artifact=model",
+            uri.toASCIIString(),
+        )
+    }
+
+    @Test
+    fun memoryPreflightEvaluatesDeviceEnvelope() {
+        val ok = ModelPreparationMemoryPreflight.evaluate(
+            totalRamBytes = 8L * 1024 * 1024 * 1024,
+            availableRamBytes = 4L * 1024 * 1024 * 1024,
+            lowMemory = false,
+            modelBytes = 1_100L * 1024 * 1024,
+        )
+        assertEquals(MemoryPreflightReport.Status.OK, ok.status)
+
+        val blocked = ModelPreparationMemoryPreflight.evaluate(
+            totalRamBytes = 4L * 1024 * 1024 * 1024,
+            availableRamBytes = 1L * 1024 * 1024 * 1024,
+            lowMemory = false,
+            modelBytes = 3_500L * 1024 * 1024,
+        )
+        assertEquals(MemoryPreflightReport.Status.BLOCKED, blocked.status)
+    }
+
+    @Test
+    fun remoteEndpointNormalizationAndHfUrlResolution() {
+        assertEquals(
+            "http://192.168.1.5:9181/v1/chat/completions",
+            RemoteChatClient.normalizeChatEndpoint("http://192.168.1.5:9181"),
+        )
+        assertEquals(
+            "https://api.example.com/v1/chat/completions",
+            RemoteChatClient.normalizeChatEndpoint("https://api.example.com/v1"),
+        )
+        assertEquals(
+            "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true",
+            HuggingFaceModelDownloader.resolveDirectUrl("Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf"),
+        )
+    }
+
+    @Test
+    fun flavorLibraryContractsDistinguishRemoteFromOptimizedVariants() {
+        assertTrue(NativeRuntimeDiagnostics.expectedLibrariesForFlavor("remote").isEmpty())
+        assertTrue(NativeRuntimeDiagnostics.expectedLibrariesForFlavor("vulkan-gpu").contains("libnd4jvulkan.so"))
+        assertTrue(NativeRuntimeDiagnostics.expectedLibrariesForFlavor("google-tensor-g3-nnapi").contains("libnd4jnnapi.so"))
+        assertTrue(NativeRuntimeDiagnostics.expectedLibrariesForFlavor("hexagon-htp").contains("libnd4jhexagon.so"))
+        assertTrue(NativeRuntimeDiagnostics.expectedLibrariesForFlavor("google-tensor-g5").contains("liblitert-lm.so"))
     }
 }

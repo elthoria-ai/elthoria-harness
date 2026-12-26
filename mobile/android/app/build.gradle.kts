@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val m2Root = File(System.getProperty("user.home"), ".m2/repository")
+
 val sdxVulkanAar = providers.gradleProperty("sdxVulkanAar")
     .orElse(providers.environmentVariable("SDX_VULKAN_AAR"))
     .orElse(layout.projectDirectory.file("libs/vulkan/sdx-runtime-android-arm64-vulkan.aar").asFile.absolutePath)
@@ -17,6 +19,20 @@ val sdxTensorG5Aar = providers.gradleProperty("sdxTensorG5Aar")
     .orElse(providers.environmentVariable("SDX_TENSOR_G5_AAR"))
     .orElse(layout.projectDirectory.file("libs/tensor-g5/sdx-chat-runtime-android-arm64-google-tensor-g5.aar").asFile.absolutePath)
 
+val elthoriaJniLibsDir = providers.gradleProperty("elthoriaJniLibsDir")
+    .orElse(providers.environmentVariable("ELTHORIA_JNI_LIBS_DIR"))
+val apkVersionCode = providers.gradleProperty("apkVersionCode").map { it.toInt() }.orElse(1)
+val apkBuildId = providers.gradleProperty("apkBuildId").orElse("local")
+val sdxAarKind = providers.gradleProperty("sdxAarKind").orElse("unspecified")
+val defaultModelStagingUrl = providers.gradleProperty("modelStagingUrl").orElse("")
+
+fun resolveOptionalAar(primaryPath: String, m2FallbackRelPath: String): File? {
+    val primary = file(primaryPath)
+    if (primary.isFile) return primary
+    val fallback = File(m2Root, m2FallbackRelPath)
+    return fallback.takeIf { it.isFile }
+}
+
 android {
     namespace = "ai.elthoria.mobile"
     compileSdk = 35
@@ -25,10 +41,15 @@ android {
         applicationId = "ai.elthoria.mobile"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
+        versionCode = apkVersionCode.get()
         versionName = "0.1.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+
+        buildConfigField("String", "APK_BUILD_ID", "\"${apkBuildId.get()}\"")
+        buildConfigField("String", "SDX_AAR_KIND", "\"${sdxAarKind.get()}\"")
+        buildConfigField("String", "MODEL_STAGING_URL", "\"${defaultModelStagingUrl.get()}\"")
+
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -36,6 +57,17 @@ android {
 
     flavorDimensions += "accelerator"
     productFlavors {
+        // Small remote-only APK: ZERO bundled SDX / accelerator native binaries.
+        create("remote") {
+            dimension = "accelerator"
+            applicationIdSuffix = ".remote"
+            versionNameSuffix = "-remote"
+            buildConfigField("String", "ACCELERATOR_PROVIDER", "\"remote\"")
+            buildConfigField("String", "SDX_TARGET_PROFILE", "\"remote\"")
+            buildConfigField("boolean", "DEVICE_ONLY", "false")
+            buildConfigField("boolean", "REMOTE_ONLY", "true")
+            buildConfigField("boolean", "LOCAL_MODEL_ENABLED", "false")
+        }
         create("vulkan") {
             dimension = "accelerator"
             applicationIdSuffix = ".vulkan"
@@ -43,6 +75,8 @@ android {
             buildConfigField("String", "ACCELERATOR_PROVIDER", "\"vulkan-gpu\"")
             buildConfigField("String", "SDX_TARGET_PROFILE", "\"android-arm64-vulkan\"")
             buildConfigField("boolean", "DEVICE_ONLY", "true")
+            buildConfigField("boolean", "REMOTE_ONLY", "false")
+            buildConfigField("boolean", "LOCAL_MODEL_ENABLED", "true")
         }
         create("hexagon") {
             dimension = "accelerator"
@@ -51,6 +85,8 @@ android {
             buildConfigField("String", "ACCELERATOR_PROVIDER", "\"hexagon-htp\"")
             buildConfigField("String", "SDX_TARGET_PROFILE", "\"android-arm64-hexagon-htp\"")
             buildConfigField("boolean", "DEVICE_ONLY", "true")
+            buildConfigField("boolean", "REMOTE_ONLY", "false")
+            buildConfigField("boolean", "LOCAL_MODEL_ENABLED", "true")
         }
         create("tensorG3") {
             dimension = "accelerator"
@@ -60,6 +96,8 @@ android {
             buildConfigField("String", "ACCELERATOR_PROVIDER", "\"google-tensor-g3-nnapi\"")
             buildConfigField("String", "SDX_TARGET_PROFILE", "\"android-arm64-nnapi-accelerator\"")
             buildConfigField("boolean", "DEVICE_ONLY", "true")
+            buildConfigField("boolean", "REMOTE_ONLY", "false")
+            buildConfigField("boolean", "LOCAL_MODEL_ENABLED", "true")
         }
         create("tensorG5") {
             dimension = "accelerator"
@@ -68,7 +106,21 @@ android {
             buildConfigField("String", "ACCELERATOR_PROVIDER", "\"google-tensor-g5\"")
             buildConfigField("String", "SDX_TARGET_PROFILE", "\"android-arm64-google-tensor-g5\"")
             buildConfigField("boolean", "DEVICE_ONLY", "true")
+            buildConfigField("boolean", "REMOTE_ONLY", "false")
+            buildConfigField("boolean", "LOCAL_MODEL_ENABLED", "true")
         }
+    }
+
+    sourceSets {
+        // Keep `main` jniLibs empty unless explicitly wired to accelerator flavors, so `remote`
+        // NEVER accidentally pulls in local SDX/harness .so binaries.
+        getByName("main").jniLibs.setSrcDirs(emptyList<String>())
+        val accelJniDir = elthoriaJniLibsDir.orNull?.takeIf { it.isNotBlank() }
+            ?: "src/main/jniLibs"
+        listOf("vulkan", "hexagon", "tensorG3", "tensorG5").forEach { flavor ->
+            getByName(flavor).jniLibs.setSrcDirs(listOf(accelJniDir))
+        }
+        getByName("remote").jniLibs.setSrcDirs(listOf("src/remote/jniLibs"))
     }
 
     buildTypes {
@@ -104,12 +156,24 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/DEPENDENCIES"
+            excludes += "META-INF/services/org.slf4j.spi.SLF4JServiceProvider"
+            excludes += "LICENSE.*"
+            excludes += "NOTICE.*"
+            excludes += "*.txt"
+            excludes += "*.blob"
+            excludes += "META-INF/git.properties"
+            excludes += "META-INF/*.kotlin_module"
             excludes += "META-INF/native-image/**"
+            pickFirsts += "META-INF/**"
         }
         jniLibs {
             useLegacyPackaging = true
             keepDebugSymbols += setOf("**/*.so")
             pickFirsts += "**/libomp.so"
+            pickFirsts += "**/libc++_shared.so"
+            pickFirsts += "**/libjnitokenizers.so"
+            pickFirsts += "**/libtokenizers_ffi.so"
+            pickFirsts += "**/libtokenizers_wrapper.so"
         }
     }
 
@@ -134,11 +198,27 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
-    // Optional hardware-specific SDX runtime AARs (when staged by stage-native-libs.sh or CI)
-    file(sdxVulkanAar.get()).takeIf { it.isFile }?.let { add("vulkanImplementation", files(it)) }
-    file(sdxHexagonAar.get()).takeIf { it.isFile }?.let { add("hexagonImplementation", files(it)) }
-    file(sdxTensorG3Aar.get()).takeIf { it.isFile }?.let { add("tensorG3Implementation", files(it)) }
-    file(sdxTensorG5Aar.get()).takeIf { it.isFile }?.let { add("tensorG5Implementation", files(it)) }
+    // Hardware-specific SDX provider AARs (resolved from -Psdx*Aar, SDX_*_AAR, app/libs/, or ~/.m2).
+    // `remote` intentionally receives NONE of these so it remains lightweight.
+    resolveOptionalAar(
+        sdxVulkanAar.get(),
+        "org/eclipse/deeplearning4j/nd4j-sdx/1.0.0-SNAPSHOT/nd4j-sdx-1.0.0-SNAPSHOT-android-arm64-vulkan.aar",
+    )?.let { add("vulkanImplementation", files(it)) }
+
+    resolveOptionalAar(
+        sdxHexagonAar.get(),
+        "org/eclipse/deeplearning4j/nd4j-sdx/1.0.0-SNAPSHOT/nd4j-sdx-1.0.0-SNAPSHOT-android-arm64-hexagon.aar",
+    )?.let { add("hexagonImplementation", files(it)) }
+
+    resolveOptionalAar(
+        sdxTensorG3Aar.get(),
+        "org/eclipse/deeplearning4j/nd4j-sdx/1.0.0-SNAPSHOT/nd4j-sdx-1.0.0-SNAPSHOT-android-arm64-tensor-g3.aar",
+    )?.let { add("tensorG3Implementation", files(it)) }
+
+    resolveOptionalAar(
+        sdxTensorG5Aar.get(),
+        "org/eclipse/deeplearning4j/nd4j-sdx-litertlm/1.0.0-SNAPSHOT/nd4j-sdx-litertlm-1.0.0-SNAPSHOT-android-arm64-google-tensor-g5.aar",
+    )?.let { add("tensorG5Implementation", files(it)) }
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

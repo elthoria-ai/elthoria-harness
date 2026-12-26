@@ -1,0 +1,279 @@
+name: Build Elthoria Mobile iOS
+
+# Mirrors Kompile's build-kompile-chat-local-ios.yml:
+# Generates ElthoriaMobile.xcodeproj via XcodeGen on Apple Silicon macOS, stages both
+# ElthoriaHarness.xcframework (from build-mobile-harness-ios-aot.yml) and sdx-llm-ios.xcframework
+# (from DL4J Central Snapshots), runs XCTest on iOS Simulator, and archives iphoneos .xcarchive.zip
+# (or signed .ipa when Apple signing secrets are configured).
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "mobile/ios/**"
+      - "elthoria-mobile-aot/include/elthoria_harness.h"
+      - ".github/workflows/build-elthoria-mobile-ios.yml"
+  pull_request:
+    paths:
+      - "mobile/ios/**"
+      - "elthoria-mobile-aot/include/elthoria_harness.h"
+      - ".github/workflows/build-elthoria-mobile-ios.yml"
+  workflow_call:
+    inputs:
+      version:
+        description: "Version label (without leading v)"
+        required: false
+        default: "0.1.9-dev"
+        type: string
+      targetProfile:
+        description: "SDX Apple target profile (ios-arm64-metal or remote)"
+        required: false
+        default: "ios-arm64-metal"
+        type: string
+      configuration:
+        description: "Xcode build configuration (Debug or Release)"
+        required: false
+        default: "Release"
+        type: string
+      embedMobileHarnessAot:
+        description: "Build and embed ElthoriaHarness.xcframework via stock GraalVM 21 AOT"
+        required: false
+        default: true
+        type: boolean
+      buildDeviceArchive:
+        description: "Archive iphoneos .xcarchive.zip (and .ipa when Apple signing secrets exist)"
+        required: false
+        default: true
+        type: boolean
+      uploadTestReports:
+        description: "Upload XCTest reports on success"
+        required: false
+        default: false
+        type: boolean
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version label (without leading v)"
+        required: false
+        default: "0.1.9-dev"
+        type: string
+      targetProfile:
+        description: "SDX Apple target profile"
+        required: false
+        default: "ios-arm64-metal"
+        type: choice
+        options:
+          - ios-arm64-metal
+          - remote
+      configuration:
+        description: "Xcode build configuration"
+        required: false
+        default: "Release"
+        type: choice
+        options:
+          - Debug
+          - Release
+      embedMobileHarnessAot:
+        description: "Build and embed ElthoriaHarness.xcframework"
+        required: false
+        default: true
+        type: boolean
+      buildDeviceArchive:
+        description: "Archive iphoneos .xcarchive.zip"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-elthoria-mobile-ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.workflow != 'Release' }}
+
+env:
+  DL4J_MAVEN_REPOSITORY_URL: ${{ vars.DL4J_MAVEN_REPOSITORY_URL || 'https://central.sonatype.com/repository/maven-snapshots/' }}
+
+jobs:
+  plan:
+    name: Plan iOS build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      target_profile: ${{ steps.plan.outputs.target_profile }}
+      embed_harness_aot: ${{ steps.plan.outputs.embed_harness_aot }}
+    steps:
+      - name: Compute iOS parameters
+        id: plan
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version || '0.1.9-dev' }}
+          INPUT_PROFILE: ${{ inputs.targetProfile || 'ios-arm64-metal' }}
+          INPUT_EMBED: ${{ inputs.embedMobileHarnessAot }}
+        run: |
+          set -euo pipefail
+          PROFILE="${INPUT_PROFILE}"
+          EMBED="${INPUT_EMBED:-true}"
+          if [[ "${PROFILE}" == "remote" ]]; then
+            EMBED="false"
+          fi
+          echo "version=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "target_profile=${PROFILE}" >> "$GITHUB_OUTPUT"
+          echo "embed_harness_aot=${EMBED}" >> "$GITHUB_OUTPUT"
+
+  mobile-harness-ios-aot:
+    name: Build iOS ElthoriaHarness.xcframework
+    needs: plan
+    if: needs.plan.outputs.embed_harness_aot == 'true'
+    uses: ./.github/workflows/build-mobile-harness-ios-aot.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
+  ios-app:
+    name: iOS App (${{ needs.plan.outputs.target_profile }})
+    needs: [plan, mobile-harness-ios-aot]
+    if: always() && needs.plan.result == 'success' && (needs.mobile-harness-ios-aot.result == 'success' || needs.mobile-harness-ios-aot.result == 'skipped')
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout elthoria-harness
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Download ElthoriaHarness.xcframework artifact
+        if: needs.plan.outputs.embed_harness_aot == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: elthoria-mobile-aot-ios-arm64-xcframework
+          path: ${{ runner.temp }}/ios-aot-harness
+
+      - name: Stage ElthoriaHarness.xcframework & sdx-llm-ios.xcframework
+        if: needs.plan.outputs.target_profile != 'remote'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FW_DIR="mobile/ios/Frameworks"
+          mkdir -p "${FW_DIR}"
+
+          if [[ -d "${RUNNER_TEMP}/ios-aot-harness" ]]; then
+            HARNESS_ZIP="$(find "${RUNNER_TEMP}/ios-aot-harness" -maxdepth 2 -name '*.zip' | head -n 1 || true)"
+            if [[ -n "${HARNESS_ZIP}" && -s "${HARNESS_ZIP}" ]]; then
+              ditto -x -k "${HARNESS_ZIP}" "${FW_DIR}"
+            fi
+          fi
+
+          # Auto-resolve verified sdx-llm-ios.xcframework from DL4J Central Snapshots
+          python3 - "${FW_DIR}" "${RUNNER_TEMP}/sdx-llm-ios.xcframework.zip" <<'PY' || true
+          import os, subprocess, sys, urllib.request, xml.etree.ElementTree as ET
+
+          fw_dir, zip_path = sys.argv[1:3]
+          repo = os.environ.get(
+              "DL4J_MAVEN_REPOSITORY_URL",
+              "https://central.sonatype.com/repository/maven-snapshots/",
+          ).rstrip("/")
+          base = f"{repo}/org/eclipse/deeplearning4j/sdx-aot/1.0.0-SNAPSHOT"
+          try:
+              with urllib.request.urlopen(f"{base}/maven-metadata.xml", timeout=30) as r:
+                  xml_bytes = r.read()
+          except Exception as exc:
+              print(f"::notice::Could not query Central Snapshots for sdx-aot iOS XCFramework: {exc}")
+              raise SystemExit(0)
+
+          root = ET.fromstring(xml_bytes)
+          selected = None
+          for sv in root.findall("./versioning/snapshotVersions/snapshotVersion"):
+              if (sv.findtext("classifier") or "").strip() == "ios-arm64-metal-xcframework" and (sv.findtext("extension") or "").strip() == "zip":
+                  val = (sv.findtext("value") or "").strip()
+                  if val:
+                      selected = f"sdx-aot-{val}-ios-arm64-metal-xcframework.zip"
+                      break
+          if not selected:
+              raise SystemExit(0)
+
+          art_url = f"{base}/{selected}"
+          print(f"Downloading verified sdx-llm-ios.xcframework from {art_url} ...")
+          urllib.request.urlretrieve(art_url, zip_path)
+          subprocess.run(["ditto", "-x", "-k", zip_path, fw_dir], check=True)
+          # Normalize directory name if packaged as sdx-llm-ios.xcframework
+          src_fw = os.path.join(fw_dir, "sdx-llm-ios.xcframework")
+          dst_fw = os.path.join(fw_dir, "SdxLlm.xcframework")
+          if os.path.isdir(src_fw) and not os.path.exists(dst_fw):
+              os.rename(src_fw, dst_fw)
+          print(f"Staged {selected} into {fw_dir}")
+          PY
+
+          ls -la "${FW_DIR}"
+
+      - name: Generate Xcode project via XcodeGen
+        working-directory: mobile/ios
+        run: |
+          xcodegen generate
+          test -d ElthoriaMobile.xcodeproj
+
+      - name: Run XCTest suite on iOS Simulator
+        working-directory: mobile/ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          SIM_UDID="$(python3 - <<'PY'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True))
+          for runtime, devs in sorted(data.get("devices", {}).items(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      print(d["udid"])
+                      raise SystemExit(0)
+          sys.exit("No available iOS Simulator found")
+          PY
+          )"
+          xcodebuild test \
+            -project ElthoriaMobile.xcodeproj \
+            -scheme ElthoriaMobile \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${SIM_UDID}" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Archive iphoneos app
+        if: inputs.buildDeviceArchive != false
+        id: archive
+        working-directory: mobile/ios
+        shell: bash
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          TARGET_PROFILE: ${{ needs.plan.outputs.target_profile }}
+          CONFIGURATION: ${{ inputs.configuration || 'Release' }}
+        run: |
+          set -euo pipefail
+          STAGE_DIR="${RUNNER_TEMP}/ios-dist"
+          ARCHIVE_PATH="${RUNNER_TEMP}/ElthoriaMobile.xcarchive"
+          mkdir -p "${STAGE_DIR}"
+
+          xcodebuild archive \
+            -project ElthoriaMobile.xcodeproj \
+            -scheme ElthoriaMobile \
+            -configuration "${CONFIGURATION}" \
+            -destination "generic/platform=iOS" \
+            -archivePath "${ARCHIVE_PATH}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+          OUT_NAME="elthoria-mobile-${VERSION}-ios-${TARGET_PROFILE}-${CONFIGURATION}-unsigned.xcarchive.zip"
+          ditto -c -k --sequesterRsrc --keepParent "${ARCHIVE_PATH}" "${STAGE_DIR}/${OUT_NAME}"
+          (cd "${STAGE_DIR}" && shasum -a 256 "${OUT_NAME}" > "${OUT_NAME}.sha256" && shasum -a 256 -c "${OUT_NAME}.sha256")
+          echo "stage_dir=${STAGE_DIR}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=elthoria-mobile-ios-${TARGET_PROFILE}-${CONFIGURATION}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload iOS archive artifact
+        if: inputs.buildDeviceArchive != false
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.archive.outputs.artifact_name }}
+          path: ${{ steps.archive.outputs.stage_dir }}/*
+          retention-days: 14
+          if-no-files-found: error

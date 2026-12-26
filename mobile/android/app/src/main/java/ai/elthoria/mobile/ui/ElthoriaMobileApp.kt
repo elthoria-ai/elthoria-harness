@@ -1,5 +1,10 @@
 package ai.elthoria.mobile.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,21 +17,32 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -49,19 +65,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ai.elthoria.mobile.BuildConfig
+import ai.elthoria.mobile.acquisition.HuggingFaceFileCandidate
+import ai.elthoria.mobile.acquisition.HuggingFaceModelDownloader
+import ai.elthoria.mobile.acquisition.ModelDownloadProgress
+import ai.elthoria.mobile.diagnostics.NativeRuntimeDiagnostics
 import ai.elthoria.mobile.harness.ElthoriaHarnessRuntime
 import ai.elthoria.mobile.harness.ElthoriaLocalGmEngine
 import ai.elthoria.mobile.harness.GmToolCallRecord
-import ai.elthoria.mobile.model.LocalModelSession
+import ai.elthoria.mobile.model.ElthoriaInferenceRouter
+import ai.elthoria.mobile.model.LocalModelEntry
+import ai.elthoria.mobile.model.MemoryPreflightReport
+import ai.elthoria.mobile.model.ModelPreparationMemoryPreflight
+import ai.elthoria.mobile.model.OptimizedModelCacheRepository
 import ai.elthoria.mobile.model.SdxLivePhaseSnapshot
+import ai.elthoria.mobile.model.formatBytes
+import ai.elthoria.mobile.prefs.AppPreferences
+import ai.elthoria.mobile.prefs.InferenceRouteMode
+import ai.elthoria.mobile.service.ElthoriaGenerationForegroundService
+import ai.elthoria.mobile.staging.ModelStagingHandoff
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 private data class ChatBubble(
     val role: String,
@@ -80,43 +112,137 @@ private val ElthoriaDarkColors = darkColorScheme(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ElthoriaMobileApp(
-    modelSession: LocalModelSession,
+    prefs: AppPreferences,
+    cacheRepo: OptimizedModelCacheRepository,
+    router: ElthoriaInferenceRouter,
     harnessRuntime: ElthoriaHarnessRuntime,
 ) {
     MaterialTheme(colorScheme = ElthoriaDarkColors) {
+        val context = LocalContext.current
         val scope = rememberCoroutineScope()
-        val gmEngine = remember(modelSession, harnessRuntime) {
-            ElthoriaLocalGmEngine(model = modelSession, harness = harnessRuntime)
+        val gmEngine = remember(router, harnessRuntime) {
+            ElthoriaLocalGmEngine(model = router, harness = harnessRuntime)
         }
 
         var selectedTab by remember { mutableIntStateOf(0) }
+        var routeMode by remember { mutableStateOf(router.activeRoute) }
         var livePhase by remember { mutableStateOf<SdxLivePhaseSnapshot?>(null) }
         var isGenerating by remember { mutableStateOf(false) }
-        var loadedModelLabel by remember { mutableStateOf(modelSession.loadedModelLabel) }
-        var statusBanner by remember { mutableStateOf("Ready • ${BuildConfig.ACCELERATOR_PROVIDER}") }
+        var loadedModelLabel by remember { mutableStateOf(router.loadedModelLabel) }
+        var statusBanner by remember {
+            mutableStateOf(
+                if (BuildConfig.REMOTE_ONLY) {
+                    "Remote-only build • Connect to Elthoria/Kompile server in Settings"
+                } else {
+                    "Ready • ${BuildConfig.ACCELERATOR_PROVIDER} (${BuildConfig.SDX_AAR_KIND})"
+                },
+            )
+        }
 
+        // Chat state
         val chatMessages = remember { mutableStateListOf<ChatBubble>() }
         var streamingDraft by remember { mutableStateOf("") }
         var chatInput by remember { mutableStateOf("") }
 
+        // Models & HuggingFace state
+        var discoveredModels by remember { mutableStateOf(cacheRepo.discoverModels()) }
+        var hfRepoInput by remember { mutableStateOf("Qwen/Qwen2.5-1.5B-Instruct-GGUF") }
+        var hfBaseTokenizerInput by remember { mutableStateOf("Qwen/Qwen2.5-1.5B-Instruct") }
+        var hfCandidates by remember { mutableStateOf<List<HuggingFaceFileCandidate>>(emptyList()) }
+        var downloadProgress by remember { mutableStateOf<ModelDownloadProgress?>(null) }
+        var isDownloading by remember { mutableStateOf(false) }
+        val cancelDownloadFlag = remember { AtomicBoolean(false) }
+        var modelPathInput by remember { mutableStateOf(prefs.activeModelPath) }
+        var preflightNote by remember { mutableStateOf<String?>(null) }
+
         // World & Graph tab state
-        var worldId by remember { mutableStateOf("mobile-world-1") }
+        var worldId by remember { mutableStateOf(prefs.activeWorldId) }
         var graphQuery by remember { mutableStateOf("factions") }
+        var oracleQuestion by remember { mutableStateOf("Are the dungeon gates guarded?") }
         var worldOutput by remember { mutableStateOf("Tap 'Create World' to initialize Elthoria's embedded AOT world & Kompile graph.") }
 
         // 5-ft Board tab state
-        var boardId by remember { mutableStateOf("tabletop-1") }
+        var boardId by remember { mutableStateOf(prefs.activeBoardId) }
         var boardOutput by remember { mutableStateOf("Calibrate a 5-ft square battlemap and track miniature movement offline.") }
 
-        // Local Model tab state
-        var modelPathInput by remember { mutableStateOf("") }
-        var discoveredModels by remember { mutableStateOf(modelSession.discoverLocalModels()) }
+        // Settings & Diagnostics state
+        var remoteUrl by remember { mutableStateOf(prefs.remoteServerUrl) }
+        var remoteModel by remember { mutableStateOf(prefs.remoteModelId) }
+        var remoteApiKey by remember { mutableStateOf(prefs.remoteApiKey) }
+        var stagingUrl by remember { mutableStateOf(prefs.modelStagingUrl) }
+        var contextLenText by remember { mutableStateOf(prefs.contextLength.toString()) }
+        var maxTokensText by remember { mutableStateOf(prefs.maxTokens.toString()) }
+        var tempText by remember { mutableStateOf(prefs.temperature.toString()) }
+        var remoteProbeResult by remember { mutableStateOf<String?>(null) }
+        var healthSnapshot by remember { mutableStateOf(NativeRuntimeDiagnostics.inspect(context)) }
+        var storageBreakdown by remember { mutableStateOf(cacheRepo.storageBreakdown()) }
 
-        // Poll ND4J_SDX_LIVE_PHASE_FILE while generating or loading
-        LaunchedEffect(isGenerating, loadedModelLabel) {
-            while (true) {
-                livePhase = modelSession.currentLivePhase()
+        // Android SAF Document Picker for importing .sdz / .gguf / .ggml files
+        val filePickerLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument(),
+        ) { uri: Uri? ->
+            if (uri != null) {
+                scope.launch {
+                    statusBanner = "Importing model from device storage…"
+                    runCatching { cacheRepo.importDocumentUri(uri) }
+                        .onSuccess { entry ->
+                            discoveredModels = cacheRepo.discoverModels()
+                            storageBreakdown = cacheRepo.storageBreakdown()
+                            modelPathInput = entry.file.absolutePath
+                            statusBanner = "Imported ${entry.displayName} (${entry.sizeLabel})"
+                            NativeRuntimeDiagnostics.log("IMPORT", "Imported ${entry.file.absolutePath}")
+                        }
+                        .onFailure { err ->
+                            statusBanner = "Import failed: ${err.message}"
+                            NativeRuntimeDiagnostics.log("IMPORT", "Failed: ${err.message}")
+                        }
+                }
+            }
+        }
+
+        // Poll ND4J_SDX_LIVE_PHASE_FILE while generating or loading on local flavors
+        LaunchedEffect(isGenerating, loadedModelLabel, routeMode) {
+            while (!BuildConfig.REMOTE_ONLY) {
+                livePhase = router.localSession.currentLivePhase()
                 delay(if (isGenerating) 200L else 1200L)
+            }
+        }
+
+        fun activateLocalModel(file: File, tokenizer: File?) {
+            if (BuildConfig.REMOTE_ONLY) {
+                statusBanner = "This is the lightweight Remote APK. Install a Vulkan/TensorG3/Hexagon/TensorG5 APK for local models."
+                return
+            }
+            val preflight = ModelPreparationMemoryPreflight.inspect(context, file)
+            preflightNote = preflight.message
+            if (preflight.status == MemoryPreflightReport.Status.BLOCKED) {
+                statusBanner = "Blocked by RAM preflight: ${preflight.message}"
+                NativeRuntimeDiagnostics.log("PREFLIGHT", preflight.message)
+                return
+            }
+            scope.launch {
+                ElthoriaGenerationForegroundService.start(context, "Loading Local Model", file.name)
+                statusBanner = "Preparing & loading ${file.name} on ${BuildConfig.ACCELERATOR_PROVIDER}…"
+                NativeRuntimeDiagnostics.log("MODEL", "Loading ${file.absolutePath} (${BuildConfig.SDX_TARGET_PROFILE})")
+                runCatching {
+                    router.localSession.loadModel(
+                        modelFilePath = file.absolutePath,
+                        tokenizerPath = tokenizer?.absolutePath,
+                        maxSeqLen = prefs.contextLength,
+                    )
+                }.onSuccess { summary ->
+                    prefs.activeModelPath = file.absolutePath
+                    prefs.routeMode = InferenceRouteMode.LOCAL_SDX
+                    routeMode = InferenceRouteMode.LOCAL_SDX
+                    loadedModelLabel = router.loadedModelLabel
+                    storageBreakdown = cacheRepo.storageBreakdown()
+                    statusBanner = "Loaded ${file.name} on ${summary.targetProfile}"
+                    NativeRuntimeDiagnostics.log("MODEL", "Ready: ${summary.bundlePath}")
+                }.onFailure { err ->
+                    statusBanner = "Model load failed: ${err.message}"
+                    NativeRuntimeDiagnostics.log("MODEL", "Load error: ${err.message}")
+                }
+                ElthoriaGenerationForegroundService.stop(context)
             }
         }
 
@@ -127,16 +253,21 @@ fun ElthoriaMobileApp(
                         Column {
                             Text("Elthoria Mobile", fontWeight = FontWeight.SemiBold)
                             Text(
-                                text = loadedModelLabel ?: "No local model loaded • ${BuildConfig.SDX_TARGET_PROFILE}",
+                                text = loadedModelLabel ?: "${BuildConfig.ACCELERATOR_PROVIDER} • ${BuildConfig.SDX_TARGET_PROFILE}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     },
                     actions = {
-                        val badge = livePhase?.badge ?: if (modelSession.isModelLoaded) "READY" else "OFFLINE"
+                        val badge = when {
+                            BuildConfig.REMOTE_ONLY || routeMode == InferenceRouteMode.REMOTE_SERVER -> "REMOTE"
+                            livePhase != null -> livePhase!!.badge
+                            router.localSession.isModelLoaded -> "LOCAL READY"
+                            else -> BuildConfig.ACCELERATOR_PROVIDER.uppercase().take(10)
+                        }
                         AssistChip(
-                            onClick = { selectedTab = 3 },
+                            onClick = { selectedTab = if (BuildConfig.REMOTE_ONLY) 4 else 1 },
                             label = { Text(badge, style = MaterialTheme.typography.labelSmall) },
                         )
                     },
@@ -152,24 +283,34 @@ fun ElthoriaMobileApp(
                     )
                     NavigationBarItem(
                         selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        icon = { Icon(Icons.Default.Public, contentDescription = "World") },
-                        label = { Text("World & Graph") },
+                        onClick = {
+                            discoveredModels = cacheRepo.discoverModels()
+                            selectedTab = 1
+                        },
+                        icon = { Icon(Icons.Default.Memory, contentDescription = "Models") },
+                        label = { Text("Models") },
                     )
                     NavigationBarItem(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        icon = { Icon(Icons.Default.GridOn, contentDescription = "5-ft Board") },
-                        label = { Text("5-ft Board") },
+                        icon = { Icon(Icons.Default.Public, contentDescription = "World") },
+                        label = { Text("World") },
                     )
                     NavigationBarItem(
                         selected = selectedTab == 3,
+                        onClick = { selectedTab = 3 },
+                        icon = { Icon(Icons.Default.GridOn, contentDescription = "5-ft Board") },
+                        label = { Text("Board") },
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 4,
                         onClick = {
-                            discoveredModels = modelSession.discoverLocalModels()
-                            selectedTab = 3
+                            healthSnapshot = NativeRuntimeDiagnostics.inspect(context)
+                            storageBreakdown = cacheRepo.storageBreakdown()
+                            selectedTab = 4
                         },
-                        icon = { Icon(Icons.Default.Memory, contentDescription = "Local Model") },
-                        label = { Text("Local Model") },
+                        icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
+                        label = { Text("Settings") },
                     )
                 }
             },
@@ -189,12 +330,25 @@ fun ElthoriaMobileApp(
 
                 when (selectedTab) {
                     0 -> GmChatTab(
+                        routeMode = routeMode,
+                        canSwitchLocal = !BuildConfig.REMOTE_ONLY,
+                        onSelectRoute = { next ->
+                            prefs.routeMode = next
+                            routeMode = next
+                            loadedModelLabel = router.loadedModelLabel
+                            statusBanner = "Switched route to ${next.name}"
+                        },
                         messages = chatMessages,
                         streamingDraft = streamingDraft,
                         input = chatInput,
                         onInputChange = { chatInput = it },
                         isGenerating = isGenerating,
-                        modelLoaded = modelSession.isModelLoaded,
+                        modelReady = router.isModelLoaded,
+                        onResetChat = {
+                            gmEngine.reset()
+                            chatMessages.clear()
+                            statusBanner = "Started fresh GM session"
+                        },
                         onSend = {
                             val prompt = chatInput.trim()
                             if (prompt.isEmpty() || isGenerating) return@GmChatTab
@@ -202,14 +356,18 @@ fun ElthoriaMobileApp(
                             chatMessages.add(ChatBubble(role = "Player", text = prompt))
                             isGenerating = true
                             streamingDraft = ""
-                            statusBanner = "Running local GM turn…"
+                            statusBanner = "Running GM turn (${routeMode.name})…"
                             scope.launch {
+                                ElthoriaGenerationForegroundService.start(context, "Elthoria GM", "Generating turn…")
                                 runCatching {
                                     gmEngine.runTurn(
                                         userMessage = prompt,
+                                        maxTokensPerRound = prefs.maxTokens,
+                                        temperature = prefs.temperature.toDouble(),
                                         onStreamChunk = { chunk -> streamingDraft += chunk },
                                         onToolExecuted = { tool ->
                                             statusBanner = "Tool executed: ${tool.name}"
+                                            NativeRuntimeDiagnostics.log("TOOL", "${tool.name} -> ${tool.resultJson.take(120)}")
                                         },
                                     )
                                 }.onSuccess { result ->
@@ -230,22 +388,137 @@ fun ElthoriaMobileApp(
                                 }.onFailure { err ->
                                     chatMessages.add(ChatBubble(role = "System", text = "Error: ${err.message}"))
                                     statusBanner = "Turn error: ${err.message}"
+                                    NativeRuntimeDiagnostics.log("CHAT", "Error: ${err.message}")
                                 }
+                                ElthoriaGenerationForegroundService.stop(context)
                                 streamingDraft = ""
                                 isGenerating = false
                             }
                         },
                         onCancel = {
-                            modelSession.requestCancel()
+                            router.requestCancel()
                             statusBanner = "Cancelling generation…"
                         },
                     )
 
-                    1 -> WorldGraphTab(
+                    1 -> ModelsAcquisitionTab(
+                        context = context,
+                        remoteOnly = BuildConfig.REMOTE_ONLY,
+                        nativeSdxAvailable = router.localSession.isNativeRuntimeAvailable,
+                        loadedModelLabel = router.localSession.loadedModelLabel,
+                        preflightNote = preflightNote,
+                        discoveredModels = discoveredModels,
+                        hfRepoInput = hfRepoInput,
+                        onHfRepoChange = { hfRepoInput = it },
+                        hfBaseTokenizerInput = hfBaseTokenizerInput,
+                        onHfBaseTokenizerChange = { hfBaseTokenizerInput = it },
+                        hfCandidates = hfCandidates,
+                        isDownloading = isDownloading,
+                        downloadProgress = downloadProgress,
+                        modelPathInput = modelPathInput,
+                        onModelPathChange = { modelPathInput = it },
+                        stagingUrl = stagingUrl,
+                        onBrowseHfRepo = {
+                            scope.launch {
+                                statusBanner = "Querying HuggingFace API for $hfRepoInput…"
+                                runCatching {
+                                    HuggingFaceModelDownloader.listRepositoryGgufFiles(
+                                        repository = hfRepoInput,
+                                        hfToken = prefs.huggingFaceToken.takeIf { it.isNotBlank() },
+                                    )
+                                }.onSuccess { list ->
+                                    hfCandidates = list
+                                    statusBanner = "Found ${list.size} GGUF/SDZ file(s) in $hfRepoInput"
+                                }.onFailure { err ->
+                                    statusBanner = "HF lookup failed: ${err.message}"
+                                }
+                            }
+                        },
+                        onDownloadHfModel = { repo, filename, baseTokRepo ->
+                            if (isDownloading) return@ModelsAcquisitionTab
+                            cancelDownloadFlag.set(false)
+                            isDownloading = true
+                            scope.launch {
+                                ElthoriaGenerationForegroundService.start(context, "Downloading Model", filename)
+                                statusBanner = "Downloading $filename from $repo…"
+                                runCatching {
+                                    HuggingFaceModelDownloader.downloadModelWithTokenizer(
+                                        repository = repo,
+                                        filename = filename,
+                                        baseTokenizerRepo = baseTokRepo,
+                                        destinationDir = cacheRepo.modelsDir,
+                                        hfToken = prefs.huggingFaceToken.takeIf { it.isNotBlank() },
+                                        onProgress = { prog -> downloadProgress = prog },
+                                        shouldCancel = { cancelDownloadFlag.get() },
+                                    )
+                                }.onSuccess { artifact ->
+                                    discoveredModels = cacheRepo.discoverModels()
+                                    storageBreakdown = cacheRepo.storageBreakdown()
+                                    modelPathInput = artifact.modelFile.absolutePath
+                                    statusBanner = "Downloaded ${artifact.modelFile.name} (${formatBytes(artifact.sizeBytes)})"
+                                    NativeRuntimeDiagnostics.log("HF", "Downloaded ${artifact.modelFile.name} sha256=${artifact.sha256.take(12)}")
+                                }.onFailure { err ->
+                                    statusBanner = "Download failed: ${err.message}"
+                                    NativeRuntimeDiagnostics.log("HF", "Failed: ${err.message}")
+                                }
+                                ElthoriaGenerationForegroundService.stop(context)
+                                isDownloading = false
+                                downloadProgress = null
+                            }
+                        },
+                        onCancelDownload = {
+                            cancelDownloadFlag.set(true)
+                            statusBanner = "Cancelling download (partial file kept for resume)…"
+                        },
+                        onImportFromStorage = {
+                            filePickerLauncher.launch(arrayOf("*/*"))
+                        },
+                        onOpenModelStaging = {
+                            val problem = ModelStagingHandoff.baseUrlProblem(stagingUrl, allowBlank = false)
+                            if (problem != null) {
+                                statusBanner = problem
+                            } else {
+                                val uri = ModelStagingHandoff.build(stagingUrl, BuildConfig.SDX_TARGET_PROFILE)
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri.toASCIIString())))
+                                    statusBanner = "Opened Kompile Model Staging for ${BuildConfig.SDX_TARGET_PROFILE}"
+                                }.onFailure { err ->
+                                    statusBanner = "Could not open browser: ${err.message}"
+                                }
+                            }
+                        },
+                        onLoadPath = { path ->
+                            val f = File(path.trim())
+                            val tok = File(f.parentFile, "tokenizer.json").takeIf { it.isFile }
+                            activateLocalModel(f, tok)
+                        },
+                        onLoadEntry = { entry -> activateLocalModel(entry.file, entry.tokenizerFile) },
+                        onDeleteEntry = { entry ->
+                            cacheRepo.deleteModel(entry)
+                            discoveredModels = cacheRepo.discoverModels()
+                            storageBreakdown = cacheRepo.storageBreakdown()
+                            statusBanner = "Deleted ${entry.displayName}"
+                        },
+                        onUnloadModel = {
+                            scope.launch {
+                                router.localSession.unloadModel()
+                                loadedModelLabel = router.loadedModelLabel
+                                statusBanner = "Unloaded local model"
+                            }
+                        },
+                        onJumpToSettings = { selectedTab = 4 },
+                    )
+
+                    2 -> WorldGraphTab(
                         worldId = worldId,
-                        onWorldIdChange = { worldId = it },
+                        onWorldIdChange = {
+                            worldId = it
+                            prefs.activeWorldId = it
+                        },
                         graphQuery = graphQuery,
                         onGraphQueryChange = { graphQuery = it },
+                        oracleQuestion = oracleQuestion,
+                        onOracleQuestionChange = { oracleQuestion = it },
                         output = worldOutput,
                         harnessAvailable = harnessRuntime.isAvailable,
                         onCreateWorld = {
@@ -276,11 +549,25 @@ fun ElthoriaMobileApp(
                                 statusBanner = "graph.query executed"
                             }
                         },
+                        onOracleCheck = {
+                            scope.launch {
+                                val params = JSONObject()
+                                    .put("question", oracleQuestion)
+                                    .put("likelihood", "FIFTY_FIFTY")
+                                    .put("chaosFactor", 5)
+                                    .toString()
+                                worldOutput = harnessRuntime.call("oracle.fate_check", params)
+                                statusBanner = "oracle.fate_check consulted"
+                            }
+                        },
                     )
 
-                    2 -> BoardVisionTab(
+                    3 -> BoardVisionTab(
                         boardId = boardId,
-                        onBoardIdChange = { boardId = it },
+                        onBoardIdChange = {
+                            boardId = it
+                            prefs.activeBoardId = it
+                        },
                         output = boardOutput,
                         onCalibrate = {
                             scope.launch {
@@ -332,32 +619,67 @@ fun ElthoriaMobileApp(
                         },
                     )
 
-                    3 -> LocalModelTab(
-                        nativeSdxAvailable = modelSession.isNativeRuntimeAvailable,
-                        nativeHarnessAvailable = harnessRuntime.isAvailable,
-                        loadedModelLabel = loadedModelLabel,
-                        modelPathInput = modelPathInput,
-                        onModelPathChange = { modelPathInput = it },
-                        discoveredPaths = discoveredModels.map { it.absolutePath },
-                        onLoadModel = { path ->
+                    4 -> SettingsAndDiagnosticsTab(
+                        remoteUrl = remoteUrl,
+                        onRemoteUrlChange = {
+                            remoteUrl = it
+                            prefs.remoteServerUrl = it
+                            loadedModelLabel = router.loadedModelLabel
+                        },
+                        remoteModel = remoteModel,
+                        onRemoteModelChange = {
+                            remoteModel = it
+                            prefs.remoteModelId = it
+                            loadedModelLabel = router.loadedModelLabel
+                        },
+                        remoteApiKey = remoteApiKey,
+                        onRemoteApiKeyChange = {
+                            remoteApiKey = it
+                            prefs.remoteApiKey = it
+                        },
+                        stagingUrl = stagingUrl,
+                        onStagingUrlChange = {
+                            stagingUrl = it
+                            prefs.modelStagingUrl = it
+                        },
+                        contextLenText = contextLenText,
+                        onContextLenChange = {
+                            contextLenText = it
+                            it.toIntOrNull()?.let { v -> prefs.contextLength = v }
+                        },
+                        maxTokensText = maxTokensText,
+                        onMaxTokensChange = {
+                            maxTokensText = it
+                            it.toIntOrNull()?.let { v -> prefs.maxTokens = v }
+                        },
+                        tempText = tempText,
+                        onTempChange = {
+                            tempText = it
+                            it.toFloatOrNull()?.let { v -> prefs.temperature = v }
+                        },
+                        remoteProbeResult = remoteProbeResult,
+                        onProbeRemote = {
                             scope.launch {
-                                statusBanner = "Loading $path…"
-                                runCatching { modelSession.loadModel(path) }
-                                    .onSuccess { summary ->
-                                        loadedModelLabel = modelSession.loadedModelLabel
-                                        statusBanner = "Loaded ${summary.targetProfile} (KV cache: ${summary.kvPrefixCacheDir})"
-                                    }
-                                    .onFailure { err ->
-                                        statusBanner = "Load failed: ${err.message}"
-                                    }
+                                remoteProbeResult = "Testing connection…"
+                                remoteProbeResult = router.remoteClient.probeHealth()
                             }
                         },
-                        onUnloadModel = {
-                            scope.launch {
-                                modelSession.unloadModel()
-                                loadedModelLabel = null
-                                statusBanner = "Unloaded local model"
-                            }
+                        health = healthSnapshot,
+                        storage = storageBreakdown,
+                        logs = NativeRuntimeDiagnostics.recentLogs(),
+                        onRefreshDiagnostics = {
+                            healthSnapshot = NativeRuntimeDiagnostics.inspect(context)
+                            storageBreakdown = cacheRepo.storageBreakdown()
+                        },
+                        onClearKvCache = {
+                            val freed = cacheRepo.clearKvPrefixCache()
+                            storageBreakdown = cacheRepo.storageBreakdown()
+                            statusBanner = "Cleared KV prefix cache (${formatBytes(freed)} freed)"
+                        },
+                        onClearCompileCache = {
+                            val freed = cacheRepo.clearDeviceCompileCache()
+                            storageBreakdown = cacheRepo.storageBreakdown()
+                            statusBanner = "Cleared device compile cache (${formatBytes(freed)} freed)"
                         },
                     )
                 }
@@ -368,16 +690,45 @@ fun ElthoriaMobileApp(
 
 @Composable
 private fun GmChatTab(
+    routeMode: InferenceRouteMode,
+    canSwitchLocal: Boolean,
+    onSelectRoute: (InferenceRouteMode) -> Unit,
     messages: List<ChatBubble>,
     streamingDraft: String,
     input: String,
     onInputChange: (String) -> Unit,
     isGenerating: Boolean,
-    modelLoaded: Boolean,
+    modelReady: Boolean,
+    onResetChat: () -> Unit,
     onSend: () -> Unit,
     onCancel: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (canSwitchLocal) {
+                    FilterChip(
+                        selected = routeMode == InferenceRouteMode.LOCAL_SDX,
+                        onClick = { onSelectRoute(InferenceRouteMode.LOCAL_SDX) },
+                        label = { Text("On-Device (${BuildConfig.ACCELERATOR_PROVIDER})") },
+                    )
+                }
+                FilterChip(
+                    selected = routeMode == InferenceRouteMode.REMOTE_SERVER,
+                    onClick = { onSelectRoute(InferenceRouteMode.REMOTE_SERVER) },
+                    leadingIcon = { Icon(Icons.Default.Cloud, contentDescription = null) },
+                    label = { Text("Remote Server") },
+                )
+            }
+            IconButton(onClick = onResetChat) {
+                Icon(Icons.Default.Refresh, contentDescription = "Reset Chat")
+            }
+        }
+
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -388,10 +739,15 @@ private fun GmChatTab(
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Text(
-                            text = if (modelLoaded) {
-                                "Local model loaded. Ask the Elthoria GM to start a scene, advance world factions, consult the oracle, or reconcile a 5-ft tabletop move."
-                            } else {
-                                "Open the Local Model tab to load an on-device .sdz or .gguf model. You can still test the embedded Elthoria AOT harness directly in World & Graph and 5-ft Board tabs."
+                            text = when {
+                                modelReady && routeMode == InferenceRouteMode.LOCAL_SDX ->
+                                    "Local SDX model ready on ${BuildConfig.ACCELERATOR_PROVIDER}. Ask the Elthoria GM to start a scene, advance factions, consult the oracle, or reconcile a 5-ft battlemap move."
+                                modelReady && routeMode == InferenceRouteMode.REMOTE_SERVER ->
+                                    "Remote Elthoria/Kompile server configured. Send a message to start your GM session."
+                                BuildConfig.REMOTE_ONLY ->
+                                    "Remote-only Elthoria Mobile build. Configure your Elthoria/Kompile server URL in Settings to chat, or install a Vulkan/TensorG3/Hexagon/TensorG5 APK to run local models offline."
+                                else ->
+                                    "Open the Models tab to download a GGUF from HuggingFace, import an .sdz/.gguf from storage, or pull a compiled bundle from Kompile Model Staging."
                             },
                             modifier = Modifier.padding(14.dp),
                         )
@@ -455,7 +811,7 @@ private fun GmChatTab(
                 value = input,
                 onValueChange = onInputChange,
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Speak to the local Elthoria GM…") },
+                placeholder = { Text("Speak to the Elthoria GM…") },
                 singleLine = true,
             )
             if (isGenerating) {
@@ -463,11 +819,202 @@ private fun GmChatTab(
                     Icon(Icons.Default.Stop, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.error)
                 }
             } else {
-                IconButton(onClick = onSend, enabled = modelLoaded && input.isNotBlank()) {
+                IconButton(onClick = onSend, enabled = modelReady && input.isNotBlank()) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ModelsAcquisitionTab(
+    context: Context,
+    remoteOnly: Boolean,
+    nativeSdxAvailable: Boolean,
+    loadedModelLabel: String?,
+    preflightNote: String?,
+    discoveredModels: List<LocalModelEntry>,
+    hfRepoInput: String,
+    onHfRepoChange: (String) -> Unit,
+    hfBaseTokenizerInput: String,
+    onHfBaseTokenizerChange: (String) -> Unit,
+    hfCandidates: List<HuggingFaceFileCandidate>,
+    isDownloading: Boolean,
+    downloadProgress: ModelDownloadProgress?,
+    modelPathInput: String,
+    onModelPathChange: (String) -> Unit,
+    stagingUrl: String,
+    onBrowseHfRepo: () -> Unit,
+    onDownloadHfModel: (String, String, String?) -> Unit,
+    onCancelDownload: () -> Unit,
+    onImportFromStorage: () -> Unit,
+    onOpenModelStaging: () -> Unit,
+    onLoadPath: (String) -> Unit,
+    onLoadEntry: (LocalModelEntry) -> Unit,
+    onDeleteEntry: (LocalModelEntry) -> Unit,
+    onUnloadModel: () -> Unit,
+    onJumpToSettings: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (remoteOnly) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Lightweight Remote-Only APK", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "This APK classifier (android-remote) omits local SDX/accelerator binaries to keep download size minimal. " +
+                            "Connect to a remote Elthoria/Kompile server in Settings, or install one of the optimized local-model APKs " +
+                            "(android-vulkan, android-tensorG3, android-hexagon, android-tensorG5).",
+                    )
+                    Button(onClick = onJumpToSettings) { Text("Configure Remote Server") }
+                }
+            }
+            return
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("On-Device SDX Runtime", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text("Flavor: ${BuildConfig.ACCELERATOR_PROVIDER} (${BuildConfig.SDX_TARGET_PROFILE})")
+                Text("Native SDX Engine: ${if (nativeSdxAvailable) "BUNDLED & LOADED" else "NOT LOADED (check Settings → Diagnostics)"}")
+                Text("Active Model: ${loadedModelLabel ?: "None"}")
+                preflightNote?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary) }
+                if (loadedModelLabel != null) {
+                    OutlinedButton(onClick = onUnloadModel) { Text("Unload Active Model") }
+                }
+            }
+        }
+
+        if (isDownloading && downloadProgress != null) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("${downloadProgress.stage}: ${downloadProgress.filename}", fontWeight = FontWeight.SemiBold)
+                    LinearProgressIndicator(progress = { downloadProgress.fraction }, modifier = Modifier.fillMaxWidth())
+                    val speedMb = downloadProgress.bytesPerSecond / (1024.0 * 1024.0)
+                    val totalStr = downloadProgress.totalBytes?.let { formatBytes(it) } ?: "?"
+                    Text(
+                        "${formatBytes(downloadProgress.downloadedBytes)} / $totalStr • %.1f MB/s".format(speedMb),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    OutlinedButton(onClick = onCancelDownload) { Text("Cancel Download (Keep Resume State)") }
+                }
+            }
+        }
+
+        // Local & Cached Models
+        Text("Local & Downloaded Models (${discoveredModels.size})", fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onImportFromStorage) {
+                Icon(Icons.Default.FolderOpen, contentDescription = null)
+                Spacer(Modifier.padding(2.dp))
+                Text("Import .sdz/.gguf")
+            }
+            OutlinedButton(onClick = onOpenModelStaging, enabled = stagingUrl.isNotBlank()) {
+                Text("Model Staging")
+            }
+        }
+        discoveredModels.forEach { entry ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(entry.displayName, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "${entry.format} • ${entry.sizeLabel} • tokenizer=${if (entry.tokenizerFile != null) "yes" else "embedded"}",
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                    Button(onClick = { onLoadEntry(entry) }, enabled = nativeSdxAvailable) { Text("Load") }
+                    IconButton(onClick = { onDeleteEntry(entry) }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete")
+                    }
+                }
+            }
+        }
+
+        HorizontalDivider()
+        Text("Recommended Local GM Models (HuggingFace GGUF)", fontWeight = FontWeight.SemiBold)
+        HuggingFaceModelDownloader.CURATED_GM_PRESETS.forEach { preset ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(preset.displayName, fontWeight = FontWeight.SemiBold)
+                        Text("${preset.approxSizeLabel} • ${preset.recommendedRamGb}GB+ RAM • ${preset.notes}", style = MaterialTheme.typography.labelSmall)
+                    }
+                    OutlinedButton(
+                        onClick = { onDownloadHfModel(preset.repository, preset.filename, preset.baseTokenizerRepo) },
+                        enabled = !isDownloading,
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null)
+                        Text("Get")
+                    }
+                }
+            }
+        }
+
+        HorizontalDivider()
+        Text("Custom HuggingFace Repository", fontWeight = FontWeight.SemiBold)
+        OutlinedTextField(
+            value = hfRepoInput,
+            onValueChange = onHfRepoChange,
+            label = { Text("HuggingFace GGUF repo (owner/name)") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+        OutlinedTextField(
+            value = hfBaseTokenizerInput,
+            onValueChange = onHfBaseTokenizerChange,
+            label = { Text("Base tokenizer repo (optional)") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+        Button(onClick = onBrowseHfRepo, enabled = !isDownloading) { Text("List GGUF / SDZ Files") }
+        hfCandidates.take(8).forEach { cand ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${cand.filename} (${cand.sizeBytes?.let { formatBytes(it) } ?: "?"})",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(
+                    onClick = { onDownloadHfModel(cand.repository, cand.filename, hfBaseTokenizerInput.takeIf { it.isNotBlank() }) },
+                    enabled = !isDownloading,
+                ) { Text("Download") }
+            }
+        }
+
+        HorizontalDivider()
+        OutlinedTextField(
+            value = modelPathInput,
+            onValueChange = onModelPathChange,
+            label = { Text("Direct .sdz or .gguf path on device") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+        OutlinedButton(
+            onClick = { onLoadPath(modelPathInput) },
+            enabled = nativeSdxAvailable && modelPathInput.isNotBlank(),
+        ) { Text("Load Path Directly") }
     }
 }
 
@@ -477,16 +1024,19 @@ private fun WorldGraphTab(
     onWorldIdChange: (String) -> Unit,
     graphQuery: String,
     onGraphQueryChange: (String) -> Unit,
+    oracleQuestion: String,
+    onOracleQuestionChange: (String) -> Unit,
     output: String,
     harnessAvailable: Boolean,
     onCreateWorld: () -> Unit,
     onAdvanceWorld: () -> Unit,
     onWorldHealth: () -> Unit,
     onGraphQuery: () -> Unit,
+    onOracleCheck: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Embedded AOT Harness: ${if (harnessAvailable) "LOADED" else "NOT STAGED"}",
+            text = "Embedded Elthoria AOT Harness: ${if (harnessAvailable) "LOADED" else "NOT BUNDLED (remote build)"}",
             style = MaterialTheme.typography.labelMedium,
         )
         OutlinedTextField(
@@ -497,7 +1047,7 @@ private fun WorldGraphTab(
             singleLine = true,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onCreateWorld) { Text("Create World") }
+            Button(onClick = onCreateWorld) { Text("Create") }
             OutlinedButton(onClick = onAdvanceWorld) { Text("+3 Days") }
             OutlinedButton(onClick = onWorldHealth) { Text("Health") }
         }
@@ -514,6 +1064,20 @@ private fun WorldGraphTab(
                 singleLine = true,
             )
             Button(onClick = onGraphQuery) { Text("Query") }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = oracleQuestion,
+                onValueChange = onOracleQuestionChange,
+                label = { Text("Solo Fate Oracle Question") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+            )
+            OutlinedButton(onClick = onOracleCheck) { Text("Oracle") }
         }
         Box(
             modifier = Modifier
@@ -566,55 +1130,129 @@ private fun BoardVisionTab(
 }
 
 @Composable
-private fun LocalModelTab(
-    nativeSdxAvailable: Boolean,
-    nativeHarnessAvailable: Boolean,
-    loadedModelLabel: String?,
-    modelPathInput: String,
-    onModelPathChange: (String) -> Unit,
-    discoveredPaths: List<String>,
-    onLoadModel: (String) -> Unit,
-    onUnloadModel: () -> Unit,
+private fun SettingsAndDiagnosticsTab(
+    remoteUrl: String,
+    onRemoteUrlChange: (String) -> Unit,
+    remoteModel: String,
+    onRemoteModelChange: (String) -> Unit,
+    remoteApiKey: String,
+    onRemoteApiKeyChange: (String) -> Unit,
+    stagingUrl: String,
+    onStagingUrlChange: (String) -> Unit,
+    contextLenText: String,
+    onContextLenChange: (String) -> Unit,
+    maxTokensText: String,
+    onMaxTokensChange: (String) -> Unit,
+    tempText: String,
+    onTempChange: (String) -> Unit,
+    remoteProbeResult: String?,
+    onProbeRemote: () -> Unit,
+    health: ai.elthoria.mobile.diagnostics.RuntimeHealthSnapshot,
+    storage: ai.elthoria.mobile.model.MobileStorageBreakdown,
+    logs: List<String>,
+    onRefreshDiagnostics: () -> Unit,
+    onClearKvCache: () -> Unit,
+    onClearCompileCache: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Kompile SDX Local Model Runtime", fontWeight = FontWeight.Bold)
-                Text("Accelerator: ${BuildConfig.ACCELERATOR_PROVIDER} (${BuildConfig.SDX_TARGET_PROFILE})")
-                Text("SDX Native Runtime (libsdx_llm.so): ${if (nativeSdxAvailable) "AVAILABLE" else "STAGE AAR / .so"}")
-                Text("Elthoria AOT Harness (emh_*): ${if (nativeHarnessAvailable) "AVAILABLE" else "STAGE .so"}")
-                Text("Loaded Model: ${loadedModelLabel ?: "None"}")
-            }
-        }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("Remote Elthoria / Kompile Server", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         OutlinedTextField(
-            value = modelPathInput,
-            onValueChange = onModelPathChange,
-            label = { Text("Path to .sdz bundle or .gguf model") },
+            value = remoteUrl,
+            onValueChange = onRemoteUrlChange,
+            label = { Text("Server URL (e.g. http://192.168.1.10:9181)") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { onLoadModel(modelPathInput.trim()) },
-                enabled = nativeSdxAvailable && modelPathInput.isNotBlank(),
-            ) {
-                Text("Load Model")
-            }
-            OutlinedButton(onClick = onUnloadModel, enabled = loadedModelLabel != null) {
-                Text("Unload")
-            }
+            OutlinedTextField(
+                value = remoteModel,
+                onValueChange = onRemoteModelChange,
+                label = { Text("Remote Model ID") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                value = remoteApiKey,
+                onValueChange = onRemoteApiKeyChange,
+                label = { Text("Bearer Token (optional)") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+            )
         }
-        Text("Discovered Models (${discoveredPaths.size}):", fontWeight = FontWeight.SemiBold)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(discoveredPaths) { path ->
-                OutlinedButton(
-                    onClick = { onLoadModel(path) },
-                    enabled = nativeSdxAvailable,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(path.substringAfterLast('/'))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onProbeRemote) { Text("Test Connection") }
+            remoteProbeResult?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+        }
+
+        HorizontalDivider()
+        Text("Local Generation & Model Staging", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        OutlinedTextField(
+            value = stagingUrl,
+            onValueChange = onStagingUrlChange,
+            label = { Text("Kompile Model Staging URL (e.g. http://workstation:8090)") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(value = contextLenText, onValueChange = onContextLenChange, label = { Text("Context") }, modifier = Modifier.weight(1f), singleLine = true)
+            OutlinedTextField(value = maxTokensText, onValueChange = onMaxTokensChange, label = { Text("Max Tok") }, modifier = Modifier.weight(1f), singleLine = true)
+            OutlinedTextField(value = tempText, onValueChange = onTempChange, label = { Text("Temp") }, modifier = Modifier.weight(1f), singleLine = true)
+        }
+
+        HorizontalDivider()
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Native Runtime & Binary Health", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            OutlinedButton(onClick = onRefreshDiagnostics) { Text("Refresh") }
+        }
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Classifier: ${health.flavor} (${health.targetProfile})", fontWeight = FontWeight.SemiBold)
+                Text("Build ID: ${health.buildId} • AAR Kind: ${health.aarKind}")
+                Text("SDX Runtime Loaded: ${health.sdxLoaded}${health.sdxLoadError?.let { " ($it)" }.orEmpty()}")
+                Text("Elthoria Harness Loaded: ${health.harnessLoaded}${health.harnessLoadError?.let { " ($it)" }.orEmpty()}")
+                Text("Bundled arm64-v8a libs (${health.allBundledSos.size}): ${health.allBundledSos.joinToString(", ")}", style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                health.requiredChecks.forEach { chk ->
+                    Text(
+                        "${if (chk.present) "OK" else "MISSING"}  ${chk.libraryName} (${formatBytes(chk.sizeBytes)})",
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (chk.present) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
+                    )
                 }
             }
+        }
+
+        HorizontalDivider()
+        Text("Storage & Caches (${formatBytes(storage.totalBytes)})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text(
+            "Models: ${formatBytes(storage.modelsBytes)} • Resolved SDZ: ${formatBytes(storage.resolvedBundlesBytes)} • " +
+                "Compile Cache: ${formatBytes(storage.compileCacheBytes)} • KV Prefix: ${formatBytes(storage.kvPrefixCacheBytes)} • " +
+                "Elthoria Data: ${formatBytes(storage.elthoriaDataBytes)}",
+            style = MaterialTheme.typography.labelSmall,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onClearKvCache) { Text("Clear KV Cache") }
+            OutlinedButton(onClick = onClearCompileCache) { Text("Clear Compile Cache") }
+        }
+
+        HorizontalDivider()
+        Text("Execution Diagnostics Trace (${logs.size})", fontWeight = FontWeight.Bold)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                .padding(10.dp),
+        ) {
+            Text(
+                text = logs.take(25).joinToString("\n").ifEmpty { "No trace events recorded yet." },
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
     }
 }

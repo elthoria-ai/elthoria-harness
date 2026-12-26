@@ -1,0 +1,559 @@
+name: Build Elthoria Mobile Android
+
+# Mirrors Kompile's build-kompile-chat-local-android.yml:
+# Builds, unit-tests, audits, and publishes Elthoria Mobile Android APKs across:
+#   - remote    (small remote-only client, ZERO bundled SDX / accelerator binaries)
+#   - vulkan    (android-arm64-vulkan provider AAR + sdx-aot libsdx_llm.so + Elthoria AOT harness)
+#   - tensorG3  (android-arm64-tensor-g3 Edge TPU/NNAPI provider AAR + sdx-aot + Elthoria AOT harness)
+#   - hexagon   (android-arm64-hexagon HTP provider AAR + sdx-aot + Elthoria AOT harness)
+#   - tensorG5  (android-arm64-google-tensor-g5 LiteRT-LM provider AAR + sdx-aot + Elthoria AOT harness)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "mobile/android/**"
+      - "elthoria-mobile-aot/include/elthoria_harness.h"
+      - ".github/workflows/build-elthoria-mobile-android.yml"
+  pull_request:
+    paths:
+      - "mobile/android/**"
+      - "elthoria-mobile-aot/include/elthoria_harness.h"
+      - ".github/workflows/build-elthoria-mobile-android.yml"
+  workflow_call:
+    inputs:
+      version:
+        description: "Version label (without leading v)"
+        required: false
+        default: "0.1.9-dev"
+        type: string
+      flavors:
+        description: "Comma-separated flavors (remote,vulkan,tensorG3,hexagon,tensorG5)"
+        required: false
+        default: "remote,vulkan,tensorG3"
+        type: string
+      buildType:
+        description: "Android build type: debug or release"
+        required: false
+        default: "debug"
+        type: string
+      embedMobileHarnessAot:
+        description: "Build and embed arm64-v8a libelthoria_harness_android.so via GraalVM AOT"
+        required: false
+        default: true
+        type: boolean
+      sdxReleaseTag:
+        description: "Optional DL4J SDK GitHub Release tag for provider AARs"
+        required: false
+        default: ""
+        type: string
+      sdxAarUrl:
+        description: "Optional direct HTTPS URL to a provider SDX AAR"
+        required: false
+        default: ""
+        type: string
+      sdxAarSha256:
+        description: "Optional expected lowercase SHA-256 of sdxAarUrl"
+        required: false
+        default: ""
+        type: string
+      uploadTestReports:
+        description: "Upload JUnit XML reports on success (disable from release.yml)"
+        required: false
+        default: false
+        type: boolean
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version label (without leading v)"
+        required: false
+        default: "0.1.9-dev"
+        type: string
+      flavors:
+        description: "Comma-separated flavors (remote,vulkan,tensorG3,hexagon,tensorG5)"
+        required: false
+        default: "remote,vulkan,tensorG3"
+        type: string
+      buildType:
+        description: "Android build type"
+        required: false
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+      embedMobileHarnessAot:
+        description: "Build and embed arm64-v8a libelthoria_harness_android.so via GraalVM AOT"
+        required: false
+        default: true
+        type: boolean
+      sdxReleaseTag:
+        description: "Optional DL4J SDK GitHub Release tag"
+        required: false
+        default: ""
+        type: string
+      sdxAarUrl:
+        description: "Optional direct HTTPS URL to a provider SDX AAR"
+        required: false
+        default: ""
+        type: string
+      sdxAarSha256:
+        description: "Optional expected lowercase SHA-256 of sdxAarUrl"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-elthoria-mobile-android-${{ github.ref }}
+  cancel-in-progress: ${{ github.workflow != 'Release' }}
+
+env:
+  DL4J_MAVEN_REPOSITORY_URL: ${{ vars.DL4J_MAVEN_REPOSITORY_URL || 'https://central.sonatype.com/repository/maven-snapshots/' }}
+  ANDROID_NDK_REVISION: "28.1.13356709"
+
+jobs:
+  plan:
+    name: Plan Android APK classifier matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      flavors_json: ${{ steps.plan.outputs.flavors_json }}
+      build_type: ${{ steps.plan.outputs.build_type }}
+      embed_aot: ${{ steps.plan.outputs.embed_aot }}
+      needs_harness_aot: ${{ steps.plan.outputs.needs_harness_aot }}
+    steps:
+      - name: Compute build matrix
+        id: plan
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version || '0.1.9-dev' }}
+          INPUT_FLAVORS: ${{ inputs.flavors || 'remote,vulkan,tensorG3' }}
+          INPUT_BUILD_TYPE: ${{ inputs.buildType || 'debug' }}
+          INPUT_EMBED_AOT: ${{ inputs.embedMobileHarnessAot }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, sys
+
+          version = os.environ["INPUT_VERSION"].strip() or "0.1.9-dev"
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", version):
+              sys.exit(f"Invalid version: {version}")
+
+          allowed = {"remote", "vulkan", "tensorG3", "hexagon", "tensorG5"}
+          flavors = [f.strip() for f in os.environ["INPUT_FLAVORS"].split(",") if f.strip()]
+          if not flavors:
+              flavors = ["remote", "vulkan", "tensorG3"]
+          for f in flavors:
+              if f not in allowed:
+                  sys.exit(f"Unsupported Android flavor '{f}'. Allowed: {sorted(allowed)}")
+
+          build_type = os.environ["INPUT_BUILD_TYPE"].strip().lower() or "debug"
+          if build_type not in {"debug", "release"}:
+              sys.exit(f"Unsupported buildType '{build_type}'")
+
+          raw_embed = os.environ["INPUT_EMBED_AOT"].strip().lower()
+          is_release_or_main = (os.environ["EVENT_NAME"] == "push" and os.environ["REF_NAME"] == "refs/heads/main")
+          embed_aot = (raw_embed == "true") if raw_embed in {"true", "false"} else is_release_or_main
+          has_local_flavor = any(f != "remote" for f in flavors)
+          needs_harness_aot = embed_aot and has_local_flavor
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={version}\n")
+              fh.write(f"flavors_json={json.dumps(flavors)}\n")
+              fh.write(f"build_type={build_type}\n")
+              fh.write(f"embed_aot={'true' if embed_aot else 'false'}\n")
+              fh.write(f"needs_harness_aot={'true' if needs_harness_aot else 'false'}\n")
+          PY
+
+  mobile-harness-aot:
+    name: Build arm64-v8a Elthoria AOT harness
+    needs: plan
+    if: needs.plan.outputs.needs_harness_aot == 'true'
+    uses: ./.github/workflows/build-mobile-harness-aot.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
+  android-apk:
+    name: Android APK (${{ matrix.flavor }})
+    needs: [plan, mobile-harness-aot]
+    if: always() && needs.plan.result == 'success' && (needs.mobile-harness-aot.result == 'success' || needs.mobile-harness-aot.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: ${{ fromJson(needs.plan.outputs.flavors_json) }}
+    steps:
+      - name: Checkout elthoria-harness
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 17 for AGP/Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Ensure Android SDK 35 & NDK r28b
+        id: ndk
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="${SDK_ROOT}"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          yes | "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;${ANDROID_NDK_REVISION}"
+          NDK_DIR="${SDK_ROOT}/ndk/${ANDROID_NDK_REVISION}"
+          test -d "${NDK_DIR}"
+          echo "ndk_dir=${NDK_DIR}" >> "$GITHUB_OUTPUT"
+
+      - name: Download arm64-v8a Elthoria AOT harness artifact
+        if: matrix.flavor != 'remote' && needs.plan.outputs.needs_harness_aot == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: elthoria-mobile-aot-android-arm64
+          path: ${{ runner.temp }}/elthoria-aot-android
+
+      - name: Stage Elthoria AOT harness + compile libjnielthoria_harness.so
+        id: harness_jni
+        if: matrix.flavor != 'remote' && needs.plan.outputs.needs_harness_aot == 'true'
+        shell: bash
+        env:
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk_dir }}
+        run: |
+          set -euo pipefail
+          STAGE_ROOT="${RUNNER_TEMP}/jniLibs"
+          ABI_DIR="${STAGE_ROOT}/arm64-v8a"
+          EXTRACT_DIR="${RUNNER_TEMP}/elthoria-aot-extract"
+          mkdir -p "${ABI_DIR}" "${EXTRACT_DIR}"
+
+          ZIP_PATH="$(find "${RUNNER_TEMP}/elthoria-aot-android" -maxdepth 2 -name '*.zip' | head -n 1)"
+          test -s "${ZIP_PATH}"
+          unzip -oq "${ZIP_PATH}" -d "${EXTRACT_DIR}"
+          HARNESS_SO="$(find "${EXTRACT_DIR}" -name 'libelthoria_harness_android.so' | head -n 1)"
+          test -s "${HARNESS_SO}"
+          cp -f "${HARNESS_SO}" "${ABI_DIR}/libelthoria_harness_android.so"
+
+          CLANGXX="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang++"
+          "${CLANGXX}" -shared -fPIC -O2 -std=c++17 -DANDROID \
+            -Wl,--no-undefined -Wl,--build-id=sha1 \
+            -Wl,-z,relro,-z,now -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 \
+            -Wl,-soname,libjnielthoria_harness.so \
+            -I"elthoria-mobile-aot/include" \
+            "mobile/android/app/src/main/cpp/elthoria_harness_android_jni.cpp" \
+            "${ABI_DIR}/libelthoria_harness_android.so" \
+            -o "${ABI_DIR}/libjnielthoria_harness.so" -llog -ldl -lm
+
+          echo "jni_dir=${STAGE_ROOT}" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve SDX provider AAR for ${{ matrix.flavor }}
+        id: sdx
+        if: matrix.flavor != 'remote'
+        shell: bash
+        env:
+          FLAVOR: ${{ matrix.flavor }}
+          SDX_RELEASE_TAG: ${{ inputs.sdxReleaseTag || '' }}
+          SDX_AAR_URL: ${{ inputs.sdxAarUrl || '' }}
+          SDX_AAR_SHA256: ${{ inputs.sdxAarSha256 || '' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          OUT_DIR="${RUNNER_TEMP}/sdx-aar/${FLAVOR}"
+          mkdir -p "${OUT_DIR}"
+          AAR_PATH="${OUT_DIR}/sdx-runtime-android-arm64-${FLAVOR}.aar"
+          AAR_KIND="compile-only"
+
+          if [[ -n "${SDX_AAR_URL}" ]]; then
+            curl -fLsS "${SDX_AAR_URL}" -o "${AAR_PATH}"
+            if [[ -n "${SDX_AAR_SHA256}" ]]; then
+              echo "${SDX_AAR_SHA256}  ${AAR_PATH}" | sha256sum -c -
+            fi
+            AAR_KIND="release-provider"
+          elif [[ -n "${SDX_RELEASE_TAG}" ]]; then
+            MANIFEST="${OUT_DIR}/sdx-sdk-manifest.json"
+            gh release download "${SDX_RELEASE_TAG}" --repo deeplearning4j/deeplearning4j --pattern "sdx-sdk-manifest.json" --dir "${OUT_DIR}"
+            python3 - <<'PY' "${MANIFEST}" "${FLAVOR}" "${OUT_DIR}"
+          import json, os, sys
+          manifest_path, flavor, out_dir = sys.argv[1:4]
+          with open("mobile/android/accelerators.json", encoding="utf-8") as fh:
+              sel = json.load(fh)["variants"][flavor]["releaseSelector"]
+          with open(manifest_path, encoding="utf-8") as fh:
+              records = json.load(fh).get("artifacts", [])
+          matches = [
+              r for r in records
+              if r.get("component") == sel["component"]
+              and r.get("packageRole") == sel["packageRole"]
+              and r.get("platform") == sel["platform"]
+              and r.get("variant") == sel["variant"]
+          ]
+          if len(matches) != 1:
+              sys.exit(f"Expected 1 manifest record for {flavor}, found {len(matches)}")
+          rec = matches[0]
+          with open(os.path.join(out_dir, "selected.env"), "w", encoding="utf-8") as fh:
+              fh.write(f"SELECTED_FILE={rec['fileName']}\n")
+              fh.write(f"SELECTED_SHA256={rec['sha256']}\n")
+          PY
+            source "${OUT_DIR}/selected.env"
+            gh release download "${SDX_RELEASE_TAG}" --repo deeplearning4j/deeplearning4j --pattern "${SELECTED_FILE}" --dir "${OUT_DIR}"
+            mv "${OUT_DIR}/${SELECTED_FILE}" "${AAR_PATH}"
+            echo "${SELECTED_SHA256}  ${AAR_PATH}" | sha256sum -c -
+            AAR_KIND="release-provider"
+          else
+            case "${FLAVOR}" in
+              vulkan)   ARTIFACT="org.eclipse.deeplearning4j:nd4j-sdx:1.0.0-SNAPSHOT:aar:android-arm64-vulkan" ;;
+              hexagon)  ARTIFACT="org.eclipse.deeplearning4j:nd4j-sdx:1.0.0-SNAPSHOT:aar:android-arm64-hexagon" ;;
+              tensorG3) ARTIFACT="org.eclipse.deeplearning4j:nd4j-sdx:1.0.0-SNAPSHOT:aar:android-arm64-tensor-g3" ;;
+              tensorG5) ARTIFACT="org.eclipse.deeplearning4j:nd4j-sdx-litertlm:1.0.0-SNAPSHOT:aar:android-arm64-google-tensor-g5" ;;
+              *)        ARTIFACT="" ;;
+            esac
+            if [[ -n "${ARTIFACT}" ]]; then
+              SNAP_DIR="${OUT_DIR}/snap"
+              mkdir -p "${SNAP_DIR}"
+              if mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy \
+                -Dartifact="${ARTIFACT}" \
+                -DoutputDirectory="${SNAP_DIR}" \
+                -Dmdep.stripVersion=true \
+                -DremoteRepositories="central-snapshots::default::${DL4J_MAVEN_REPOSITORY_URL}"; then
+                FOUND_AAR="$(find "${SNAP_DIR}" -maxdepth 1 -name '*.aar' | head -n 1 || true)"
+                if [[ -n "${FOUND_AAR}" && -s "${FOUND_AAR}" ]]; then
+                  mv "${FOUND_AAR}" "${AAR_PATH}"
+                  AAR_KIND="release-provider"
+                  echo "Resolved verified SDX provider AAR from Central Snapshots: ${ARTIFACT}"
+                fi
+              fi
+            fi
+          fi
+
+          if [[ -s "${AAR_PATH}" ]]; then
+            echo "aar_path=${AAR_PATH}" >> "$GITHUB_OUTPUT"
+            echo "aar_sha256=$(sha256sum "${AAR_PATH}" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          else
+            echo "aar_path=" >> "$GITHUB_OUTPUT"
+            echo "aar_sha256=" >> "$GITHUB_OUTPUT"
+          fi
+          echo "aar_kind=${AAR_KIND}" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve SDX Android AOT SDK (libsdx_llm.so) & compile libjnisdx_llm.so
+        id: sdx_aot
+        if: matrix.flavor != 'remote'
+        shell: bash
+        env:
+          AAR_KIND: ${{ steps.sdx.outputs.aar_kind }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk_dir }}
+          EXISTING_JNI_DIR: ${{ steps.harness_jni.outputs.jni_dir }}
+        run: |
+          set -euo pipefail
+          STAGE_ROOT="${EXISTING_JNI_DIR:-${RUNNER_TEMP}/jniLibs}"
+          ABI_DIR="${STAGE_ROOT}/arm64-v8a"
+          OUT_DIR="${RUNNER_TEMP}/sdx-aot-sdk"
+          mkdir -p "${ABI_DIR}" "${OUT_DIR}"
+
+          SDK_ZIP=""
+          if mvn -B -ntp -U org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy \
+            -Dartifact="org.eclipse.deeplearning4j:sdx-aot:1.0.0-SNAPSHOT:zip:android-arm64" \
+            -DoutputDirectory="${OUT_DIR}" \
+            -Dmdep.stripVersion=true \
+            -DremoteRepositories="central-snapshots::default::${DL4J_MAVEN_REPOSITORY_URL}"; then
+            SDK_ZIP="$(find "${OUT_DIR}" -maxdepth 1 -name '*.zip' | head -n 1 || true)"
+          fi
+
+          if [[ -z "${SDK_ZIP}" || ! -s "${SDK_ZIP}" ]]; then
+            if [[ "${AAR_KIND}" == "release-provider" ]]; then
+              echo "ERROR: Required sdx-aot:android-arm64 SDK not found in ${DL4J_MAVEN_REPOSITORY_URL}" >&2
+              exit 1
+            fi
+            echo "jni_dir=${STAGE_ROOT}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          EXTRACT_DIR="${OUT_DIR}/extracted"
+          mkdir -p "${EXTRACT_DIR}"
+          unzip -oq "${SDK_ZIP}" -d "${EXTRACT_DIR}"
+          test -s "${EXTRACT_DIR}/include/sdx_llm_c.h"
+          test -s "${EXTRACT_DIR}/jni/arm64-v8a/libsdx_llm.so"
+          test -s "${EXTRACT_DIR}/metadata/cmake-owned-native-libraries.txt"
+
+          while IFS= read -r lib_name; do
+            [[ -n "${lib_name}" ]] || continue
+            case "${lib_name}" in
+              libjnitokenizers.so|libtokenizers_ffi.so|libtokenizers_wrapper.so) continue ;;
+            esac
+            cp -f "${EXTRACT_DIR}/jni/arm64-v8a/${lib_name}" "${ABI_DIR}/${lib_name}"
+          done < "${EXTRACT_DIR}/metadata/cmake-owned-native-libraries.txt"
+
+          TOOLCHAIN="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          CLANGXX="${TOOLCHAIN}/aarch64-linux-android28-clang++"
+          LLVM_NM="${TOOLCHAIN}/llvm-nm"
+          LLVM_READELF="${TOOLCHAIN}/llvm-readelf"
+
+          "${CLANGXX}" -shared -fPIC -O2 -std=c++17 -DANDROID \
+            -Wl,--no-undefined -Wl,--build-id=sha1 \
+            -Wl,-z,relro,-z,now -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 \
+            -Wl,-soname,libjnisdx_llm.so \
+            -I"${EXTRACT_DIR}/include" \
+            "mobile/android/app/src/main/cpp/sdx_llm_android_jni.cpp" \
+            "${ABI_DIR}/libsdx_llm.so" \
+            -o "${ABI_DIR}/libjnisdx_llm.so" -llog -ldl -lm
+
+          SYM_FILE="${OUT_DIR}/libjnisdx_llm.syms"
+          "${LLVM_NM}" -D --defined-only "${ABI_DIR}/libjnisdx_llm.so" > "${SYM_FILE}"
+          while IFS= read -r java_line; do
+            if [[ "${java_line}" =~ public[[:space:]]+static[[:space:]]+native[[:space:]]+[^[:space:]]+[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)\( ]]; then
+              grep -Fq "Java_ai_elthoria_mobile_model_SdxAndroidLlmNative_${BASH_REMATCH[1]}" "${SYM_FILE}" || {
+                echo "ERROR: libjnisdx_llm.so omitted JNI binding: ${BASH_REMATCH[1]}" >&2
+                exit 1
+              }
+            fi
+          done < "mobile/android/app/src/main/java/ai/elthoria/mobile/model/SdxAndroidLlmNative.java"
+
+          if "${LLVM_READELF}" -d "${ABI_DIR}/libjnisdx_llm.so" | grep -q 'Shared library: \[libjnijavacpp[.]so\]'; then
+            echo "ERROR: libjnisdx_llm.so must not depend on libjnijavacpp.so" >&2
+            exit 1
+          fi
+
+          if "${LLVM_READELF}" -d "${ABI_DIR}"/*.so 2>/dev/null | grep -Fq 'libc++_shared.so'; then
+            cp -f "${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" \
+              "${ABI_DIR}/libc++_shared.so"
+          fi
+
+          ls -lh "${ABI_DIR}"
+          echo "jni_dir=${STAGE_ROOT}" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests, assemble & audit Android APK (${{ matrix.flavor }})
+        id: gradle
+        working-directory: mobile/android
+        shell: bash
+        env:
+          FLAVOR: ${{ matrix.flavor }}
+          BUILD_TYPE: ${{ needs.plan.outputs.build_type }}
+          AAR_PATH: ${{ steps.sdx.outputs.aar_path || '' }}
+          AAR_KIND: ${{ matrix.flavor == 'remote' && 'remote' || (steps.sdx.outputs.aar_kind || 'compile-only') }}
+          JNI_DIR: ${{ steps.sdx_aot.outputs.jni_dir || steps.harness_jni.outputs.jni_dir || '' }}
+          APK_BUILD_ID: ${{ github.run_number }}-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          case "${FLAVOR}" in
+            remote)   FLAVOR_CAP="Remote";   AAR_PROP="" ;;
+            vulkan)   FLAVOR_CAP="Vulkan";   AAR_PROP="${AAR_PATH:+-PsdxVulkanAar=${AAR_PATH}}" ;;
+            hexagon)  FLAVOR_CAP="Hexagon";  AAR_PROP="${AAR_PATH:+-PsdxHexagonAar=${AAR_PATH}}" ;;
+            tensorG3) FLAVOR_CAP="TensorG3"; AAR_PROP="${AAR_PATH:+-PsdxTensorG3Aar=${AAR_PATH}}" ;;
+            tensorG5) FLAVOR_CAP="TensorG5"; AAR_PROP="${AAR_PATH:+-PsdxTensorG5Aar=${AAR_PATH}}" ;;
+          esac
+          BUILD_CAP="$(echo "${BUILD_TYPE}" | awk '{print toupper(substr($0,1,1)) tolower(substr($0,2))}')"
+          APK_VERSION_CODE="$(date -u +%s)"
+
+          GRADLE_ARGS=(
+            --no-daemon
+            --stacktrace
+            "-PapkBuildId=${APK_BUILD_ID}"
+            "-PapkVersionCode=${APK_VERSION_CODE}"
+            "-PsdxAarKind=${AAR_KIND}"
+          )
+          [[ -n "${AAR_PROP}" ]] && GRADLE_ARGS+=("${AAR_PROP}")
+          [[ -n "${JNI_DIR}" && "${FLAVOR}" != "remote" ]] && GRADLE_ARGS+=("-PelthoriaJniLibsDir=${JNI_DIR}")
+
+          ./gradlew ":app:test${FLAVOR_CAP}DebugUnitTest" ":app:assemble${FLAVOR_CAP}${BUILD_CAP}" "${GRADLE_ARGS[@]}"
+
+          APK_FILE="$(find "app/build/outputs/apk/${FLAVOR}/${BUILD_TYPE}" -maxdepth 1 -name '*.apk' | head -n 1)"
+          test -s "${APK_FILE}"
+          APK_ENTRIES="$(unzip -Z1 "${APK_FILE}")"
+
+          if [[ "${FLAVOR}" == "remote" ]]; then
+            for forbidden in libsdx_llm.so libjnisdx_llm.so libnd4jvulkan.so libnd4jnnapi.so libnd4jhexagon.so liblitert-lm.so; do
+              if grep -Fq "lib/arm64-v8a/${forbidden}" <<< "${APK_ENTRIES}"; then
+                echo "ERROR: remote APK leaked forbidden local binary: ${forbidden}" >&2
+                exit 1
+              fi
+            done
+          elif [[ "${AAR_KIND}" == "release-provider" ]]; then
+            REQUIRED=(libsdx_llm.so libjnisdx_llm.so libnd4jcpu.so libjnind4jcpu.so libopenblas.so libjnijavacpp.so libomp.so)
+            case "${FLAVOR}" in
+              vulkan)   REQUIRED+=(libnd4jvulkan.so libjnisdx.so libjnitokenizers.so libtokenizers_wrapper.so libtokenizers_ffi.so) ;;
+              tensorG3) REQUIRED+=(libnd4jnnapi.so libarm_compute.so libjnisdx.so libjnitokenizers.so libtokenizers_wrapper.so libtokenizers_ffi.so) ;;
+              hexagon)  REQUIRED+=(libnd4jhexagon.so libsdx_hexagon_runtime_skel.so libjnisdx.so libjnitokenizers.so libtokenizers_wrapper.so libtokenizers_ffi.so) ;;
+              tensorG5) REQUIRED+=(liblitert-lm.so libLiteRtDispatch_GoogleTensor.so libGemmaModelConstraintProvider.so) ;;
+            esac
+            for req in "${REQUIRED[@]}"; do
+              grep -Fxq "lib/arm64-v8a/${req}" <<< "${APK_ENTRIES}" || {
+                echo "ERROR: Missing required SDX native library in ${FLAVOR} APK: lib/arm64-v8a/${req}" >&2
+                exit 1
+              }
+            done
+          fi
+          echo "Verified arm64-v8a native libraries inside ${APK_FILE}:"
+          grep '^lib/arm64-v8a/' <<< "${APK_ENTRIES}" || echo "(none — lightweight remote APK)"
+          echo "apk_file=mobile/android/${APK_FILE}" >> "$GITHUB_OUTPUT"
+          echo "aar_kind=${AAR_KIND}" >> "$GITHUB_OUTPUT"
+
+      - name: Sign APK when keystore secret is configured
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APK_FILE: ${{ steps.gradle.outputs.apk_file }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+            exit 0
+          fi
+          KEYSTORE="${RUNNER_TEMP}/android-signing.keystore"
+          trap 'rm -f "${KEYSTORE}"' EXIT
+          echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE}"
+          APKSIGNER="$(find "${ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "${APKSIGNER}" sign --ks "${KEYSTORE}" --ks-pass "pass:${ANDROID_KEYSTORE_PASSWORD}" \
+            --ks-key-alias "${ANDROID_KEY_ALIAS}" --key-pass "pass:${ANDROID_KEY_PASSWORD}" "${APK_FILE}"
+          "${APKSIGNER}" verify --verbose "${APK_FILE}"
+
+      - name: Stage APK and SHA-256 checksum
+        id: stage
+        shell: bash
+        env:
+          APK_FILE: ${{ steps.gradle.outputs.apk_file }}
+          FLAVOR: ${{ matrix.flavor }}
+          BUILD_TYPE: ${{ needs.plan.outputs.build_type }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          AAR_KIND: ${{ steps.gradle.outputs.aar_kind }}
+        run: |
+          set -euo pipefail
+          STAGE_DIR="${RUNNER_TEMP}/android-dist"
+          mkdir -p "${STAGE_DIR}"
+          if [[ "${FLAVOR}" == "remote" ]]; then
+            OUT_NAME="elthoria-mobile-${VERSION}-android-remote-${BUILD_TYPE}.apk"
+          else
+            OUT_NAME="elthoria-mobile-${VERSION}-android-${FLAVOR}-${BUILD_TYPE}-${AAR_KIND}.apk"
+          fi
+          cp "${APK_FILE}" "${STAGE_DIR}/${OUT_NAME}"
+          (cd "${STAGE_DIR}" && sha256sum "${OUT_NAME}" > "${OUT_NAME}.sha256" && sha256sum -c "${OUT_NAME}.sha256")
+          echo "stage_dir=${STAGE_DIR}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=elthoria-mobile-android-${FLAVOR}-${BUILD_TYPE}-${AAR_KIND}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.stage.outputs.artifact_name }}
+          path: ${{ steps.stage.outputs.stage_dir }}/*
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload Android unit test reports
+        if: always() && (failure() || inputs.uploadTestReports != false)
+        uses: actions/upload-artifact@v4
+        with:
+          name: elthoria-mobile-android-tests-${{ matrix.flavor }}
+          path: mobile/android/app/build/test-results/
+          retention-days: 7
+          if-no-files-found: ignore

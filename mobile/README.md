@@ -1,40 +1,37 @@
 # Elthoria Mobile Apps (Android & iOS)
 
-Native mobile apps for **offline, on-device AI Game Mastering**, porting Kompile's proven `kompile-chat-local` SDX AOT local model execution stack directly onto Elthoria's embedded GraalVM 21 mobile AOT harness (`elthoria-mobile-aot`).
+Native mobile apps mirroring Kompile's `kompile-chat-local` classifier distribution and local SDX AOT model execution stack on top of Elthoria's embedded GraalVM 21 mobile AOT harness (`elthoria-mobile-aot`).
 
-## Architecture
+## Release Classifier Matrix (Mirrors Kompile)
 
-| Layer | Android (`mobile/android/`) | iOS (`mobile/ios/`) |
-|---|---|---|
-| **Local LLM / VLM / Audio** | Kompile SDX C ABI v2 (`libsdx_llm.so` + zero-JavaCPP `libjnisdx_llm.so`) | Kompile SDX C ABI v2 (`SdxLlm.xcframework`) |
-| **Hardware Flavors / Profiles** | `vulkan`, `hexagon`, `tensorG3`, `tensorG5` (`accelerators.json`) | `ios-arm64-metal` (Metal / CoreML-ANE) |
-| **Single-Isolate Threading** | `SdxOwnerThreadLifecycle` (1 dedicated OS thread per isolate) | `SdxAffineExecutor` (`Foundation.Thread` + `NSCondition`, no GCD) |
-| **Caching & Telemetry** | Persistent device compile cache, 512 MB disk KV prefix cache, `ND4J_SDX_LIVE_PHASE_FILE` | Persistent Metal compile cache, 512 MB disk KV prefix cache, `ND4J_SDX_LIVE_PHASE_FILE` |
-| **Embedded Elthoria Harness** | `libelthoria_harness_android.so` + `libjnielthoria_harness.so` (`emh_*` C ABI) | `ElthoriaHarness.xcframework` (`emh_*` C ABI) |
-| **GM Tool Loop** | `ElthoriaLocalGmEngine` (multi-round structured tool calls + protocol retry) | `ElthoriaLocalGmEngine` (multi-round structured tool calls + protocol retry) |
-| **UI** | Jetpack Compose Material 3 (`GM Chat`, `World & Graph`, `5-ft Board`, `Local Model`) | SwiftUI (`GM Chat`, `World & Graph`, `5-ft Board`, `Local Model`) |
+| Classifier | Platform | Bundled Native Binaries | Use Case |
+|---|---|---|---|
+| `android-remote` | Android arm64 | **None** (small remote-only APK) | Lightweight client connecting to a remote Elthoria / Kompile server |
+| `android-vulkan` | Android arm64 | `libsdx_llm.so`, `libjnisdx_llm.so`, `libnd4jvulkan.so`, `libjnisdx.so`, tokenizers, `libelthoria_harness_android.so` | Offline local LLM/VLM on any Android Vulkan GPU |
+| `android-tensorG3` | Android arm64 | `libsdx_llm.so`, `libjnisdx_llm.so`, `libnd4jnnapi.so`, `libarm_compute.so`, `libjnisdx.so`, tokenizers, `libelthoria_harness_android.so` | Offline local LLM/VLM pinned to Pixel Tensor G3 Edge TPU / NNAPI accelerator |
+| `android-hexagon` | Android arm64 | `libsdx_llm.so`, `libjnisdx_llm.so`, `libnd4jhexagon.so`, `libsdx_hexagon_runtime_skel.so`, `libjnisdx.so`, tokenizers, `libelthoria_harness_android.so` | Offline local LLM/VLM on Qualcomm Snapdragon Hexagon HTP |
+| `android-tensorG5` | Android arm64 | `libsdx_llm.so`, `libjnisdx_llm.so`, `liblitert-lm.so`, `libLiteRtDispatch_GoogleTensor.so`, `libGemmaModelConstraintProvider.so`, `libelthoria_harness_android.so` | Offline local LLM/VLM on Pixel Tensor G5 NPU (LiteRT-LM) |
+| `ios-ios-arm64-metal` | iOS arm64 | `SdxLlm.xcframework` (Metal/CoreML-ANE) + `ElthoriaHarness.xcframework` | Offline local LLM/VLM on iPhone / iPad Apple Silicon |
 
-## Android Quickstart
+## Features (Full Kompile Parity)
+
+- **Dual Inference Router:** `remote` flavor talks to any Elthoria/Kompile server (`/v1/chat/completions` with tools); accelerator flavors run 100% offline via SDX AOT (`.sdz` bundles + on-device `.gguf`/`.ggml` preparation) and can also switch to a remote server.
+- **Model Acquisition:** Built-in HuggingFace GGUF catalog & custom repo browser with resumable HTTP Range downloads, companion `tokenizer.json`/`config.json` fetching, SHA-256 verification, Android SAF file picker import, and LAN Kompile Model Staging (`/download?target=<SDX_TARGET_PROFILE>&artifact=model`) handoff.
+- **Local Execution & Diagnostics:** Single-OS-thread isolate ownership (`SdxOwnerThreadLifecycle` / `SdxAffineExecutor`), persistent device compile cache + 512 MB disk KV prefix cache, `ND4J_SDX_LIVE_PHASE_FILE` live phase badges, RAM preflight (`ModelPreparationMemoryPreflight`), Foreground Service (`ElthoriaGenerationForegroundService`), Native Runtime Health Inspector, and storage cache management.
+- **Embedded Elthoria AOT Harness:** World sim, Kompile `GraphQueryEngine`, OWL-RL health, bot world-state hooks, tactical combat advisor, solo fate oracle, and 5-ft square tabletop battlemap tracking (`board.*`).
+
+## Build & Verify All Android Classifiers Locally
 
 ```bash
-# 1. Build Elthoria's Android arm64-v8a AOT harness (or reuse existing target/)
-./elthoria-mobile-aot/build-android-ndk.sh
+# Build & audit all 5 flavors (remote, vulkan, tensorG3, hexagon, tensorG5) with real bundled SDX binaries:
+bash mobile/android/tools/build-elthoria-mobile-apks.sh --flavors all --version 0.1.9
 
-# 2. Stage libelthoria_harness_android.so and build 16 KiB-aligned libjnielthoria_harness.so
-#    (Optionally pass --sdx-llm-so /path/to/libsdx_llm.so to also build libjnisdx_llm.so)
-ANDROID_NDK=$ANDROID_HOME/ndk/28.1.13356709 ./mobile/android/stage-native-libs.sh
-
-# 3. Run host JVM unit tests & assemble an accelerator-flavored APK
-#    Optionally pass -PsdxVulkanAar=/path/to/sdx-runtime-android-arm64-vulkan.aar
-./mobile/android/gradlew -p mobile/android :app:testVulkanDebugUnitTest :app:assembleVulkanDebug
+# Or build just remote + vulkan + tensorG3:
+bash mobile/android/tools/build-elthoria-mobile-apks.sh --flavors remote,vulkan,tensorG3
 ```
 
-Available Android Gradle flavors:
-- `vulkanDebug` / `vulkanRelease` (`android-arm64-vulkan`, universal Vulkan GPU)
-- `hexagonDebug` / `hexagonRelease` (`android-arm64-hexagon-htp`, Snapdragon QNN/HTP)
-- `tensorG3Debug` / `tensorG3Release` (`android-arm64-nnapi-accelerator`, Pixel Tensor G3)
-- `tensorG5Debug` / `tensorG5Release` (`android-arm64-google-tensor-g5`, Pixel Tensor G5)
+Outputs verified APKs and `.sha256` sidecars under `mobile/android/build/offline-dist/`.
 
-## iOS Quickstart
+## iOS Build
 
-See [mobile/ios/README.md](ios/README.md) for XcodeGen + `ElthoriaHarness.xcframework` / `SdxLlm.xcframework` build steps.
+See [mobile/ios/README.md](ios/README.md) and [.github/workflows/build-elthoria-mobile-ios.yml](../.github/workflows/build-elthoria-mobile-ios.yml).
