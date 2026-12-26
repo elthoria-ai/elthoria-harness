@@ -1,0 +1,67 @@
+{
+  "formatVersion": 1,
+  "application": "ai.elthoria.mobile",
+  "offlineOnly": true,
+  "variants": {
+    "vulkan": {
+      "gradleFlavor": "vulkan",
+      "minSdk": 28,
+      "apkTask": ":app:assembleVulkanDebug",
+      "runtimeAar": "sdx-runtime-android-arm64-vulkan.aar",
+      "runtimeEnv": "SDX_VULKAN_AAR",
+      "targetProfile": "android-arm64-vulkan",
+      "modelFormats": [".sdz", ".gguf", ".ggml"],
+      "requiredNativeLibraries": [
+        "libsdx_llm.so",
+        "libjnisdx_llm.so",
+        "libelthoria_harness_android.so",
+        "libjnielthoria_harness.so"
+      ]
+    },
+    "hexagon": {
+      "gradleFlavor": "hexagon",
+      "minSdk": 28,
+      "apkTask": ":app:assembleHexagonDebug",
+      "runtimeAar": "sdx-runtime-android-arm64-hexagon.aar",
+      "runtimeEnv": "SDX_HEXAGON_AAR",
+      "targetProfile": "android-arm64-hexagon-htp",
+      "modelFormats": [".sdz", ".gguf", ".ggml"],
+      "requiredNativeLibraries": [
+        "libsdx_llm.so",
+        "libjnisdx_llm.so",
+        "libelthoria_harness_android.so",
+        "libjnielthoria_harness.so"
+      ]
+    },
+    "tensorG3": {
+      "gradleFlavor": "tensorG3",
+      "minSdk": 31,
+      "apkTask": ":app:assembleTensorG3Debug",
+      "runtimeAar": "sdx-runtime-android-arm64-tensor-g3.aar",
+      "runtimeEnv": "SDX_TENSOR_G3_AAR",
+      "targetProfile": "android-arm64-nnapi-accelerator",
+      "modelFormats": [".sdz", ".gguf", ".ggml"],
+      "requiredNativeLibraries": [
+        "libsdx_llm.so",
+        "libjnisdx_llm.so",
+        "libelthoria_harness_android.so",
+        "libjnielthoria_harness.so"
+      ]
+    },
+    "tensorG5": {
+      "gradleFlavor": "tensorG5",
+      "minSdk": 28,
+      "apkTask": ":app:assembleTensorG5Debug",
+      "runtimeAar": "sdx-chat-runtime-android-arm64-google-tensor-g5.aar",
+      "runtimeEnv": "SDX_TENSOR_G5_AAR",
+      "targetProfile": "android-arm64-google-tensor-g5",
+      "modelFormats": [".sdz", ".gguf", ".ggml"],
+      "requiredNativeLibraries": [
+        "libsdx_llm.so",
+        "libjnisdx_llm.so",
+        "libelthoria_harness_android.so",
+        "libjnielthoria_harness.so"
+      ]
+    }
+  }
+}

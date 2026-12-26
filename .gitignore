@@ -73,3 +73,15 @@ __pycache__/
 *.onnx
 # Kompile runtime credentials
 config/channel-admin.token
+
+# Mobile app local build outputs, staged native libraries, and IDE state
+mobile/android/.gradle/
+mobile/android/.kotlin/
+mobile/android/local.properties
+mobile/android/app/build/
+mobile/android/app/src/main/jniLibs/
+mobile/android/app/libs/
+mobile/ios/Frameworks/
+mobile/ios/*.xcodeproj/
+*.sdz
+

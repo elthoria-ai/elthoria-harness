@@ -252,6 +252,10 @@ bash elthoria-mobile-aot/build-ios-xcframework.sh \
 
 Releases publish `elthoria-mobile-aot-<version>-android-arm64.zip` and `elthoria-mobile-aot-<version>-ios-arm64.xcframework.zip` alongside their `.sha256` checksums.
 
+### Native Mobile Apps with Local SDX Model Execution (`mobile/`)
+
+`mobile/android/` (Jetpack Compose + Kotlin + direct zero-JavaCPP JNI) and `mobile/ios/` (SwiftUI + XcodeGen) port Kompile's proven `kompile-chat-local` SDX AOT local model execution stack (`libsdx_llm.so` across `vulkan`/`hexagon`/`tensorG3`/`tensorG5` on Android, `SdxLlm.xcframework` Metal/CoreML-ANE on iOS) directly onto `elthoria-mobile-aot` for completely offline AI Game Mastering, Kompile graph reasoning, and 5-ft square battlemap tracking. See [mobile/README.md](mobile/README.md).
+
 ---
 
 ## MCP launcher, optional downstream game composition & `.kspin`

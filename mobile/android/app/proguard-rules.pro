@@ -1,0 +1,3 @@
+-keep class ai.elthoria.mobile.model.SdxAndroidLlmNative { *; }
+-keep class ai.elthoria.mobile.model.SdxAndroidLlmNative$* { *; }
+-keep class ai.elthoria.mobile.harness.ElthoriaHarnessNative { *; }
