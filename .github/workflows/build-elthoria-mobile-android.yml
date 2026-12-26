@@ -222,7 +222,7 @@ jobs:
         if: matrix.flavor != 'remote' && needs.plan.outputs.needs_harness_aot == 'true'
         uses: actions/download-artifact@v4
         with:
-          name: elthoria-mobile-aot-android-arm64
+          name: elthoria-mobile-aot-${{ needs.plan.outputs.version }}-android-arm64
           path: ${{ runner.temp }}/elthoria-aot-android
 
       - name: Stage Elthoria AOT harness + compile libjnielthoria_harness.so

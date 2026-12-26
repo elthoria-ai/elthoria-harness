@@ -147,7 +147,7 @@ jobs:
         if: needs.plan.outputs.embed_harness_aot == 'true'
         uses: actions/download-artifact@v4
         with:
-          name: elthoria-mobile-aot-ios-arm64-xcframework
+          name: elthoria-mobile-aot-${{ needs.plan.outputs.version }}-ios-arm64
           path: ${{ runner.temp }}/ios-aot-harness
 
       - name: Stage ElthoriaHarness.xcframework & sdx-llm-ios.xcframework
