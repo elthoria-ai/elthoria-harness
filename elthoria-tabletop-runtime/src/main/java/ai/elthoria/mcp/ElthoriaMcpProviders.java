@@ -51,6 +51,7 @@ public class ElthoriaMcpProviders implements McpToolProvider, McpResourceProvide
             HexMcpTools hexTools,
             HexBoardMcpTools hexBoardTools,
             TacticalBoardMcpTools tacticalBoardTools,
+            BoardVisionMcpTools boardVisionTools,
             KompileRagMcpTools kompileRagTools,
             EncounterGenerationMcpTools encounterGenTools,
             SessionContextMcpTools sessionContextTools,
@@ -92,6 +93,7 @@ public class ElthoriaMcpProviders implements McpToolProvider, McpResourceProvide
         toolSuppliers.add(hexTools::getToolSpecifications);
         toolSuppliers.add(hexBoardTools::getToolSpecifications);
         toolSuppliers.add(tacticalBoardTools::getToolSpecifications);
+        toolSuppliers.add(boardVisionTools::getToolSpecifications);
         toolSuppliers.add(kompileRagTools::getToolSpecifications);
         toolSuppliers.add(encounterGenTools::getToolSpecifications);
         toolSuppliers.add(sessionContextTools::getToolSpecifications);

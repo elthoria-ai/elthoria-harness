@@ -206,7 +206,7 @@ class ElthoriaFullSpinArchiveTest(unittest.TestCase):
         self.assertEqual(self.archive.read('prompt.md').decode(), role.split('\n---\n', 1)[1])
         self.assertGreater(len(self.archive.read('prompt.md')), 5000)
         policy = self.value(prefix + 'product-chat-policy.json')
-        self.assertEqual(len(policy['nativeTools']), 14)
+        self.assertEqual(len(policy['nativeTools']), 18)
         self.assertEqual(policy['role'], 'elthoria-gm')
         self.assertEqual(self.value(prefix + 'product-mcp.json')['mcpServers']['elthoria']['excludeTools'], ['elthoria_chat'])
 

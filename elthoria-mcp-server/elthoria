@@ -485,6 +485,7 @@ prepare_harness() {
     sync_harness_file ".kompile/skills/elthoria-recap.md"
     sync_harness_file ".kompile/skills/elthoria-rules.md"
     sync_harness_file ".kompile/skills/elthoria-content.md"
+    sync_harness_file ".kompile/skills/elthoria-board-watch.md"
     sync_harness_file ".kompile/agents/elthoria-discord-gm.md"
     sync_harness_file "AGENTS.md"
 
@@ -1212,6 +1213,7 @@ PY
             && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-recap.md" ] \
             && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-rules.md" ] \
             && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-content.md" ] \
+            && [ -f "$HARNESS_TEMPLATE/.kompile/skills/elthoria-board-watch.md" ] \
             && [ -f "$HARNESS_TEMPLATE/.kompile/agents/elthoria-discord-gm.md" ] \
             && [ -f "$HARNESS_TEMPLATE/AGENTS.md" ]; then
         echo "Harness templates:     OK"

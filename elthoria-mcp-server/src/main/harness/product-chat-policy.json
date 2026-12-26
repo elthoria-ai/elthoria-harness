@@ -20,7 +20,11 @@
     "knowledge_search",
     "rag_search",
     "graph_search",
-    "graph_reasoning_query"
+    "graph_reasoning_query",
+    "computer",
+    "phone",
+    "browser",
+    "dictation"
   ],
   "nativeActionPolicy": "elthoria.content.v1",
   "mcpServers": ["elthoria"],

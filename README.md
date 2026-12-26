@@ -105,6 +105,7 @@ Inside chat, invoke the packaged play skills whenever you want structured turn o
 - `/elthoria-recap` — generate a player-safe recap grounded in journal entries and world chronology
 - `/elthoria-rules` — look up exact rules across typed Elthoria records and local Kompile search/graph tools
 - `/elthoria-content` — run the guarded PDF Content Workbench (inspect, parse via Kompile `pipeline`, review, publish, and import verified Pathfinder 1e roll tables)
+- `/elthoria-board-watch` — track a physical tabletop battlemat (webcam/phone/OBS) or VTT window via Kompile `computer`/`phone`/`browser`/`dictation` + VLMs, calibrate 5 ft = 1 square homography, identify minis, reconcile moves against combat or roleplay rules, and record the session beat
 
 ### 3. Add user-owned rulebooks & lore to the unified local knowledge base
 

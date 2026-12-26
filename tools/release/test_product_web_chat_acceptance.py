@@ -353,7 +353,7 @@ class ProductWebChatAcceptance(unittest.TestCase):
             policy = json.loads(profile.read_text())
             self.assertEqual((policy["id"], policy["role"], policy["mcpConfigFile"]), ("elthoria-play", "elthoria-gm", "product-mcp.json"))
             self.assertEqual(set(policy["nativeTools"]), NATIVE_TOOLS)
-            self.assertEqual(len(policy["nativeTools"]), 14)
+            self.assertEqual(len(policy["nativeTools"]), 18)
             self.assertEqual(policy["nativeActionPolicy"], "elthoria.content.v1")
             # Source product-chat-policy.json stays channel-free; build-dist.sh injects `channels`
             # from product-chat-channels.json when the targeted Kompile supports product channels.

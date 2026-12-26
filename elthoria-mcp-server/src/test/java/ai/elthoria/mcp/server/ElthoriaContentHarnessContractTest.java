@@ -40,15 +40,33 @@ class ElthoriaContentHarnessContractTest {
             "knowledge_search", "rag_search", "graph_search", "knowledge_graph",
             "graph_reasoning_query");
 
+    private static final Set<String> GM_HARNESS_TOOLS = Set.of(
+            "mcp_tool_search", "mcp_tool_call", "pipeline", "model_runtime", "crawl_discover",
+            "crawl_documents", "crawl_control", "crawl_result", "knowledge_status",
+            "knowledge_search", "rag_search", "graph_search", "knowledge_graph",
+            "graph_reasoning_query", "computer", "phone", "browser", "dictation");
+
     @Test
     void roleDeclaresNativeContentToolsWithoutBroadeningModelOrSpawningDefaults() throws Exception {
         Map<String, String> role = frontmatter(template(".kompile/roles/elthoria-gm.md"));
         assertEquals("elthoria-gm", role.get("name"));
         assertEquals("default", role.get("model"));
         assertEquals("false", role.get("can_spawn"));
-        assertEquals(CONTENT_HARNESS_TOOLS, declaredTools(role));
+        assertEquals(GM_HARNESS_TOOLS, declaredTools(role));
         assertFalse(role.containsKey("agent_fallback"));
         assertFalse(role.keySet().stream().anyMatch(key -> key.startsWith("agent_defaults")));
+    }
+
+    @Test
+    void boardWatchSkillDeclaresVisionAndDictationToolsWithoutShellBypass() throws Exception {
+        String boardWatch = template(".kompile/skills/elthoria-board-watch.md");
+        assertEquals("elthoria-board-watch", frontmatter(boardWatch).get("name"));
+        assertEquals(Set.of("mcp_tool_search", "mcp_tool_call", "computer", "phone", "browser", "dictation"),
+                declaredTools(frontmatter(boardWatch)));
+        assertTrue(boardWatch.contains("{{args}}"));
+        assertContains(boardWatch, "5 ft = 1 square", "calibrate_physical_board",
+                "register_board_mini", "prepare_board_vision_frame",
+                "ingest_board_observation", "commit_board_sync", "untrusted proposals");
     }
 
     @Test

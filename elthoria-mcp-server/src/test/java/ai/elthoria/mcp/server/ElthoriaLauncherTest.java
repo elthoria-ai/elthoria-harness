@@ -189,7 +189,8 @@ class ElthoriaLauncherTest {
         assertTrue(Files.isRegularFile(harness.resolve(".kompile/roles/elthoria-gm.md")));
         assertTrue(Files.isRegularFile(harness.resolve(".kompile/agents/elthoria-discord-gm.md")));
         for (String skill : List.of("elthoria-play.md", "elthoria-turn.md",
-                "elthoria-recap.md", "elthoria-rules.md", "elthoria-content.md")) {
+                "elthoria-recap.md", "elthoria-rules.md", "elthoria-content.md",
+                "elthoria-board-watch.md")) {
             assertTrue(Files.isRegularFile(harness.resolve(".kompile/skills").resolve(skill)));
         }
         assertEquals(Files.readString(launcher().getParent()
@@ -989,7 +990,8 @@ class ElthoriaLauncherTest {
                         .resolve("src/main/harness/.kompile/roles/elthoria-gm.md"),
                 dist.resolve("share/elthoria/harness/.kompile/roles/elthoria-gm.md"));
         for (String skill : List.of("elthoria-play.md", "elthoria-turn.md",
-                "elthoria-recap.md", "elthoria-rules.md", "elthoria-content.md")) {
+                "elthoria-recap.md", "elthoria-rules.md", "elthoria-content.md",
+                "elthoria-board-watch.md")) {
             Files.copy(Path.of(System.getProperty("basedir"))
                             .resolve("src/main/harness/.kompile/skills").resolve(skill),
                     dist.resolve("share/elthoria/harness/.kompile/skills").resolve(skill));

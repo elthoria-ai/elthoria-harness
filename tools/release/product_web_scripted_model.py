@@ -78,7 +78,7 @@ def parser_profile():
         "maxPages": 1, "maxResponseChars": 16000, "timeoutMinutes": 1}
 NATIVE_TOOLS = frozenset({"mcp_tool_search", "mcp_tool_call", "pipeline", "model_runtime", "crawl_discover",
     "crawl_documents", "crawl_control", "crawl_result", "knowledge_graph", "knowledge_status", "knowledge_search",
-    "rag_search", "graph_search", "graph_reasoning_query"})
+    "rag_search", "graph_search", "graph_reasoning_query", "computer", "phone", "browser", "dictation"})
 ESCAPE_TOOLS = frozenset({"bash", "write", "edit", "task", "process", "crawl_source", "model_import",
     "activate_tools", "judge_control", "enforcer_config", "project_config"})
 
