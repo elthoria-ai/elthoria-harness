@@ -274,7 +274,7 @@ public final class SdxLlmService: LocalChatModelProtocol, @unchecked Sendable {
             }
             defer { if let p = outPtr { sdxLlmFree(rt, p) } }
             guard status == SDX_LLM_STATUS_OK, let p = outPtr else {
-                throw NSError(domain: "ElthoriaSdx", code: Int(status), userInfo: [NSLocalizedDescriptionKey: "sdxLlmRenderChatPrompt failed (\(status))"])
+                throw NSError(domain: "ElthoriaSdx", code: Int(status.rawValue), userInfo: [NSLocalizedDescriptionKey: "sdxLlmRenderChatPrompt failed (\(status.rawValue))"])
             }
             return String(cString: p)
             #else
@@ -317,9 +317,9 @@ public final class SdxLlmService: LocalChatModelProtocol, @unchecked Sendable {
                         defer { if let p = outPtr { sdxLlmFree(rt, p) } }
                         let text = outPtr.map { String(cString: $0) } ?? ""
                         if !text.isEmpty { onChunk(text) }
-                        let cancelled = status == SDX_LLM_STATUS_CANCELLED || self.isCancelled() || shouldCancel()
+                        let cancelled = status.rawValue == 5 || self.isCancelled() || shouldCancel()
                         if !cancelled && status != SDX_LLM_STATUS_OK {
-                            throw NSError(domain: "ElthoriaSdx", code: Int(status), userInfo: [NSLocalizedDescriptionKey: "sdxLlmGenerateStreaming failed (\(status))"])
+                            throw NSError(domain: "ElthoriaSdx", code: Int(status.rawValue), userInfo: [NSLocalizedDescriptionKey: "sdxLlmGenerateStreaming failed (\(status.rawValue))"])
                         }
                         return LocalGenerationOutput(text: text, cancelled: cancelled, tokensPerSecond: nil)
                         #else
@@ -348,7 +348,7 @@ public final class SdxLlmService: LocalChatModelProtocol, @unchecked Sendable {
             }
             defer { if let p = outPtr { sdxLlmFree(rt, p) } }
             guard status == SDX_LLM_STATUS_OK, let p = outPtr else {
-                throw NSError(domain: "ElthoriaSdx", code: Int(status), userInfo: [NSLocalizedDescriptionKey: "sdxLlmParseChatResult failed (\(status))"])
+                throw NSError(domain: "ElthoriaSdx", code: Int(status.rawValue), userInfo: [NSLocalizedDescriptionKey: "sdxLlmParseChatResult failed (\(status.rawValue))"])
             }
             return String(cString: p)
             #else
