@@ -98,6 +98,42 @@ class ElthoriaMobileEngineTest {
                             + "{\"id\":\"guard\",\"label\":\"Defensive Stance\",\"expectedDamage\":0.1,\"allyProtection\":0.7,\"exposureRisk\":0.1}]}");
             assertTrue(combat.path("ok").asBoolean(), combat.toString());
             assertFalse(combat.path("data").path("selectedId").asText().isBlank());
+
+            // On-device 5-ft square board calibration, pixel projection, combat speed check, and world-sim sync
+            JsonNode board = call(engine, "board.create",
+                    "{\"boardId\":\"tavern-1\",\"width\":8,\"height\":6,\"worldId\":\"amber-vale\","
+                            + "\"subjects\":[{\"id\":\"pc-1\",\"kind\":\"CHARACTER\",\"name\":\"Duke Arven Voss\",\"x\":1,\"y\":1,\"speedFeet\":30}]}");
+            assertTrue(board.path("ok").asBoolean(), board.toString());
+
+            JsonNode cal = call(engine, "board.calibrate",
+                    "{\"boardId\":\"tavern-1\",\"sourceKind\":\"MOBILE_PHONE\",\"feetPerCell\":5,"
+                            + "\"corners\":[{\"x\":0,\"y\":0},{\"x\":800,\"y\":0},{\"x\":800,\"y\":600},{\"x\":0,\"y\":600}]}");
+            assertTrue(cal.path("ok").asBoolean(), cal.toString());
+
+            JsonNode mini = call(engine, "board.mini.register",
+                    "{\"boardId\":\"tavern-1\",\"miniId\":\"mini-voss\",\"subjectId\":\"pc-1\",\"baseColor\":\"blue\","
+                            + "\"baseTag\":\"V1\",\"worldSimEntityId\":\"" + agentId + "\"}");
+            assertTrue(mini.path("ok").asBoolean(), mini.toString());
+
+            // Pixel (450, 150) -> cell (4,1) -> 15 ft legal move
+            JsonNode obsBoard = call(engine, "board.observe",
+                    "{\"boardId\":\"tavern-1\",\"mode\":\"COMBAT\",\"replayFrameId\":\"mobile-f01\","
+                            + "\"playerUtterance\":\"I advance 15 feet across the tavern\","
+                            + "\"occupants\":[{\"pixelX\":450,\"pixelY\":150,\"baseTag\":\"V1\",\"confidence\":0.94}]}");
+            assertTrue(obsBoard.path("ok").asBoolean(), obsBoard.toString());
+            assertTrue(obsBoard.path("data").path("autoCommitEligible").asBoolean());
+            assertEquals(15, obsBoard.path("data").path("deltas").get(0).path("distanceFeet").asInt());
+
+            String proposalId = obsBoard.path("data").path("proposalId").asText();
+            JsonNode commitBoard = call(engine, "board.commit",
+                    "{\"boardId\":\"tavern-1\",\"proposalId\":\"" + proposalId + "\",\"syncWorldSim\":true}");
+            assertTrue(commitBoard.path("ok").asBoolean(), commitBoard.toString());
+            assertEquals(1, commitBoard.path("data").path("applied").size());
+            assertEquals(1, commitBoard.path("data").path("worldSimObservationsCommitted").asInt());
+
+            JsonNode boardLog = call(engine, "board.session_log", "{\"boardId\":\"tavern-1\"}");
+            assertTrue(boardLog.path("ok").asBoolean(), boardLog.toString());
+            assertEquals(1, boardLog.path("data").path("entries").size());
         }
 
         // Verify disk persistence survives engine restart (mobile isolate tear-down/re-init)

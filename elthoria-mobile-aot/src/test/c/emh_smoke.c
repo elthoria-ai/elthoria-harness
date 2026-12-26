@@ -198,6 +198,47 @@ int main(int argc, char** argv) {
         "\"selectedId\":");
     emh_free(thread, res);
 
+    res = call_expect_ok(
+        thread,
+        "board.create",
+        "board.create",
+        "{\"boardId\":\"tavern-1\",\"width\":8,\"height\":6,\"worldId\":\"amber-vale\",\"subjects\":[{\"id\":\"pc-1\",\"kind\":\"CHARACTER\",\"name\":\"Duke Arven Voss\",\"x\":1,\"y\":1,\"speedFeet\":30}]}",
+        "\"boardId\":\"tavern-1\"");
+    emh_free(thread, res);
+
+    res = call_expect_ok(
+        thread,
+        "board.calibrate",
+        "board.calibrate",
+        "{\"boardId\":\"tavern-1\",\"sourceKind\":\"MOBILE_PHONE\",\"feetPerCell\":5,\"corners\":[{\"x\":0,\"y\":0},{\"x\":800,\"y\":0},{\"x\":800,\"y\":600},{\"x\":0,\"y\":600}]}",
+        "\"feetPerCell\":5");
+    emh_free(thread, res);
+
+    snprintf(params, sizeof(params),
+        "{\"boardId\":\"tavern-1\",\"miniId\":\"mini-voss\",\"subjectId\":\"pc-1\",\"baseColor\":\"blue\",\"baseTag\":\"V1\",\"worldSimEntityId\":\"%s\"}",
+        agent_id);
+    res = call_expect_ok(thread, "board.mini.register", "board.mini.register", params, "\"miniId\":\"mini-voss\"");
+    emh_free(thread, res);
+
+    char proposal_id[128];
+    res = call_expect_ok(
+        thread,
+        "board.observe",
+        "board.observe",
+        "{\"boardId\":\"tavern-1\",\"mode\":\"COMBAT\",\"replayFrameId\":\"mobile-f01\",\"playerUtterance\":\"I advance 15 feet\",\"occupants\":[{\"pixelX\":450,\"pixelY\":150,\"baseTag\":\"V1\",\"confidence\":0.94}]}",
+        "\"distanceFeet\":15");
+    extract_json_string(res, "proposalId", proposal_id, sizeof(proposal_id));
+    emh_free(thread, res);
+
+    snprintf(params, sizeof(params),
+        "{\"boardId\":\"tavern-1\",\"proposalId\":\"%s\",\"syncWorldSim\":true}",
+        proposal_id);
+    res = call_expect_ok(thread, "board.commit", "board.commit", params, "\"worldSimObservationsCommitted\":1");
+    emh_free(thread, res);
+
+    res = call_expect_ok(thread, "board.session_log", "board.session_log", "{\"boardId\":\"tavern-1\"}", "\"replayFrameId\":\"mobile-f01\"");
+    emh_free(thread, res);
+
     // Verify re-init / disk persistence across engine restart
     if (emh_shutdown(thread) != 0) {
         fprintf(stderr, "FAIL: emh_shutdown (first) failed\n");

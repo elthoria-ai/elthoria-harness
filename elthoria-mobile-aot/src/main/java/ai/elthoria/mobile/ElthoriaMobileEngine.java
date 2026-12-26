@@ -70,6 +70,7 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
     private final WorldSimManualEditor manualEditor;
     private final WorldLoreIntakePolicy loreIntakePolicy;
     private final CombatTacticalDecisionService combatDecisionService;
+    private final MobileBoardVisionBridge boardVisionBridge;
     private final Map<String, WorldSimState> loadedWorlds = new ConcurrentHashMap<>();
     private final Map<String, AtomicLong> eventSequences = new ConcurrentHashMap<>();
 
@@ -95,6 +96,7 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
         WorldLoreReconciliationPolicy reconciliationPolicy = new WorldLoreReconciliationPolicy(validator, manualEditor);
         this.loreIntakePolicy = new WorldLoreIntakePolicy(compiler, validator, manualEditor, reconciliationPolicy);
         this.combatDecisionService = new CombatTacticalDecisionService();
+        this.boardVisionBridge = new MobileBoardVisionBridge(this.dataDir, MAPPER);
     }
 
     /** Dispatch a JSON-RPC method and return a JSON envelope {@code {"ok":true,"data":...}}. */
@@ -145,6 +147,14 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
             case "bot.evaluate_action" -> evaluateBotAction(params);
             case "bot.delta" -> readBotDelta(params);
             case "combat.recommend" -> recommendCombatAction(params);
+            case "board.create" -> boardVisionBridge.createBoard(params);
+            case "board.get" -> boardVisionBridge.getBoard(params);
+            case "board.calibrate" -> boardVisionBridge.calibrate(params);
+            case "board.mini.register" -> boardVisionBridge.registerMini(params);
+            case "board.mini.list" -> boardVisionBridge.listMinis(params);
+            case "board.observe" -> boardVisionBridge.observe(params);
+            case "board.commit" -> commitMobileBoard(params);
+            case "board.session_log" -> boardVisionBridge.sessionLog(params);
             default -> throw new IllegalArgumentException("Unknown Elthoria mobile method: " + method);
         };
     }
@@ -160,8 +170,30 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
                 "world.advance", "world.entity.add", "world.entity.update", "world.entity.remove",
                 "world.lore.preview", "world.health", "world.discover_relations",
                 "world.entity.admission", "world.entity.impact", "graph.query",
-                "bot.observe", "bot.evaluate_action", "bot.delta", "combat.recommend"));
+                "bot.observe", "bot.evaluate_action", "bot.delta", "combat.recommend",
+                "board.create", "board.get", "board.calibrate", "board.mini.register",
+                "board.mini.list", "board.observe", "board.commit", "board.session_log"));
         return info;
+    }
+
+    private Object commitMobileBoard(JsonNode params) throws IOException {
+        return boardVisionBridge.commit(params, (worldId, entityId, displayName, subjectId, to, distFeet, conf, utterance) -> {
+            WorldSimState state = loadWorld(worldId);
+            String claim = displayName + " moved " + distFeet + " ft to square (" + to.x() + "," + to.y() + ")"
+                    + (utterance != null && !utterance.isBlank() ? ": \"" + utterance.trim() + "\"" : "");
+            var req = new WorldBotStateHookService.BotObservationRequest(
+                    "elthoria-mobile-board", entityId, displayName, "agent",
+                    List.of(subjectId), null, "observed_at_position", claim,
+                    Math.max(0.5, Math.min(1.0, conf)), 0.95, 0.25, "BOARD_OBSERVATION", true);
+            Map<String, Object> res = botStateHookService.processObservation(state, req);
+            if (Boolean.TRUE.equals(res.get("committed"))) {
+                saveWorld(worldId, state);
+                appendDeltaEvent(worldId, state.getWeek(), "BOARD_OBSERVATION", "mobile-board", claim,
+                        Map.of("entityId", entityId, "x", to.x(), "y", to.y(), "distanceFeet", distFeet));
+                return true;
+            }
+            return false;
+        });
     }
 
     private Map<String, Object> createWorld(JsonNode params) throws IOException {
