@@ -4,6 +4,12 @@ options:
   deploymentTarget:
     iOS: "16.0"
   xcodeVersion: "15.4"
+  createIntermediateGroups: true
+  defaultConfig: Debug
+
+configs:
+  Debug: debug
+  Release: release
 
 settings:
   base:
@@ -11,39 +17,51 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     SDX_TARGET_PROFILE: "ios-arm64-metal"
     ENABLE_BITCODE: NO
+    FRAMEWORK_SEARCH_PATHS: $(PROJECT_DIR)/Frameworks $(inherited)
+    SWIFT_OBJC_BRIDGING_HEADER: ElthoriaMobile/BridgingHeader/ElthoriaMobile-Bridging-Header.h
+    HEADER_SEARCH_PATHS:
+      - "$(SRCROOT)/../../elthoria-mobile-aot/include"
+      - "$(SRCROOT)/../android/app/src/main/cpp"
+      - "$(inherited)"
+    PRODUCT_BUNDLE_IDENTIFIER: ai.elthoria.mobile
 
 targets:
   ElthoriaMobile:
     type: application
     platform: iOS
+    deploymentTarget: "16.0"
     sources:
       - path: ElthoriaMobile
+    # Optional xcframeworks — injected dynamically by build-elthoria-mobile-ios.yml
+    # when elthoria-harness-ios-arm64.xcframework and/or sdx-llm-ios.xcframework are staged
+    # under mobile/ios/Frameworks/.
     settings:
       base:
         INFOPLIST_FILE: ElthoriaMobile/Info.plist
-        PRODUCT_BUNDLE_IDENTIFIER: ai.elthoria.mobile
-        SWIFT_OBJC_BRIDGING_HEADER: ElthoriaMobile/BridgingHeader/ElthoriaMobile-Bridging-Header.h
-        HEADER_SEARCH_PATHS:
-          - "$(SRCROOT)/../../elthoria-mobile-aot/include"
-          - "$(SRCROOT)/../android/app/src/main/cpp"
+        CODE_SIGN_STYLE: Automatic
         OTHER_LDFLAGS:
           - "$(inherited)"
           - "-lz"
           - "-lc++"
-    dependencies:
-      # Stage SdxLlm.xcframework and ElthoriaHarness.xcframework under mobile/ios/Frameworks/
-      # before running `xcodegen generate` to enable on-device Metal/CoreML LLM + Elthoria AOT harness.
-      - framework: Frameworks/SdxLlm.xcframework
-        embed: true
-        optional: true
-      - framework: Frameworks/ElthoriaHarness.xcframework
-        embed: true
-        optional: true
 
   ElthoriaMobileTests:
     type: bundle.unit-test
     platform: iOS
+    deploymentTarget: "16.0"
     sources:
       - path: ElthoriaMobileTests
     dependencies:
       - target: ElthoriaMobile
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+
+schemes:
+  ElthoriaMobile:
+    build:
+      targets:
+        ElthoriaMobile: all
+    test:
+      targets:
+        - ElthoriaMobileTests

@@ -134,7 +134,7 @@ jobs:
     name: iOS App (${{ needs.plan.outputs.target_profile }})
     needs: [plan, mobile-harness-ios-aot]
     if: always() && needs.plan.result == 'success' && (needs.mobile-harness-ios-aot.result == 'success' || needs.mobile-harness-ios-aot.result == 'skipped')
-    runs-on: macos-15
+    runs-on: ${{ vars.ELTHORIA_IOS_RUNNER || 'macos-14' }}
     timeout-minutes: 45
     steps:
       - name: Checkout elthoria-harness
@@ -197,12 +197,43 @@ jobs:
           print(f"Downloading verified sdx-llm-ios.xcframework from {art_url} ...")
           urllib.request.urlretrieve(art_url, zip_path)
           subprocess.run(["ditto", "-x", "-k", zip_path, fw_dir], check=True)
-          # Normalize directory name if packaged as sdx-llm-ios.xcframework
-          src_fw = os.path.join(fw_dir, "sdx-llm-ios.xcframework")
-          dst_fw = os.path.join(fw_dir, "SdxLlm.xcframework")
-          if os.path.isdir(src_fw) and not os.path.exists(dst_fw):
-              os.rename(src_fw, dst_fw)
           print(f"Staged {selected} into {fw_dir}")
+          PY
+
+          python3 - <<'PY'
+          import pathlib
+
+          ios_root = pathlib.Path("mobile/ios")
+          fw_dir = ios_root / "Frameworks"
+          xcframeworks = sorted(p.name for p in fw_dir.glob("*.xcframework") if p.is_dir())
+          if not xcframeworks:
+              print("No optional XCFrameworks staged; building with guarded Swift imports.")
+              raise SystemExit(0)
+
+          spec_path = ios_root / "project.yml"
+          text = spec_path.read_text(encoding="utf-8")
+          deps_block = ["    dependencies:"]
+          for name in xcframeworks:
+              deps_block.append(f"      - framework: Frameworks/{name}")
+              deps_block.append("        embed: true")
+              deps_block.append("        link: true")
+          anchor = "    # Optional xcframeworks"
+          if anchor not in text:
+              raise SystemExit("Could not locate optional xcframeworks anchor in project.yml")
+          text = text.replace(anchor, "\n".join(deps_block) + "\n\n" + anchor, 1)
+
+          test_anchor = "      - target: ElthoriaMobile"
+          if test_anchor not in text:
+              raise SystemExit("Could not locate test target dependency anchor in project.yml")
+          test_deps = [test_anchor]
+          for name in xcframeworks:
+              test_deps.append(f"      - framework: Frameworks/{name}")
+              test_deps.append("        embed: false")
+              test_deps.append("        link: true")
+          text = text.replace(test_anchor, "\n".join(test_deps), 1)
+
+          spec_path.write_text(text, encoding="utf-8")
+          print(f"Wired XCFrameworks into project.yml (app + tests): {xcframeworks}")
           PY
 
           ls -la "${FW_DIR}"
