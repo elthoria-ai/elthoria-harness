@@ -134,7 +134,7 @@ jobs:
     name: iOS App (${{ needs.plan.outputs.target_profile }})
     needs: [plan, mobile-harness-ios-aot]
     if: always() && needs.plan.result == 'success' && (needs.mobile-harness-ios-aot.result == 'success' || needs.mobile-harness-ios-aot.result == 'skipped')
-    runs-on: ${{ vars.ELTHORIA_IOS_RUNNER || 'macos-14' }}
+    runs-on: ${{ vars.ELTHORIA_IOS_RUNNER || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - name: Checkout elthoria-harness
