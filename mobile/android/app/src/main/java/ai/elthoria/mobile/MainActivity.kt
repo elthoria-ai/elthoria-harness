@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import ai.elthoria.mobile.diagnostics.NativeRuntimeDiagnostics
 import ai.elthoria.mobile.harness.ElthoriaHarnessRuntime
+import ai.elthoria.mobile.harness.ElthoriaHybridToolDispatcher
+import ai.elthoria.mobile.harness.ElthoriaMcpClient
 import ai.elthoria.mobile.model.ElthoriaInferenceRouter
 import ai.elthoria.mobile.model.LocalModelSession
 import ai.elthoria.mobile.model.OptimizedModelCacheRepository
@@ -21,6 +23,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var remoteClient: RemoteChatClient
     private lateinit var router: ElthoriaInferenceRouter
     private lateinit var harnessRuntime: ElthoriaHarnessRuntime
+    private lateinit var mcpClient: ElthoriaMcpClient
+    private lateinit var toolDispatcher: ElthoriaHybridToolDispatcher
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,6 +44,14 @@ class MainActivity : ComponentActivity() {
             remoteClient = remoteClient,
         )
         harnessRuntime = ElthoriaHarnessRuntime(this)
+        mcpClient = ElthoriaMcpClient(
+            serverUrlProvider = { prefs.mcpServerUrl },
+            apiKeyProvider = { prefs.remoteApiKey },
+        )
+        toolDispatcher = ElthoriaHybridToolDispatcher(
+            embedded = harnessRuntime,
+            remoteMcp = mcpClient,
+        )
 
         NativeRuntimeDiagnostics.log(
             "BOOT",
@@ -51,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 prefs = prefs,
                 cacheRepo = cacheRepo,
                 router = router,
-                harnessRuntime = harnessRuntime,
+                toolDispatcher = toolDispatcher,
             )
         }
     }

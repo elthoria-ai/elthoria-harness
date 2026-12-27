@@ -134,6 +134,27 @@ class ElthoriaMobileEngineTest {
             JsonNode boardLog = call(engine, "board.session_log", "{\"boardId\":\"tavern-1\"}");
             assertTrue(boardLog.path("ok").asBoolean(), boardLog.toString());
             assertEquals(1, boardLog.path("data").path("entries").size());
+
+            // Canonical self-describing tool catalog + on-demand mcp_tool_search / mcp_tool_call
+            JsonNode toolList = call(engine, "tools.list", "{}");
+            assertTrue(toolList.path("ok").asBoolean(), toolList.toString());
+            assertTrue(toolList.path("data").path("toolCount").asInt() >= 30);
+
+            JsonNode search = call(engine, "mcp_tool_search", "{\"query\":\"oracle fate\"}");
+            assertTrue(search.path("ok").asBoolean(), search.toString());
+            assertEquals("oracle.fate_check", search.path("data").path("tools").get(0).path("name").asText());
+
+            JsonNode fate = call(engine, "mcp_tool_call",
+                    "{\"name\":\"oracle.fate_check\",\"arguments\":{\"question\":\"Are the gates guarded?\",\"likelihood\":\"LIKELY\",\"chaosFactor\":5,\"roll\":22}}");
+            assertTrue(fate.path("ok").asBoolean(), fate.toString());
+            assertEquals("YES", fate.path("data").path("answer").asText());
+            assertTrue(fate.path("data").path("randomEvent").asBoolean());
+
+            JsonNode dice = call(engine, "dice.roll", "{\"expression\":\"4d6kh3+2\",\"label\":\"Strength\",\"seed\":42}");
+            assertTrue(dice.path("ok").asBoolean(), dice.toString());
+            assertEquals(4, dice.path("data").path("rolls").size());
+            assertEquals(3, dice.path("data").path("kept").size());
+            assertTrue(dice.path("data").path("total").asInt() >= 5);
         }
 
         // Verify disk persistence survives engine restart (mobile isolate tear-down/re-init)

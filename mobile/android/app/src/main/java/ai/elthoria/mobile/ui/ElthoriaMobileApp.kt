@@ -74,7 +74,7 @@ import ai.elthoria.mobile.acquisition.HuggingFaceFileCandidate
 import ai.elthoria.mobile.acquisition.HuggingFaceModelDownloader
 import ai.elthoria.mobile.acquisition.ModelDownloadProgress
 import ai.elthoria.mobile.diagnostics.NativeRuntimeDiagnostics
-import ai.elthoria.mobile.harness.ElthoriaHarnessRuntime
+import ai.elthoria.mobile.harness.ElthoriaHybridToolDispatcher
 import ai.elthoria.mobile.harness.ElthoriaLocalGmEngine
 import ai.elthoria.mobile.harness.GmToolCallRecord
 import ai.elthoria.mobile.model.ElthoriaInferenceRouter
@@ -115,13 +115,13 @@ fun ElthoriaMobileApp(
     prefs: AppPreferences,
     cacheRepo: OptimizedModelCacheRepository,
     router: ElthoriaInferenceRouter,
-    harnessRuntime: ElthoriaHarnessRuntime,
+    toolDispatcher: ElthoriaHybridToolDispatcher,
 ) {
     MaterialTheme(colorScheme = ElthoriaDarkColors) {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
-        val gmEngine = remember(router, harnessRuntime) {
-            ElthoriaLocalGmEngine(model = router, harness = harnessRuntime)
+        val gmEngine = remember(router, toolDispatcher) {
+            ElthoriaLocalGmEngine(model = router, harness = toolDispatcher)
         }
 
         var selectedTab by remember { mutableIntStateOf(0) }
@@ -169,6 +169,9 @@ fun ElthoriaMobileApp(
         var remoteUrl by remember { mutableStateOf(prefs.remoteServerUrl) }
         var remoteModel by remember { mutableStateOf(prefs.remoteModelId) }
         var remoteApiKey by remember { mutableStateOf(prefs.remoteApiKey) }
+        var mcpServerUrl by remember { mutableStateOf(prefs.mcpServerUrl) }
+        var mcpSyncStatus by remember { mutableStateOf(toolDispatcher.summaryLabel()) }
+        var isSyncingMcp by remember { mutableStateOf(false) }
         var stagingUrl by remember { mutableStateOf(prefs.modelStagingUrl) }
         var contextLenText by remember { mutableStateOf(prefs.contextLength.toString()) }
         var maxTokensText by remember { mutableStateOf(prefs.maxTokens.toString()) }
@@ -520,32 +523,32 @@ fun ElthoriaMobileApp(
                         oracleQuestion = oracleQuestion,
                         onOracleQuestionChange = { oracleQuestion = it },
                         output = worldOutput,
-                        harnessAvailable = harnessRuntime.isAvailable,
+                        harnessAvailable = toolDispatcher.isAvailable,
                         onCreateWorld = {
                             scope.launch {
                                 val params = JSONObject().put("worldId", worldId).put("name", "Eldermere").put("seed", 42).toString()
-                                worldOutput = harnessRuntime.call("world.create", params)
+                                worldOutput = toolDispatcher.call("world.create", params)
                                 statusBanner = "world.create invoked"
                             }
                         },
                         onAdvanceWorld = {
                             scope.launch {
                                 val params = JSONObject().put("worldId", worldId).put("days", 3).toString()
-                                worldOutput = harnessRuntime.call("world.advance", params)
+                                worldOutput = toolDispatcher.call("world.advance", params)
                                 statusBanner = "world.advance (+3 days)"
                             }
                         },
                         onWorldHealth = {
                             scope.launch {
                                 val params = JSONObject().put("worldId", worldId).toString()
-                                worldOutput = harnessRuntime.call("world.health", params)
+                                worldOutput = toolDispatcher.call("world.health", params)
                                 statusBanner = "world.health inspected"
                             }
                         },
                         onGraphQuery = {
                             scope.launch {
                                 val params = JSONObject().put("worldId", worldId).put("query", graphQuery).toString()
-                                worldOutput = harnessRuntime.call("graph.query", params)
+                                worldOutput = toolDispatcher.call("graph.query", params)
                                 statusBanner = "graph.query executed"
                             }
                         },
@@ -556,7 +559,7 @@ fun ElthoriaMobileApp(
                                     .put("likelihood", "FIFTY_FIFTY")
                                     .put("chaosFactor", 5)
                                     .toString()
-                                worldOutput = harnessRuntime.call("oracle.fate_check", params)
+                                worldOutput = toolDispatcher.call("oracle.fate_check", params)
                                 statusBanner = "oracle.fate_check consulted"
                             }
                         },
@@ -577,7 +580,7 @@ fun ElthoriaMobileApp(
                                     .put("rows", 12)
                                     .put("feetPerSquare", 5.0)
                                     .toString()
-                                boardOutput = harnessRuntime.call("board.calibrate", params)
+                                boardOutput = toolDispatcher.call("board.calibrate", params)
                                 statusBanner = "Calibrated 12×12 5-ft square grid"
                             }
                         },
@@ -589,7 +592,7 @@ fun ElthoriaMobileApp(
                                     .put("name", "Lyra Dawnblade")
                                     .put("appearance", "Silver cloak paladin miniature on dark base")
                                     .toString()
-                                boardOutput = harnessRuntime.call("board.register_mini", params)
+                                boardOutput = toolDispatcher.call("board.mini.register", params)
                                 statusBanner = "Registered mini hero-lyra"
                             }
                         },
@@ -606,15 +609,15 @@ fun ElthoriaMobileApp(
                                     .put("boardId", boardId)
                                     .put("observations", obs)
                                     .toString()
-                                boardOutput = harnessRuntime.call("board.observe", params)
+                                boardOutput = toolDispatcher.call("board.observe", params)
                                 statusBanner = "Observed 5-ft grid placement"
                             }
                         },
                         onReadState = {
                             scope.launch {
                                 val params = JSONObject().put("boardId", boardId).toString()
-                                boardOutput = harnessRuntime.call("board.state", params)
-                                statusBanner = "Loaded board.state"
+                                boardOutput = toolDispatcher.call("board.get", params)
+                                statusBanner = "Loaded board.get"
                             }
                         },
                     )
@@ -636,6 +639,33 @@ fun ElthoriaMobileApp(
                         onRemoteApiKeyChange = {
                             remoteApiKey = it
                             prefs.remoteApiKey = it
+                        },
+                        mcpServerUrl = mcpServerUrl,
+                        onMcpServerUrlChange = {
+                            mcpServerUrl = it
+                            prefs.mcpServerUrl = it
+                            toolDispatcher.remoteMcp.resetSession()
+                            mcpSyncStatus = toolDispatcher.summaryLabel()
+                        },
+                        mcpSyncStatus = mcpSyncStatus,
+                        isSyncingMcp = isSyncingMcp,
+                        onSyncMcpTools = {
+                            scope.launch {
+                                isSyncingMcp = true
+                                mcpSyncStatus = "Syncing Elthoria MCP tools…"
+                                val status = toolDispatcher.remoteMcp.syncTools()
+                                mcpSyncStatus = if (status.connected) {
+                                    "${toolDispatcher.summaryLabel()} (${status.endpoint})"
+                                } else {
+                                    "Sync failed: ${status.errorMessage ?: "unreachable"}"
+                                }
+                                statusBanner = if (status.connected) {
+                                    "Synced ${status.toolCount} remote Elthoria MCP tools"
+                                } else {
+                                    "MCP sync failed"
+                                }
+                                isSyncingMcp = false
+                            }
                         },
                         stagingUrl = stagingUrl,
                         onStagingUrlChange = {
@@ -1137,6 +1167,11 @@ private fun SettingsAndDiagnosticsTab(
     onRemoteModelChange: (String) -> Unit,
     remoteApiKey: String,
     onRemoteApiKeyChange: (String) -> Unit,
+    mcpServerUrl: String,
+    onMcpServerUrlChange: (String) -> Unit,
+    mcpSyncStatus: String,
+    isSyncingMcp: Boolean,
+    onSyncMcpTools: () -> Unit,
     stagingUrl: String,
     onStagingUrlChange: (String) -> Unit,
     contextLenText: String,
@@ -1187,6 +1222,22 @@ private fun SettingsAndDiagnosticsTab(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onProbeRemote) { Text("Test Connection") }
             remoteProbeResult?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+        }
+
+        HorizontalDivider()
+        Text("Elthoria MCP Tool Server (365+ Tools)", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        OutlinedTextField(
+            value = mcpServerUrl,
+            onValueChange = onMcpServerUrlChange,
+            label = { Text("Elthoria MCP URL (e.g. http://192.168.1.10:8080/mcp/sse)") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onSyncMcpTools, enabled = !isSyncingMcp) {
+                Text(if (isSyncingMcp) "Syncing…" else "Sync MCP Tools")
+            }
+            Text(mcpSyncStatus, style = MaterialTheme.typography.labelSmall)
         }
 
         HorizontalDivider()

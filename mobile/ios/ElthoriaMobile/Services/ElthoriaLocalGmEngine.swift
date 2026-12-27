@@ -18,9 +18,11 @@ public struct GmTurnResult: Sendable {
 /// Multi-round structured tool-calling GM engine ported from Kompile's `ChatEngine.swift`.
 public final class ElthoriaLocalGmEngine {
     public static let defaultSystemPrompt =
-        "You are the Elthoria AI Game Master running offline on iOS with Metal/CoreML-ANE. " +
-        "Use Elthoria harness tools (world.*, graph.query, bot.observe, combat.recommend, " +
-        "oracle.fate_check, board.*) to ground every ruling and 5-ft square battlemap move."
+        "You are the Elthoria AI Game Master running on iOS with Metal/CoreML-ANE and access to Elthoria's " +
+        "embedded offline AOT engine plus optional remote Elthoria MCP server. " +
+        "Use pinned tools (world.*, graph.query, bot.observe, combat.recommend, oracle.fate_check, dice.roll, board.*) " +
+        "directly, and call mcp_tool_search + mcp_tool_call whenever you need any additional Elthoria RPG tool " +
+        "(entities, spells, characters, quests, encounters, inventory, or full MCP server tools)."
 
     private let model: LocalChatModelProtocol
     private let harness: ElthoriaToolDispatcherProtocol

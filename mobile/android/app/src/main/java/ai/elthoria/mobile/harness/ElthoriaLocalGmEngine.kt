@@ -241,9 +241,12 @@ class ElthoriaLocalGmEngine(
         private const val MAX_PROTOCOL_RETRIES = 1
 
         const val DEFAULT_GM_SYSTEM_PROMPT =
-            "You are the Elthoria AI Game Master running completely offline on mobile hardware. " +
-                "Use the embedded Elthoria harness tools (world.*, graph.query, bot.observe, " +
-                "combat.recommend, oracle.fate_check, board.*) to ground every ruling, faction shift, " +
-                "and 5-ft tactical square move in live world state. Keep responses vivid and concise."
+            "You are the Elthoria AI Game Master running on mobile hardware with access to Elthoria's " +
+                "embedded offline AOT engine and optional remote Elthoria MCP server. " +
+                "Use pinned tools (world.*, graph.query, bot.observe, combat.recommend, oracle.fate_check, " +
+                "dice.roll, board.*) directly, and use mcp_tool_search + mcp_tool_call whenever you need " +
+                "any additional Elthoria RPG tool (entities, spells, characters, quests, encounters, inventory, " +
+                "or full MCP server tools). Ground every ruling and 5-ft tactical square move in live tool state. " +
+                "Keep responses vivid and concise."
     }
 }

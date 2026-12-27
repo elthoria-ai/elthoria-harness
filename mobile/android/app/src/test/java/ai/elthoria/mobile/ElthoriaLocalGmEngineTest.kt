@@ -3,8 +3,12 @@ package ai.elthoria.mobile
 import ai.elthoria.mobile.acquisition.HuggingFaceModelDownloader
 import ai.elthoria.mobile.diagnostics.NativeRuntimeDiagnostics
 import ai.elthoria.mobile.harness.ElthoriaHarnessRuntime
+import ai.elthoria.mobile.harness.ElthoriaHybridToolDispatcher
 import ai.elthoria.mobile.harness.ElthoriaLocalGmEngine
+import ai.elthoria.mobile.harness.ElthoriaMcpClient
 import ai.elthoria.mobile.harness.ElthoriaToolDispatcher
+import ai.elthoria.mobile.harness.McpHttpResponse
+import ai.elthoria.mobile.harness.McpHttpTransport
 import ai.elthoria.mobile.model.LocalChatModel
 import ai.elthoria.mobile.model.LocalGenerationResult
 import ai.elthoria.mobile.model.MemoryPreflightReport
@@ -229,5 +233,140 @@ class ElthoriaLocalGmEngineTest {
         assertTrue(NativeRuntimeDiagnostics.expectedLibrariesForFlavor("google-tensor-g3-nnapi").contains("libnd4jnnapi.so"))
         assertTrue(NativeRuntimeDiagnostics.expectedLibrariesForFlavor("hexagon-htp").contains("libnd4jhexagon.so"))
         assertTrue(NativeRuntimeDiagnostics.expectedLibrariesForFlavor("google-tensor-g5").contains("liblitert-lm.so"))
+    }
+
+    @Test
+    fun mcpClientPerformsStreamableHttpHandshakeSyncAndToolCall() = runTest {
+        val seenHeaders = mutableListOf<Map<String, String>>()
+        val transport = McpHttpTransport { url, headers, body ->
+            assertEquals("http://mcp.local:8080/mcp/sse", url)
+            seenHeaders.add(headers)
+            val rpc = JSONObject(body)
+            when (rpc.optString("method")) {
+                "initialize" -> McpHttpResponse(
+                    statusCode = 200,
+                    headers = mapOf("Mcp-Session-Id" to "sess-42"),
+                    body = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-03-26\"}}\n\n",
+                )
+                "notifications/initialized" -> McpHttpResponse(statusCode = 202, headers = emptyMap(), body = "")
+                "tools/list" -> {
+                    val cursor = rpc.optJSONObject("params")?.optString("cursor").orEmpty()
+                    if (cursor.isEmpty()) {
+                        McpHttpResponse(
+                            statusCode = 200,
+                            headers = emptyMap(),
+                            body = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"spell_lookup\",\"description\":\"Look up 5e SRD spells by name or level\",\"inputSchema\":{\"type\":\"object\"}}],\"nextCursor\":\"page2\"}}\n\n",
+                        )
+                    } else {
+                        McpHttpResponse(
+                            statusCode = 200,
+                            headers = emptyMap(),
+                            body = "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"tools\":[{\"name\":\"character_create\",\"description\":\"Create a full 5e player character sheet\",\"inputSchema\":{\"type\":\"object\"}}]}}",
+                        )
+                    }
+                }
+                "tools/call" -> {
+                    val name = rpc.getJSONObject("params").getString("name")
+                    McpHttpResponse(
+                        statusCode = 200,
+                        headers = emptyMap(),
+                        body = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"spell\\\":\\\"Fireball\\\",\\\"level\\\":3,\\\"tool\\\":\\\"$name\\\"}\"}]}}\n\n",
+                    )
+                }
+                else -> error("Unexpected MCP method: $body")
+            }
+        }
+
+        val client = ElthoriaMcpClient(serverUrlProvider = { "http://mcp.local:8080" }, transport = transport)
+        val status = client.syncTools()
+        assertTrue(status.connected)
+        assertEquals(2, status.toolCount)
+        assertEquals("sess-42", status.sessionId)
+        assertEquals(1, client.searchTools("spell").size)
+        assertEquals("spell_lookup", client.searchTools("spell").first().name)
+
+        val callResp = JSONObject(client.callTool("spell_lookup", """{"name":"Fireball"}"""))
+        assertTrue(callResp.getBoolean("ok"))
+        assertEquals("remote_mcp", callResp.getString("source"))
+        assertEquals("Fireball", callResp.getJSONObject("result").getString("spell"))
+        assertTrue(seenHeaders.any { it["Mcp-Session-Id"] == "sess-42" })
+    }
+
+    @Test
+    fun hybridDispatcherUnifiesEmbeddedAotAndRemoteMcpTools() = runTest {
+        val embedded = object : ElthoriaToolDispatcher {
+            override val isAvailable: Boolean = true
+            val calls = mutableListOf<String>()
+            override fun toolCatalogJson(): JSONArray = ElthoriaHarnessRuntime.defaultToolCatalog()
+            override suspend fun call(method: String, paramsJson: String): String {
+                calls.add(method)
+                if (method == "tools.search") {
+                    return JSONObject()
+                        .put("ok", true)
+                        .put("method", "tools.search")
+                        .put(
+                            "result",
+                            JSONObject().put(
+                                "tools",
+                                JSONArray().put(
+                                    JSONObject().put("name", "dice.roll").put("description", "Roll RPG dice"),
+                                ),
+                            ),
+                        )
+                        .toString()
+                }
+                return JSONObject().put("ok", true).put("source", "embedded_aot").put("method", method).toString()
+            }
+        }
+        val remote = ElthoriaMcpClient(
+            serverUrlProvider = { "http://mcp.local:8080/mcp/sse" },
+            transport = McpHttpTransport { _, _, body ->
+                val rpc = JSONObject(body)
+                when (rpc.optString("method")) {
+                    "initialize" -> McpHttpResponse(200, mapOf("Mcp-Session-Id" to "s1"), """{"jsonrpc":"2.0","id":1,"result":{}}""")
+                    "notifications/initialized" -> McpHttpResponse(202, emptyMap(), "")
+                    "tools/list" -> McpHttpResponse(
+                        200,
+                        emptyMap(),
+                        """{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"quest_generate","description":"Generate a dynamic tabletop quest"}]}}""",
+                    )
+                    "tools/call" -> McpHttpResponse(
+                        200,
+                        emptyMap(),
+                        """{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"quest\":\"The Sunken Spire\"}"}]}}""",
+                    )
+                    else -> error("Unexpected $body")
+                }
+            },
+        )
+
+        val hybrid = ElthoriaHybridToolDispatcher(embedded = embedded, remoteMcp = remote)
+        val catalogNames = (0 until hybrid.toolCatalogJson().length()).map {
+            hybrid.toolCatalogJson().getJSONObject(it).getJSONObject("function").getString("name")
+        }
+        assertTrue(catalogNames.contains("mcp_tool_search"))
+        assertTrue(catalogNames.contains("mcp_tool_call"))
+        assertTrue(catalogNames.contains("dice.roll"))
+        assertTrue(catalogNames.contains("board.mini.register"))
+        assertTrue(catalogNames.contains("board.get"))
+
+        // Unified search returns both embedded AOT and synced remote MCP tools
+        val searchJson = JSONObject(hybrid.call("mcp_tool_search", """{"query":"","limit":20}"""))
+        assertTrue(searchJson.getBoolean("ok"))
+        val tools = searchJson.getJSONObject("result").getJSONArray("tools")
+        val foundNames = (0 until tools.length()).map { tools.getJSONObject(it).getString("name") }
+        assertTrue(foundNames.contains("dice.roll"))
+        assertTrue(foundNames.contains("quest_generate"))
+
+        // Embedded tool routes locally
+        val localResp = JSONObject(hybrid.call("mcp_tool_call", """{"name":"dice.roll","arguments":{"notation":"1d20+5"}}"""))
+        assertEquals("embedded_aot", localResp.getString("source"))
+        assertTrue(embedded.calls.contains("dice.roll"))
+
+        // Remote-only tool routes to remote MCP server
+        val remoteResp = JSONObject(hybrid.call("mcp_tool_call", """{"name":"quest_generate","arguments":{"theme":"ruins"}}"""))
+        assertTrue(remoteResp.getBoolean("ok"))
+        assertEquals("remote_mcp", remoteResp.getString("source"))
+        assertEquals("The Sunken Spire", remoteResp.getJSONObject("result").getString("quest"))
     }
 }

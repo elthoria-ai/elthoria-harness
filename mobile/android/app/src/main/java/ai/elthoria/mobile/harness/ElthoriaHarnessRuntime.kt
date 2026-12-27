@@ -127,6 +127,23 @@ class ElthoriaHarnessRuntime(
             }
 
             addTool(
+                "mcp_tool_search",
+                "Search all 32 embedded offline AOT tools and all 365+ remote Elthoria MCP RPG tools (characters, spells, monsters, quests, encounters, inventory, world sim, board vision) by keyword or category.",
+                mapOf(
+                    "query" to ("string" to "Keyword or category, e.g. 'spell', 'character', 'quest', 'entity', 'board'"),
+                    "limit" to ("integer" to "Max tools to return (default 15)"),
+                ),
+            )
+            addTool(
+                "mcp_tool_call",
+                "Invoke any Elthoria tool discovered via mcp_tool_search by its exact canonical name and JSON arguments.",
+                mapOf(
+                    "name" to ("string" to "Exact canonical tool name returned by mcp_tool_search"),
+                    "arguments" to ("object" to "JSON object of tool arguments"),
+                ),
+                required = listOf("name"),
+            )
+            addTool(
                 "world.create",
                 "Create a new persistent Elthoria campaign world with seed, factions, settlements, and Kompile knowledge graph.",
                 mapOf(
@@ -189,6 +206,27 @@ class ElthoriaHarnessRuntime(
                 required = listOf("question"),
             )
             addTool(
+                "dice.roll",
+                "Roll tabletop RPG dice using standard notation (e.g. '1d20+5', '4d6kh3', '2d20kl1', '3d8').",
+                mapOf(
+                    "notation" to ("string" to "Dice notation such as 1d20+5 or 4d6kh3"),
+                    "reason" to ("string" to "Optional roll reason or skill check label"),
+                ),
+                required = listOf("notation"),
+            )
+            addTool(
+                "board.create",
+                "Create a new persistent 5-ft square battlemap board.",
+                mapOf(
+                    "boardId" to ("string" to "Board identifier"),
+                    "name" to ("string" to "Battlemap name"),
+                    "cols" to ("integer" to "Grid columns (each 5 ft)"),
+                    "rows" to ("integer" to "Grid rows (each 5 ft)"),
+                    "feetPerSquare" to ("number" to "Scale in feet per square (default 5.0)"),
+                ),
+                required = listOf("boardId"),
+            )
+            addTool(
                 "board.calibrate",
                 "Calibrate a physical tabletop or VTT battlemap on a 5-ft = 1 square grid using 4 board corners.",
                 mapOf(
@@ -200,7 +238,7 @@ class ElthoriaHarnessRuntime(
                 required = listOf("boardId", "cols", "rows"),
             )
             addTool(
-                "board.register_mini",
+                "board.mini.register",
                 "Register a physical miniature or token's visual appearance and character link on a board.",
                 mapOf(
                     "boardId" to ("string" to "Board identifier"),
@@ -220,7 +258,7 @@ class ElthoriaHarnessRuntime(
                 required = listOf("boardId", "observations"),
             )
             addTool(
-                "board.state",
+                "board.get",
                 "Read current 5-ft square board state, mini placements, and recent movement deltas.",
                 mapOf("boardId" to ("string" to "Board identifier")),
                 required = listOf("boardId"),

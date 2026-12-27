@@ -11,7 +11,11 @@ struct ChatBubbleItem: Identifiable {
 final class ElthoriaMobileStore: ObservableObject {
     let sdxService = SdxLlmService(targetProfile: "ios-arm64-metal")
     let harnessRuntime = ElthoriaHarnessRuntime()
-    lazy var gmEngine = ElthoriaLocalGmEngine(model: sdxService, harness: harnessRuntime)
+    lazy var mcpClient = ElthoriaMcpClient(serverUrlProvider: { @Sendable in
+        UserDefaults.standard.string(forKey: "elthoria_mcp_server_url") ?? ""
+    })
+    lazy var toolDispatcher = ElthoriaHybridToolDispatcher(embedded: harnessRuntime, remoteMcp: mcpClient)
+    lazy var gmEngine = ElthoriaLocalGmEngine(model: sdxService, harness: toolDispatcher)
 
     @Published var messages: [ChatBubbleItem] = []
     @Published var streamingText = ""
@@ -27,6 +31,29 @@ final class ElthoriaMobileStore: ObservableObject {
     @Published var boardOutput = "Calibrate a 5-ft square battlemap and observe miniature positions."
 
     @Published var modelPath = ""
+    @Published var mcpServerUrl: String = UserDefaults.standard.string(forKey: "elthoria_mcp_server_url") ?? "" {
+        didSet {
+            UserDefaults.standard.set(mcpServerUrl.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "elthoria_mcp_server_url")
+            mcpClient.resetSession()
+            mcpSyncStatus = toolDispatcher.summaryLabel()
+        }
+    }
+    @Published var mcpSyncStatus = "32 embedded AOT • remote MCP unconfigured"
+    @Published var isSyncingMcp = false
+
+    func syncMcpTools() async {
+        isSyncingMcp = true
+        mcpSyncStatus = "Syncing Elthoria MCP tools…"
+        let status = await mcpClient.syncTools()
+        if status.connected {
+            mcpSyncStatus = "\(toolDispatcher.summaryLabel()) (\(status.endpoint))"
+            statusLine = "Synced \(status.toolCount) remote Elthoria MCP tools"
+        } else {
+            mcpSyncStatus = "Sync failed: \(status.errorMessage ?? "unreachable")"
+            statusLine = "MCP sync failed"
+        }
+        isSyncingMcp = false
+    }
 
     func loadModel() async {
         let path = modelPath.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -81,7 +108,7 @@ final class ElthoriaMobileStore: ObservableObject {
     func invokeHarness(_ method: String, params: [String: Any], assignToBoard: Bool = false) async {
         let jsonData = (try? JSONSerialization.data(withJSONObject: params)) ?? Data("{}".utf8)
         let json = String(data: jsonData, encoding: .utf8) ?? "{}"
-        let response = await harnessRuntime.call(method: method, paramsJson: json)
+        let response = await toolDispatcher.call(method: method, paramsJson: json)
         if assignToBoard {
             boardOutput = response
         } else {
@@ -216,7 +243,7 @@ struct ContentView: View {
                         Task { await store.invokeHarness("board.calibrate", params: ["boardId": store.boardId, "cols": 12, "rows": 12, "feetPerSquare": 5.0], assignToBoard: true) }
                     }.buttonStyle(.borderedProminent)
                     Button("Board State") {
-                        Task { await store.invokeHarness("board.state", params: ["boardId": store.boardId], assignToBoard: true) }
+                        Task { await store.invokeHarness("board.get", params: ["boardId": store.boardId], assignToBoard: true) }
                     }.buttonStyle(.bordered)
                 }
                 ScrollView {
@@ -242,6 +269,22 @@ struct ContentView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!store.sdxService.isNativeFrameworkLinked || store.modelPath.isEmpty)
+
+                Divider()
+                Text("Elthoria MCP Tool Server (365+ Tools)").font(.headline)
+                TextField("Elthoria MCP URL (e.g. http://192.168.1.10:8080/mcp/sse)", text: $store.mcpServerUrl)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                HStack {
+                    Button(store.isSyncingMcp ? "Syncing…" : "Sync MCP Tools") {
+                        Task { await store.syncMcpTools() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(store.isSyncingMcp)
+                    Text(store.mcpSyncStatus)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
             }
             .padding()

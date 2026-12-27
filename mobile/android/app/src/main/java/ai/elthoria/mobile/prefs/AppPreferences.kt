@@ -56,6 +56,10 @@ class AppPreferences(context: Context) {
         get() = prefs.getString(KEY_REMOTE_MODEL_ID, "elthoria-gm") ?: "elthoria-gm"
         set(value) = prefs.edit().putString(KEY_REMOTE_MODEL_ID, value.trim()).apply()
 
+    var mcpServerUrl: String
+        get() = prefs.getString(KEY_MCP_SERVER_URL, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_MCP_SERVER_URL, value.trim()).apply()
+
     var modelStagingUrl: String
         get() = prefs.getString(KEY_MODEL_STAGING_URL, BuildConfig.MODEL_STAGING_URL) ?: ""
         set(value) = prefs.edit().putString(KEY_MODEL_STAGING_URL, value.trim()).apply()
@@ -95,6 +99,7 @@ class AppPreferences(context: Context) {
         private const val KEY_REMOTE_SERVER_URL = "remote_server_url"
         private const val KEY_REMOTE_API_KEY = "remote_api_key"
         private const val KEY_REMOTE_MODEL_ID = "remote_model_id"
+        private const val KEY_MCP_SERVER_URL = "mcp_server_url"
         private const val KEY_MODEL_STAGING_URL = "model_staging_url"
         private const val KEY_HF_TOKEN = "hf_token"
         private const val KEY_CONTEXT_LENGTH = "context_length"

@@ -90,6 +90,14 @@ public final class ElthoriaHarnessRuntime: ElthoriaToolDispatcherProtocol, @unch
         }
 
         return [
+            tool("mcp_tool_search", "Search all 32 embedded offline AOT tools and all 365+ remote Elthoria MCP RPG tools (characters, spells, monsters, quests, encounters, inventory, world sim, board vision).", [
+                "query": ["type": "string", "description": "Keyword or category, e.g. 'spell', 'character', 'quest', 'entity', 'board'"],
+                "limit": ["type": "integer", "description": "Max tools to return (default 15)"]
+            ]),
+            tool("mcp_tool_call", "Invoke any Elthoria tool discovered via mcp_tool_search by exact canonical name and JSON arguments.", [
+                "name": ["type": "string", "description": "Exact canonical tool name"],
+                "arguments": ["type": "object", "description": "JSON object of tool arguments"]
+            ], required: ["name"]),
             tool("world.create", "Create a persistent Elthoria campaign world and Kompile knowledge graph.", [
                 "worldId": ["type": "string", "description": "World identifier"],
                 "name": ["type": "string", "description": "Campaign world name"],
@@ -120,16 +128,33 @@ public final class ElthoriaHarnessRuntime: ElthoriaToolDispatcherProtocol, @unch
                 "likelihood": ["type": "string", "description": "LIKELY, FIFTY_FIFTY, UNLIKELY"],
                 "chaosFactor": ["type": "integer", "description": "Chaos factor 1..9"]
             ], required: ["question"]),
+            tool("dice.roll", "Roll tabletop RPG dice using standard notation (e.g. '1d20+5', '4d6kh3', '2d20kl1').", [
+                "notation": ["type": "string", "description": "Dice notation such as 1d20+5"],
+                "reason": ["type": "string", "description": "Optional skill check or roll reason"]
+            ], required: ["notation"]),
+            tool("board.create", "Create a new persistent 5-ft square battlemap board.", [
+                "boardId": ["type": "string", "description": "Board ID"],
+                "name": ["type": "string", "description": "Battlemap name"],
+                "cols": ["type": "integer", "description": "Grid columns"],
+                "rows": ["type": "integer", "description": "Grid rows"],
+                "feetPerSquare": ["type": "number", "description": "Feet per square (default 5.0)"]
+            ], required: ["boardId"]),
             tool("board.calibrate", "Calibrate a 5-ft = 1 square tabletop or VTT grid.", [
                 "boardId": ["type": "string", "description": "Board ID"],
                 "cols": ["type": "integer", "description": "Grid columns"],
                 "rows": ["type": "integer", "description": "Grid rows"],
                 "feetPerSquare": ["type": "number", "description": "Feet per square (default 5.0)"]
             ], required: ["boardId", "cols", "rows"]),
+            tool("board.mini.register", "Register a physical miniature or token on a 5-ft battlemap.", [
+                "boardId": ["type": "string", "description": "Board ID"],
+                "miniId": ["type": "string", "description": "Miniature ID"],
+                "name": ["type": "string", "description": "Character or monster name"],
+                "appearance": ["type": "string", "description": "Visual appearance description"]
+            ], required: ["boardId", "miniId", "name"]),
             tool("board.observe", "Submit observed 5-ft square miniature positions and compute movement deltas.", [
                 "boardId": ["type": "string", "description": "Board ID"]
             ], required: ["boardId"]),
-            tool("board.state", "Inspect current 5-ft square battlemap placements and movement deltas.", [
+            tool("board.get", "Inspect current 5-ft square battlemap placements and movement deltas.", [
                 "boardId": ["type": "string", "description": "Board ID"]
             ], required: ["boardId"])
         ]

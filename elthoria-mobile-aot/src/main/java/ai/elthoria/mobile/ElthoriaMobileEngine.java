@@ -1,5 +1,6 @@
 package ai.elthoria.mobile;
 
+import ai.elthoria.oracle.MythicFateChart;
 import ai.elthoria.rules.CombatTacticalDecisionService;
 import ai.elthoria.worldsim.WorldSimManualEditor;
 import ai.elthoria.worldsim.dto.LoreIntakePreview;
@@ -41,9 +42,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Pure-Java, zero-Spring, zero-JPA embedded Elthoria Mobile Harness engine.
@@ -129,6 +134,9 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
     private Object dispatch(String method, JsonNode params) throws Exception {
         return switch (method) {
             case "harness.info" -> harnessInfo();
+            case "tools.list" -> listTools(params);
+            case "tools.search", "mcp_tool_search" -> searchTools(params);
+            case "tools.call", "mcp_tool_call" -> invokeDiscoveredTool(params);
             case "world.create" -> createWorld(params);
             case "world.list" -> listWorlds();
             case "world.get", "world.overview" -> getWorldOverview(params);
@@ -147,10 +155,12 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
             case "bot.evaluate_action" -> evaluateBotAction(params);
             case "bot.delta" -> readBotDelta(params);
             case "combat.recommend" -> recommendCombatAction(params);
+            case "oracle.fate_check" -> fateCheck(params);
+            case "dice.roll" -> rollDiceExpression(params);
             case "board.create" -> boardVisionBridge.createBoard(params);
-            case "board.get" -> boardVisionBridge.getBoard(params);
+            case "board.get", "board.state" -> boardVisionBridge.getBoard(params);
             case "board.calibrate" -> boardVisionBridge.calibrate(params);
-            case "board.mini.register" -> boardVisionBridge.registerMini(params);
+            case "board.mini.register", "board.register_mini" -> boardVisionBridge.registerMini(params);
             case "board.mini.list" -> boardVisionBridge.listMinis(params);
             case "board.observe" -> boardVisionBridge.observe(params);
             case "board.commit" -> commitMobileBoard(params);
@@ -165,15 +175,122 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
         info.put("abiVersion", 1);
         info.put("dataDir", dataDir.toString());
         info.put("worlds", listWorldIds());
-        info.put("methods", List.of(
-                "harness.info", "world.create", "world.list", "world.overview", "world.delete",
-                "world.advance", "world.entity.add", "world.entity.update", "world.entity.remove",
-                "world.lore.preview", "world.health", "world.discover_relations",
-                "world.entity.admission", "world.entity.impact", "graph.query",
-                "bot.observe", "bot.evaluate_action", "bot.delta", "combat.recommend",
-                "board.create", "board.get", "board.calibrate", "board.mini.register",
-                "board.mini.list", "board.observe", "board.commit", "board.session_log"));
+        info.put("methods", ElthoriaMobileToolCatalog.allMethodNames());
+        info.put("toolCount", ElthoriaMobileToolCatalog.all().size());
         return info;
+    }
+
+    private Map<String, Object> listTools(JsonNode params) {
+        String category = textOr(params, "category", "");
+        List<Map<String, Object>> tools = category.isBlank()
+                ? ElthoriaMobileToolCatalog.toCatalogEntries()
+                : ElthoriaMobileToolCatalog.search("", category, 50);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("toolCount", tools.size());
+        out.put("tools", tools);
+        return out;
+    }
+
+    private Map<String, Object> searchTools(JsonNode params) {
+        String query = textOr(params, "query", "");
+        String category = textOr(params, "category", "");
+        int limit = intOr(params, "limit", 8);
+        List<Map<String, Object>> matches = ElthoriaMobileToolCatalog.search(query, category, limit);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("query", query);
+        out.put("matchCount", matches.size());
+        out.put("totalTools", ElthoriaMobileToolCatalog.all().size());
+        out.put("tools", matches);
+        return out;
+    }
+
+    private Object invokeDiscoveredTool(JsonNode params) throws Exception {
+        String target = textOr(params, "name", textOr(params, "tool", textOr(params, "method", "")));
+        if (target.isBlank()) {
+            throw new IllegalArgumentException("Missing required 'name' parameter for tools.call");
+        }
+        if ("tools.call".equals(target) || "mcp_tool_call".equals(target)) {
+            throw new IllegalArgumentException("Recursive tools.call is not allowed");
+        }
+        JsonNode argsNode = params.has("arguments") ? params.get("arguments")
+                : (params.has("params") ? params.get("params") : MAPPER.createObjectNode());
+        if (argsNode != null && argsNode.isTextual()) {
+            String raw = argsNode.asText().trim();
+            argsNode = raw.isEmpty() ? MAPPER.createObjectNode() : MAPPER.readTree(raw);
+        }
+        if (argsNode == null || argsNode.isNull()) {
+            argsNode = MAPPER.createObjectNode();
+        }
+        return dispatch(target.trim(), argsNode);
+    }
+
+    private Map<String, Object> fateCheck(JsonNode params) {
+        String question = textOr(params, "question", "");
+        String oddsRaw = textOr(params, "likelihood", textOr(params, "odds", "FIFTY_FIFTY"));
+        int chaos = Math.max(1, Math.min(9, intOr(params, "chaosFactor", 5)));
+        int roll = params.has("roll") && params.get("roll").isNumber()
+                ? params.get("roll").asInt()
+                : ThreadLocalRandom.current().nextInt(1, 101);
+        MythicFateChart.Result res = MythicFateChart.resolve(oddsRaw, chaos, roll);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("question", question);
+        out.put("odds", res.odds().name());
+        out.put("chaosFactor", res.chaosFactor());
+        out.put("roll", res.roll());
+        out.put("yesTarget", res.yesTarget());
+        out.put("exceptionalYesAt", res.exceptionalYesAt());
+        out.put("exceptionalNoFrom", res.exceptionalNoFrom());
+        out.put("answer", res.answer());
+        out.put("yes", res.yes());
+        out.put("exceptional", res.exceptional());
+        out.put("randomEvent", res.randomEvent());
+        return out;
+    }
+
+    private static final Pattern DICE_PATTERN = Pattern.compile(
+            "^\\s*(\\d*)d(\\d+)(?:(kh|kl)(\\d+))?([+-]\\d+)?\\s*$", Pattern.CASE_INSENSITIVE);
+
+    private Map<String, Object> rollDiceExpression(JsonNode params) {
+        String expr = textOr(params, "expression", textOr(params, "dice", "1d20"));
+        String label = textOr(params, "label", "");
+        Matcher m = DICE_PATTERN.matcher(expr);
+        if (!m.matches()) {
+            throw new IllegalArgumentException(
+                    "Invalid dice expression '" + expr + "'. Examples: 1d20+5, 2d6+3, 4d6kh3, 2d20kl1.");
+        }
+        int count = m.group(1).isEmpty() ? 1 : Integer.parseInt(m.group(1));
+        int sides = Integer.parseInt(m.group(2));
+        if (count < 1 || count > 100 || sides < 2 || sides > 1000) {
+            throw new IllegalArgumentException("Dice bounds out of range (1..100 dice, d2..d1000).");
+        }
+        String keepMode = m.group(3) != null ? m.group(3).toLowerCase(Locale.ROOT) : "";
+        int keepCount = m.group(4) != null ? Integer.parseInt(m.group(4)) : count;
+        int modifier = m.group(5) != null ? Integer.parseInt(m.group(5)) : 0;
+
+        Random rng = params.has("seed") && params.get("seed").isNumber()
+                ? new Random(params.get("seed").asLong())
+                : ThreadLocalRandom.current();
+        List<Integer> rolls = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            rolls.add(rng.nextInt(sides) + 1);
+        }
+        List<Integer> kept = new ArrayList<>(rolls);
+        if (!keepMode.isEmpty() && keepCount > 0 && keepCount < kept.size()) {
+            kept.sort("kh".equals(keepMode) ? Comparator.reverseOrder() : Comparator.naturalOrder());
+            kept = new ArrayList<>(kept.subList(0, keepCount));
+        }
+        int subtotal = 0;
+        for (int v : kept) subtotal += v;
+        int total = subtotal + modifier;
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("expression", expr.trim());
+        if (!label.isBlank()) out.put("label", label);
+        out.put("rolls", rolls);
+        out.put("kept", kept);
+        out.put("modifier", modifier);
+        out.put("total", total);
+        return out;
     }
 
     private Object commitMobileBoard(JsonNode params) throws IOException {

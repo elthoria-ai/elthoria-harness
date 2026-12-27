@@ -62,4 +62,67 @@ final class ElthoriaLocalGmEngineTests: XCTestCase {
         XCTAssertEqual(phase?.badge, "METAL COMPILE")
         XCTAssertEqual(phase?.elapsedMs, 190)
     }
+
+    private struct FakeMcpTransport: McpHttpTransportProtocol {
+        func post(url: String, headers: [String: String], body: String) async throws -> McpHttpResponse {
+            let data = Data(body.utf8)
+            let obj = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+            let method = (obj["method"] as? String) ?? ""
+            switch method {
+            case "initialize":
+                return McpHttpResponse(
+                    statusCode: 200,
+                    headers: ["Mcp-Session-Id": "ios-sess-7"],
+                    body: "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-03-26\"}}\n\n"
+                )
+            case "notifications/initialized":
+                return McpHttpResponse(statusCode: 202, headers: [:], body: "")
+            case "tools/list":
+                return McpHttpResponse(
+                    statusCode: 200,
+                    headers: [:],
+                    body: "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"spell_lookup\",\"description\":\"Look up 5e SRD spells\"}]}}\n\n"
+                )
+            case "tools/call":
+                return McpHttpResponse(
+                    statusCode: 200,
+                    headers: [:],
+                    body: "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"spell\\\":\\\"Shield\\\",\\\"level\\\":1}\"}]}}\n\n"
+                )
+            default:
+                return McpHttpResponse(statusCode: 400, headers: [:], body: "{}")
+            }
+        }
+    }
+
+    func testHybridDispatcherUnifiesEmbeddedAndRemoteMcpTools() async throws {
+        let embedded = FakeHarness()
+        let remote = ElthoriaMcpClient(
+            serverUrlProvider: { "http://mcp.local:8080" },
+            transport: FakeMcpTransport()
+        )
+        let hybrid = ElthoriaHybridToolDispatcher(embedded: embedded, remoteMcp: remote)
+
+        let status = await remote.syncTools()
+        XCTAssertTrue(status.connected)
+        XCTAssertEqual(status.toolCount, 1)
+        XCTAssertEqual(status.sessionId, "ios-sess-7")
+
+        let searchRaw = await hybrid.call(method: "mcp_tool_search", paramsJson: #"{"query":"spell","limit":10}"#)
+        XCTAssertTrue(searchRaw.contains("spell_lookup"))
+
+        let remoteCallRaw = await hybrid.call(
+            method: "mcp_tool_call",
+            paramsJson: #"{"name":"spell_lookup","arguments":{"name":"Shield"}}"#
+        )
+        XCTAssertTrue(remoteCallRaw.contains("remote_mcp"))
+        XCTAssertTrue(remoteCallRaw.contains("Shield"))
+
+        let localCallRaw = await hybrid.call(
+            method: "mcp_tool_call",
+            paramsJson: #"{"name":"dice.roll","arguments":{"notation":"1d20+5"}}"#
+        )
+        XCTAssertTrue(localCallRaw.contains("YES"))
+        XCTAssertEqual(embedded.calls.last?.0, "dice.roll")
+    }
 }
