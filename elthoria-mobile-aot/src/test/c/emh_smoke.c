@@ -239,6 +239,46 @@ int main(int argc, char** argv) {
     res = call_expect_ok(thread, "board.session_log", "board.session_log", "{\"boardId\":\"tavern-1\"}", "\"replayFrameId\":\"mobile-f01\"");
     emh_free(thread, res);
 
+    res = call_expect_ok(
+        thread,
+        "hex_map.generate",
+        "hex_map.generate",
+        "{\"mapId\":\"smoke-atlas\",\"name\":\"Smoke Atlas\",\"width\":8,\"height\":6,\"seed\":77}",
+        "\"mapId\":\"smoke-atlas\"");
+    emh_free(thread, res);
+
+    res = call_expect_ok(
+        thread,
+        "board.generate",
+        "board.generate",
+        "{\"boardId\":\"smoke-crypt\",\"name\":\"Smoke Crypt\",\"biome\":\"dungeon\",\"width\":12,\"height\":10,\"seed\":77}",
+        "\"boardId\":\"smoke-crypt\"");
+    emh_free(thread, res);
+
+    res = call_expect_ok(
+        thread,
+        "hero.upsert",
+        "hero.upsert",
+        "{\"name\":\"Valeros\",\"ancestry\":\"Human\",\"className\":\"Fighter\",\"level\":3,\"hp\":28,\"maxHp\":28,\"ac\":18}",
+        "\"name\":\"Valeros\"");
+    emh_free(thread, res);
+
+    res = call_expect_ok(
+        thread,
+        "combat.start",
+        "combat.start",
+        "{\"combatants\":[{\"name\":\"Valeros\",\"initiative\":17,\"hp\":28,\"maxHp\":28,\"ac\":18,\"player\":true},{\"name\":\"Goblin\",\"initiative\":12,\"hp\":6,\"maxHp\":6,\"ac\":15,\"player\":false}]}",
+        "\"active\":true");
+    emh_free(thread, res);
+
+    res = call_expect_ok(
+        thread,
+        "play.dashboard",
+        "play.dashboard",
+        "{\"worldId\":\"amber-vale\",\"mapId\":\"smoke-atlas\",\"boardId\":\"smoke-crypt\"}",
+        "\"schemaVersion\":\"kompile.dashboard.v1\"");
+    emh_free(thread, res);
+
     // Verify re-init / disk persistence across engine restart
     if (emh_shutdown(thread) != 0) {
         fprintf(stderr, "FAIL: emh_shutdown (first) failed\n");

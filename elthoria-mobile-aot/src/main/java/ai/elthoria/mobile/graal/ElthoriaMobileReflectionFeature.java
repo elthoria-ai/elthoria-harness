@@ -10,9 +10,16 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -23,6 +30,17 @@ import java.util.zip.ZipFile;
  * result records for runtime reflection.
  */
 public final class ElthoriaMobileReflectionFeature implements Feature {
+
+    private static final List<Class<?>> JDK_COLLECTION_TYPES = List.of(
+            ArrayList.class,
+            LinkedList.class,
+            HashSet.class,
+            LinkedHashSet.class,
+            TreeSet.class,
+            HashMap.class,
+            LinkedHashMap.class,
+            TreeMap.class
+    );
 
     private static final List<String> ALLOWED_PREFIXES = List.of(
             "ai/elthoria/",
@@ -51,6 +69,15 @@ public final class ElthoriaMobileReflectionFeature implements Feature {
 
         int registered = 0;
         int skipped = 0;
+        for (Class<?> jdkType : JDK_COLLECTION_TYPES) {
+            try {
+                RuntimeReflection.register(jdkType);
+                RuntimeReflection.register(jdkType.getDeclaredConstructors());
+                registered++;
+            } catch (Throwable ignored) {
+                skipped++;
+            }
+        }
         for (String className : classNames) {
             try {
                 Class<?> clazz = access.findClassByName(className);

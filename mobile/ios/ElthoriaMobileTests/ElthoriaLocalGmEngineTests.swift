@@ -139,7 +139,7 @@ final class ElthoriaLocalGmEngineTests: XCTestCase {
         XCTAssertEqual(dash?.heroCurrentHp, 27)
         XCTAssertEqual(dash?.combatActive, true)
 
-        let boardJson = #"{"ok":true,"data":{"boardId":"crypt-1","name":"Dungeon Battlemap","biome":"dungeon","width":4,"height":3,"cells":"####\n#..#\n####","fogOfWarEnabled":true,"revealedCells":["1,1"],"subjects":[{"id":"pc-hero","kind":"CHARACTER","name":"Aric","x":1,"y":1,"speedFeet":30}]}}"#
+        let boardJson = #####"{"ok":true,"data":{"boardId":"crypt-1","name":"Dungeon Battlemap","biome":"dungeon","width":4,"height":3,"cells":"####\n#..#\n####","fogOfWarEnabled":true,"revealedCells":["1,1"],"subjects":[{"id":"pc-hero","kind":"CHARACTER","name":"Aric","x":1,"y":1,"speedFeet":30}]}}"#####
         let board = VttPlayParsers.parseTacticalBoard(boardJson)
         XCTAssertNotNil(board)
         XCTAssertEqual(board?.width, 4)
