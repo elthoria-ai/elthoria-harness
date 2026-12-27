@@ -91,28 +91,39 @@ export class DomTileDrawer {
     }
 
     if (location) {
-      const nameLabel = this.browserDocument.createElement('div');
-      nameLabel.className = 'hex-name';
-      nameLabel.textContent = location.name || 'New Location';
-      Object.assign(nameLabel.style, {
-        position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        width: '80%', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        fontSize: '12px', fontWeight: '600', color: '#333', textShadow: '1px 1px 2px rgba(255, 255, 255, 0.8)',
-        zIndex: '5', padding: '4px', pointerEvents: 'none'
-      });
-      tileDiv.appendChild(nameLabel);
+      const hasNamedLocation = Boolean(location.name && location.name.trim().length > 0);
+      const displayLabel = hasNamedLocation
+        ? location.name!.trim()
+        : terrain ? terrain.charAt(0).toUpperCase() + terrain.slice(1) : '';
+      if (displayLabel) {
+        const nameLabel = this.browserDocument.createElement('div');
+        nameLabel.className = hasNamedLocation ? 'hex-name hex-name-landmark' : 'hex-name';
+        nameLabel.textContent = displayLabel;
+        Object.assign(nameLabel.style, {
+          position: 'absolute', top: '54%', left: '50%', transform: 'translate(-50%, -50%)',
+          width: '82%', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          fontSize: hasNamedLocation ? '11px' : '10px',
+          fontWeight: hasNamedLocation ? '700' : '600',
+          color: hasNamedLocation ? '#ffffff' : '#111827',
+          background: hasNamedLocation ? 'rgba(15, 23, 42, 0.78)' : 'rgba(255, 255, 255, 0.65)',
+          borderRadius: '4px',
+          zIndex: '5', padding: '1px 3px', pointerEvents: 'none'
+        });
+        tileDiv.appendChild(nameLabel);
+      }
       if (terrain) {
         const terrainLabel = this.browserDocument.createElement('div');
         terrainLabel.className = 'hex-terrain';
         terrainLabel.textContent = appearance?.[1] ?? 'P';
         Object.assign(terrainLabel.style, {
-          position: 'absolute', top: '12px', left: '25%', background: 'rgba(0, 0, 0, 0.7)', color: '#fff',
-          padding: '2px 5px', borderRadius: '3px', fontSize: '9px', fontWeight: 'bold',
+          position: 'absolute', top: '10px', left: '50%', transform: 'translateX(-50%)',
+          background: 'rgba(15, 23, 42, 0.72)', color: '#fff',
+          padding: '1px 5px', borderRadius: '3px', fontSize: '9px', fontWeight: 'bold',
           fontFamily: '"Courier New", monospace', zIndex: '5', pointerEvents: 'none'
         });
         tileDiv.appendChild(terrainLabel);
       }
-      tileDiv.title = location.description || 'New Location';
+      tileDiv.title = location.description || `${displayLabel || 'Hex'} (${tile.x},${tile.y})`;
     }
     wrapper.appendChild(tileDiv);
 

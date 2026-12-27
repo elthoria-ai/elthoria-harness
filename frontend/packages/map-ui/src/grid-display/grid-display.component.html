@@ -1,0 +1,974 @@
+<div class="grid-view-container" [class.expanded]="isGridExpanded()">
+  <!-- Floating Tools Toolbar (draggable, 2-column grid) -->
+  <div class="tools-toolbar" *ngIf="grid && interactionMode === 'legacy'"
+       [class.dragging]="isDraggingToolbar"
+       [style.left.px]="toolbarPosition.x" [style.top.px]="toolbarPosition.y"
+       (mousedown)="onToolbarDragStart($event)">
+    <!-- Drag handle -->
+    <div class="toolbar-drag-handle">
+      <mat-icon>drag_indicator</mat-icon>
+      <span>Tools</span>
+    </div>
+    <!-- Button grid -->
+    <div class="toolbar-grid">
+      <!-- Fullscreen -->
+      <button *ngIf="showExpandButton" class="tool-btn" (click)="onExpandButtonClick()"
+              [class.active]="isGridExpanded()">
+        <mat-icon>{{ isGridExpanded() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+        <span class="tool-label">{{ isGridExpanded() ? 'Exit' : 'Expand' }}</span>
+      </button>
+      <!-- Undo -->
+      <button class="tool-btn" (click)="onUndoClick()" [disabled]="!canUndo()">
+        <mat-icon>undo</mat-icon>
+        <span class="tool-label">Undo</span>
+      </button>
+      <!-- Grid Lines -->
+      <button class="tool-btn" (click)="toggleGridLines()" [class.active]="!showGridLines">
+        <mat-icon>{{ showGridLines ? 'grid_on' : 'grid_off' }}</mat-icon>
+        <span class="tool-label">Lines</span>
+      </button>
+      <!-- Grid Type -->
+      <button class="tool-btn" (click)="setActiveTool('gridType')" [class.active]="activeTool === 'gridType'">
+        <mat-icon>{{ getGridTypeIcon() }}</mat-icon>
+        <span class="tool-label">Type</span>
+      </button>
+      <!-- Background Image -->
+      <button class="tool-btn" (click)="setActiveTool('background')"
+              [class.active]="activeTool === 'background'" [class.warn]="!!backgroundImageUrl">
+        <mat-icon>{{ backgroundImageUrl ? 'wallpaper' : 'hide_image' }}</mat-icon>
+        <span class="tool-label">BG Image</span>
+      </button>
+      <!-- Marker Images -->
+      <button class="tool-btn" (click)="setActiveTool('markerImages')" [class.active]="activeTool === 'markerImages'">
+        <mat-icon>photo_library</mat-icon>
+        <span class="tool-label">Markers</span>
+      </button>
+      <!-- Fog Settings -->
+      <button *ngIf="fogOfWarEnabled" class="tool-btn" (click)="setActiveTool('fogSettings')"
+              [class.active]="activeTool === 'fogSettings'">
+        <mat-icon>visibility</mat-icon>
+        <span class="tool-label">Fog</span>
+      </button>
+      <!-- Cell Opacity -->
+      <button *ngIf="backgroundImageUrl" class="tool-btn" (click)="setActiveTool('cellOpacity')"
+              [class.active]="activeTool === 'cellOpacity'">
+        <mat-icon>opacity</mat-icon>
+        <span class="tool-label">Opacity</span>
+      </button>
+      <!-- Marker Highlights -->
+      <button *ngIf="mobileMarkerList.length > 0" class="tool-btn" (click)="setActiveTool('markers')"
+              [class.active]="activeTool === 'markers'">
+        <mat-icon>filter_list</mat-icon>
+        <span class="tool-label">Highlight</span>
+        <span class="highlight-count" *ngIf="highlightedMarkers.size > 0">{{ highlightedMarkers.size }}</span>
+      </button>
+      <!-- ANTLR Text -->
+      <button *ngIf="gridCells && gridCells.length > 0" class="tool-btn" (click)="setActiveTool('antlr')"
+              [class.active]="activeTool === 'antlr'">
+        <mat-icon>code</mat-icon>
+        <span class="tool-label">ANTLR</span>
+      </button>
+      <!-- Table Roller -->
+      <button class="tool-btn" (click)="setActiveTool('tableRoller')"
+              [class.active]="activeTool === 'tableRoller'">
+        <mat-icon>casino</mat-icon>
+        <span class="tool-label">Dice</span>
+      </button>
+      <!-- Hex Notes -->
+      <button *ngIf="hexNotes" class="tool-btn" (click)="setActiveTool('hexNotes')"
+              [class.active]="activeTool === 'hexNotes'"
+              [class.warn]="hexNotesDirty">
+        <mat-icon>sticky_note_2</mat-icon>
+        <span class="tool-label">Notes</span>
+      </button>
+    </div>
+    <!-- Extra buttons from parent (e.g. random-grid tools) -->
+    <ng-container *ngIf="extraToolButtons.length > 0">
+      <div class="toolbar-divider"></div>
+      <div class="toolbar-grid">
+        <button *ngFor="let btn of extraToolButtons" class="tool-btn"
+                [class.active]="btn.active"
+                [disabled]="btn.disabled || false"
+                (click)="extraToolButtonClicked.emit(btn.id)">
+          <mat-icon>{{ btn.icon }}</mat-icon>
+          <span class="tool-label">{{ btn.tooltip }}</span>
+        </button>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- Slide-out Tool Panel (draggable) -->
+  <div class="tools-panel" *ngIf="interactionMode === 'legacy' && toolPanelExpanded && activeTool !== 'none'"
+       [style.left.px]="panelPosition.x" [style.top.px]="panelPosition.y">
+    <mat-card class="tool-card">
+      <mat-card-header (mousedown)="onPanelDragStart($event)" class="drag-handle">
+        <mat-card-title>{{ getToolTitle() }}</mat-card-title>
+        <button mat-icon-button (click)="closeToolPanel()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </mat-card-header>
+      <mat-card-content>
+
+        <!-- Grid Type Panel -->
+        <div *ngIf="activeTool === 'gridType'" class="tool-panel-content">
+          <button mat-stroked-button (click)="setGridType('square')" [class.active]="gridType === 'square'" class="grid-type-option">
+            <mat-icon>grid_on</mat-icon>
+            Square Grid
+          </button>
+          <button mat-stroked-button (click)="setGridType('hex-pointy')" [class.active]="gridType === 'hex-pointy'" class="grid-type-option">
+            <mat-icon>hexagon</mat-icon>
+            Hex Grid (Pointy)
+          </button>
+          <button mat-stroked-button (click)="setGridType('hex-flat')" [class.active]="gridType === 'hex-flat'" class="grid-type-option">
+            <mat-icon>change_history</mat-icon>
+            Hex Grid (Flat)
+          </button>
+        </div>
+
+        <!-- Background Image Panel -->
+        <div *ngIf="activeTool === 'background'" class="tool-panel-content">
+          <div class="url-input-wrapper">
+            <mat-form-field appearance="outline" class="background-url-input">
+              <mat-label>Image URL</mat-label>
+              <input matInput [(ngModel)]="backgroundImageUrlInput" placeholder="https://example.com/image.jpg or .webp">
+              <button mat-icon-button matSuffix (click)="clearBackgroundImage()" *ngIf="backgroundImageUrl" matTooltip="Clear">
+                <mat-icon>clear</mat-icon>
+              </button>
+            </mat-form-field>
+            <div class="external-hint">Supports JPG, PNG, GIF, WebP, SVG</div>
+          </div>
+
+          <div class="apply-button-wrapper">
+            <button mat-raised-button color="primary" (click)="setBackgroundImage()" [disabled]="!backgroundImageUrlInput">
+              Apply
+            </button>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <div class="background-file-upload">
+            <button mat-stroked-button (click)="fileInput.click()">
+              <mat-icon>upload</mat-icon>
+              Upload Image
+            </button>
+            <button mat-stroked-button (click)="openMapLibrary()">
+              <mat-icon>photo_library</mat-icon>
+              Load from Library
+            </button>
+            <input #fileInput type="file" accept="image/png,image/jpeg,image/jpg,image/gif,image/webp,image/svg+xml" (change)="onFileSelected($event)" style="display: none;">
+          </div>
+
+          <div class="background-library-save" *ngIf="backgroundImageUrl">
+            <button mat-stroked-button color="accent" (click)="saveMapToLibrary()">
+              <mat-icon>save</mat-icon>
+              Save to Library
+            </button>
+          </div>
+
+          <div class="background-controls" *ngIf="backgroundImageUrl">
+            <div class="background-size-control">
+              <label>Display Mode</label>
+              <div class="size-buttons">
+                <button mat-stroked-button
+                        [class.active]="backgroundImageSize === 'contain'"
+                        (click)="backgroundImageSize = 'contain'">
+                  Fit (Contain)
+                </button>
+                <button mat-stroked-button
+                        [class.active]="backgroundImageSize === 'cover'"
+                        (click)="backgroundImageSize = 'cover'">
+                  Fill (Cover)
+                </button>
+              </div>
+              <mat-hint>Contain: Shows full image. Cover: Fills grid area.</mat-hint>
+            </div>
+
+            <div class="background-opacity-control">
+              <label>Background Opacity: {{ (backgroundImageOpacity * 100) | number:'1.0-0' }}%</label>
+              <mat-slider min="0" max="1" step="0.05">
+                <input matSliderThumb [value]="backgroundImageOpacity" (input)="backgroundImageOpacity = $any($event.target).value">
+              </mat-slider>
+              <mat-hint>How visible the background image is (0% = invisible, 100% = fully visible)</mat-hint>
+            </div>
+
+            <div class="cell-overlay-opacity-control">
+              <label>Cell Overlay Opacity: {{ (gridCellOpacity * 100) | number:'1.0-0' }}%</label>
+              <mat-slider min="0" max="1" step="0.05">
+                <input matSliderThumb [value]="gridCellOpacity" (input)="gridCellOpacity = $any($event.target).value">
+              </mat-slider>
+              <mat-hint>How opaque the colored grid cells appear over the background (0% = transparent, 100% = solid)</mat-hint>
+            </div>
+          </div>
+        </div>
+
+        <!-- Marker Images Panel -->
+        <div *ngIf="activeTool === 'markerImages'" class="tool-panel-content">
+          <div class="marker-name-select">
+            <mat-form-field appearance="outline">
+              <mat-label>Marker Name/Type</mat-label>
+              <mat-select [(ngModel)]="selectedMarkerForImage" placeholder="Select marker">
+                <mat-option *ngFor="let name of availableMarkerNames" [value]="name">
+                  {{ name }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="marker-image-url-input" *ngIf="selectedMarkerForImage">
+            <mat-form-field appearance="outline">
+              <mat-label>Image URL</mat-label>
+              <input matInput [(ngModel)]="customMarkerImageInput" placeholder="https://example.com/marker.png or .webp">
+              <button mat-icon-button matSuffix (click)="removeCustomMarkerImage(selectedMarkerForImage)" *ngIf="customMarkerImages.has(selectedMarkerForImage)" matTooltip="Remove">
+                <mat-icon>clear</mat-icon>
+              </button>
+            </mat-form-field>
+            <div class="external-hint">Supports JPG, PNG, GIF, WebP, SVG</div>
+            <button mat-raised-button color="primary" (click)="applyCustomMarkerImage()" [disabled]="!customMarkerImageInput">
+              Apply
+            </button>
+          </div>
+
+          <div class="marker-image-file-upload" *ngIf="selectedMarkerForImage">
+            <button mat-stroked-button (click)="markerImageFileInput.click()">
+              <mat-icon>upload</mat-icon>
+              Upload Marker Image
+            </button>
+            <input #markerImageFileInput type="file" accept="image/png,image/jpeg,image/jpg,image/gif,image/webp,image/svg+xml" (change)="onMarkerImageFileSelected($event)" style="display: none;">
+          </div>
+
+          <div class="current-marker-images" *ngIf="customMarkerImages.size > 0">
+            <mat-divider></mat-divider>
+            <h5>Current Custom Images ({{ customMarkerImages.size }})</h5>
+            <div class="marker-image-list">
+              <div *ngFor="let entry of customMarkerImages | keyvalue" class="marker-image-item">
+                <span class="marker-image-name">{{ entry.key }}</span>
+                <button mat-icon-button (click)="removeCustomMarkerImage(entry.key)" matTooltip="Remove">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fog Settings Panel -->
+        <div *ngIf="activeTool === 'fogSettings'" class="tool-panel-content">
+          <div class="fog-opacity-control">
+            <label>Opacity: {{ (fogOfWarOpacity * 100) | number:'1.0-0' }}%</label>
+            <mat-slider min="0" max="1" step="0.05">
+              <input matSliderThumb [value]="fogOfWarOpacity" (input)="fogOfWarOpacity = $any($event.target).value">
+            </mat-slider>
+            <mat-hint>Adjust transparency of unexplored areas</mat-hint>
+          </div>
+
+          <div class="fog-presets">
+            <button mat-stroked-button (click)="fogOfWarOpacity = 0.7">Light (70%)</button>
+            <button mat-stroked-button (click)="fogOfWarOpacity = 0.85">Medium (85%)</button>
+            <button mat-stroked-button (click)="fogOfWarOpacity = 0.95">Heavy (95%)</button>
+            <button mat-stroked-button (click)="fogOfWarOpacity = 1.0">Blackout (100%)</button>
+          </div>
+        </div>
+
+        <!-- Cell Opacity Panel -->
+        <div *ngIf="activeTool === 'cellOpacity'" class="tool-panel-content">
+          <div class="cell-opacity-control">
+            <label>Opacity: {{ (gridCellOpacity * 100) | number:'1.0-0' }}%</label>
+            <mat-slider min="0" max="1" step="0.05">
+              <input matSliderThumb [value]="gridCellOpacity" (input)="gridCellOpacity = $any($event.target).value">
+            </mat-slider>
+            <mat-hint>Adjust visibility of grid cells over background</mat-hint>
+          </div>
+
+          <div class="cell-opacity-presets">
+            <button mat-stroked-button (click)="gridCellOpacity = 0.3">Light (30%)</button>
+            <button mat-stroked-button (click)="gridCellOpacity = 0.5">Medium (50%)</button>
+            <button mat-stroked-button (click)="gridCellOpacity = 0.7">Strong (70%)</button>
+            <button mat-stroked-button (click)="gridCellOpacity = 1.0">Full (100%)</button>
+          </div>
+        </div>
+
+        <!-- Marker Highlights Panel -->
+        <div *ngIf="activeTool === 'markers'" class="tool-panel-content marker-focus-content">
+          <div class="marker-focus-header">
+            <div class="marker-focus-actions">
+              <button mat-button (click)="highlightAllMarkers()" [disabled]="highlightedMarkers.size === mobileMarkerList.length">
+                All
+              </button>
+              <button mat-button (click)="clearAllHighlights()" [disabled]="highlightedMarkers.size === 0">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <div class="marker-types-list">
+            <div *ngFor="let item of mobileMarkerList; trackBy: trackByMarkerId" class="marker-item-wrapper">
+              <div class="marker-item" (click)="toggleMarkerExpansion(item.marker.id, $event)">
+                <mat-checkbox
+                  [checked]="isMarkerHighlightedById(item.marker.id)"
+                  (change)="toggleMarkerHighlight(item.marker.id)"
+                  (click)="$event.stopPropagation()"
+                  class="marker-checkbox">
+                </mat-checkbox>
+                <span class="marker-symbol" [class.has-image]="hasMarkerImage(item.marker)" [style.background-color]="hasMarkerImage(item.marker) ? 'transparent' : (item.marker.color || '#999')">
+                  <img *ngIf="hasMarkerImage(item.marker)" [src]="getMarkerImageUrl(item.marker)" class="marker-symbol-image" [alt]="item.marker.label || item.marker.type">
+                  <span *ngIf="!hasMarkerImage(item.marker)">{{ item.marker.symbol }}</span>
+                </span>
+                <div class="marker-info">
+                  <div class="marker-label">{{ getMobileMarkerLabel(item) }}</div>
+                  <div class="marker-preview" *ngIf="item.details && !isMarkerExpanded(item.marker.id)">
+                    <span *ngIf="item.contentType === 'entity' && item.details.hasStats" class="quick-preview">
+                      CR {{ item.details.stats.cr || item.details.stats.challengeRating }} |
+                      HP {{ item.details.stats.hp || item.details.stats.hitPoints }} |
+                      AC {{ item.details.stats.ac || item.details.stats.armorClass }}
+                    </span>
+                    <span *ngIf="item.contentType === 'loot' && item.details.items?.length" class="quick-preview">
+                      {{ item.details.items.length }} item(s)
+                    </span>
+                    <span *ngIf="item.details.description" class="quick-preview">
+                      {{ item.details.description.substring(0, 50) }}{{ item.details.description.length > 50 ? '...' : '' }}
+                    </span>
+                  </div>
+                </div>
+                <mat-icon class="marker-arrow">{{ isMarkerExpanded(item.marker.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
+              </div>
+
+              <!-- Expanded details -->
+              <div class="marker-details" *ngIf="isMarkerExpanded(item.marker.id) && item.details">
+                <ng-container *ngIf="item.contentType === 'entity' && item.details.hasStats">
+                  <div class="stats-grid">
+                    <span><strong>CR:</strong> {{ item.details.stats.cr || item.details.stats.challengeRating || '?' }}</span>
+                    <span><strong>HP:</strong> {{ item.details.stats.hp || item.details.stats.hitPoints || '?' }}</span>
+                    <span><strong>AC:</strong> {{ item.details.stats.ac || item.details.stats.armorClass || '?' }}</span>
+                    <span><strong>Attack:</strong> {{ item.details.stats.attack || item.details.stats.attackBonus || '?' }}</span>
+                  </div>
+                  <div class="stat-line" *ngIf="item.details.stats.damage">
+                    <strong>Damage:</strong> {{ item.details.stats.damage }}
+                  </div>
+                  <div class="stat-line" *ngIf="item.details.stats.specialAbilities?.length">
+                    <strong>Abilities:</strong> {{ item.details.stats.specialAbilities.length }} (see full details)
+                  </div>
+                </ng-container>
+
+                <ng-container *ngIf="item.contentType === 'loot'">
+                  <div class="stat-line" *ngIf="item.details.items?.length">
+                    <strong>Items:</strong> {{ item.details.items.length }} item(s)
+                  </div>
+                  <div class="stat-line" *ngIf="item.details.description">
+                    {{ item.details.description }}
+                  </div>
+                </ng-container>
+
+                <ng-container *ngIf="item.contentType === 'trap' || item.contentType === 'puzzle' || item.contentType === 'obstacle'">
+                  <div class="stat-line" *ngIf="item.details.type">
+                    <strong>Type:</strong> {{ item.details.type }}
+                  </div>
+                  <div class="stat-line" *ngIf="item.details.description">
+                    {{ item.details.description?.substring(0, 100) }}{{ item.details.description?.length > 100 ? '...' : '' }}
+                  </div>
+                </ng-container>
+
+                <button mat-stroked-button color="primary" (click)="toggleFullDetails(item.marker.id, $event)" class="view-full-button">
+                  {{ isFullDetailsExpanded(item.marker.id) ? 'Hide' : 'View' }} Full Details
+                </button>
+
+                <!-- Full inline details -->
+                <div class="full-inline-details" *ngIf="isFullDetailsExpanded(item.marker.id)">
+                  <div *ngIf="item.contentType === 'entity' && item.details" class="entity-full-info">
+                    <div class="stat-block">
+                      <div class="stat-row core-stats">
+                        <div class="stat-item">
+                          <span class="stat-label">CR:</span>
+                          <span class="stat-value">{{ item.details.cr || item.details.challengeRating || '?' }}</span>
+                        </div>
+                        <div class="stat-item">
+                          <span class="stat-label">HP:</span>
+                          <span class="stat-value">{{ item.details.hp || item.details.hitPoints || '?' }}</span>
+                        </div>
+                        <div class="stat-item">
+                          <span class="stat-label">AC:</span>
+                          <span class="stat-value">{{ item.details.ac || item.details.armorClass || '?' }}</span>
+                        </div>
+                      </div>
+
+                      <div class="stat-row basic-info" *ngIf="item.details.size || item.details.type || item.details.alignment">
+                        <p *ngIf="item.details.size"><strong>Size:</strong> {{ item.details.size }}</p>
+                        <p *ngIf="item.details.type"><strong>Type:</strong> {{ item.details.type }}</p>
+                        <p *ngIf="item.details.alignment"><strong>Alignment:</strong> {{ item.details.alignment }}</p>
+                      </div>
+
+                      <div class="stat-row abilities" *ngIf="item.details.abilities">
+                        <h5>Ability Scores</h5>
+                        <div class="ability-grid">
+                          <div class="ability-item" *ngFor="let ability of ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA']">
+                            <span class="ability-name">{{ ability }}:</span>
+                            <span class="ability-score">{{ item.details.abilities[ability] || 10 }}</span>
+                            <span class="ability-mod">({{ getAbilityModifier(item.details.abilities[ability] || 10) }})</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="stat-row saves" *ngIf="item.details.saves">
+                        <h5>Saving Throws</h5>
+                        <div class="saves-list">
+                          <span *ngFor="let save of ['fort', 'ref', 'will']" class="save-item">
+                            <ng-container *ngIf="item.details.saves[save] !== undefined">
+                              {{ getSaveDisplay(save, item.details.saves[save]) }}
+                            </ng-container>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="stat-row" *ngIf="item.details.speed">
+                        <p><strong>Speed:</strong> {{ item.details.speed }}</p>
+                      </div>
+
+                      <div class="stat-row attacks" *ngIf="item.details.attacks && item.details.attacks.length > 0">
+                        <h5>Attacks</h5>
+                        <ul class="attacks-list">
+                          <li *ngFor="let attack of item.details.attacks">{{ attack }}</li>
+                        </ul>
+                      </div>
+
+                      <div class="stat-row skills" *ngIf="item.details.skills && item.details.skills.length > 0">
+                        <h5>Skills</h5>
+                        <p>{{ item.details.skills.join(', ') }}</p>
+                      </div>
+
+                      <div class="stat-row" *ngIf="item.details.senses">
+                        <p><strong>Senses:</strong> {{ item.details.senses }}</p>
+                      </div>
+
+                      <div class="stat-row" *ngIf="item.details.languages && item.details.languages.length > 0">
+                        <p><strong>Languages:</strong> {{ item.details.languages.join(', ') }}</p>
+                      </div>
+
+                      <div class="stat-row" *ngIf="item.details.immunities && item.details.immunities.length > 0">
+                        <p><strong>Immunities:</strong> {{ item.details.immunities.join(', ') }}</p>
+                      </div>
+
+                      <div class="stat-row" *ngIf="item.details.resistances && item.details.resistances.length > 0">
+                        <p><strong>Resistances:</strong> {{ item.details.resistances.join(', ') }}</p>
+                      </div>
+
+                      <div class="stat-row" *ngIf="item.details.vulnerabilities && item.details.vulnerabilities.length > 0">
+                        <p><strong>Vulnerabilities:</strong> {{ item.details.vulnerabilities.join(', ') }}</p>
+                      </div>
+
+                      <div class="stat-row traits" *ngIf="item.details.traits && item.details.traits.length > 0">
+                        <h5>Traits</h5>
+                        <ul class="traits-list">
+                          <li *ngFor="let trait of item.details.traits">{{ trait }}</li>
+                        </ul>
+                      </div>
+
+                      <div class="stat-row actions" *ngIf="item.details.actions && item.details.actions.length > 0">
+                        <h5>Actions</h5>
+                        <ul class="actions-list">
+                          <li *ngFor="let action of item.details.actions">{{ action }}</li>
+                        </ul>
+                      </div>
+
+                      <div class="stat-row reactions" *ngIf="item.details.reactions && item.details.reactions.length > 0">
+                        <h5>Reactions</h5>
+                        <ul class="reactions-list">
+                          <li *ngFor="let reaction of item.details.reactions">{{ reaction }}</li>
+                        </ul>
+                      </div>
+
+                      <div class="stat-row" *ngIf="item.details.legendaryActions">
+                        <p><strong>Legendary Actions:</strong> {{ item.details.legendaryActions }}</p>
+                      </div>
+
+                      <div class="stat-row" *ngIf="item.details.combatGear && item.details.combatGear.length > 0">
+                        <p><strong>Combat Gear:</strong> {{ item.details.combatGear.join(', ') }}</p>
+                      </div>
+
+                      <div class="stat-row" *ngIf="item.details.otherGear && item.details.otherGear.length > 0">
+                        <p><strong>Other Gear:</strong> {{ item.details.otherGear.join(', ') }}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div *ngIf="item.contentType === 'loot' && item.details" class="loot-full-info">
+                    <p *ngIf="item.details.description"><strong>Description:</strong> {{ item.details.description }}</p>
+                    <div *ngIf="item.details.items && item.details.items.length > 0">
+                      <p><strong>Items:</strong></p>
+                      <ul>
+                        <li *ngFor="let lootItem of item.details.items">{{ lootItem }}</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div *ngIf="item.contentType === 'trap' && item.details" class="trap-full-info">
+                    <p *ngIf="item.details.type"><strong>Type:</strong> {{ item.details.type }}</p>
+                    <p *ngIf="item.details.description"><strong>Description:</strong> {{ item.details.description }}</p>
+                  </div>
+
+                  <div *ngIf="item.contentType === 'puzzle' && item.details" class="puzzle-full-info">
+                    <p *ngIf="item.details.type"><strong>Type:</strong> {{ item.details.type }}</p>
+                    <p *ngIf="item.details.description"><strong>Description:</strong> {{ item.details.description }}</p>
+                  </div>
+
+                  <div *ngIf="item.contentType === 'obstacle' && item.details" class="obstacle-full-info">
+                    <p *ngIf="item.details.type"><strong>Type:</strong> {{ item.details.type }}</p>
+                    <p *ngIf="item.details.category"><strong>Category:</strong> {{ item.details.category }}</p>
+                    <p *ngIf="item.details.description"><strong>Description:</strong> {{ item.details.description }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <div class="marker-filter-toggle">
+            <mat-slide-toggle
+              [checked]="showOnlyHighlighted"
+              (change)="toggleShowOnlyHighlighted()"
+              [disabled]="highlightedMarkers.size === 0">
+              Show Only Highlighted
+            </mat-slide-toggle>
+          </div>
+        </div>
+
+        <!-- Table Roller Panel -->
+        <div *ngIf="activeTool === 'tableRoller'" class="tool-panel-content table-roller-panel-content">
+          <ng-content select="[elthoriaTableRoller]"></ng-content>
+        </div>
+
+        <!-- Hex Notes Panel -->
+        <div *ngIf="activeTool === 'hexNotes' && hexNotes" class="tool-panel-content hex-notes-panel-content">
+          <div class="hex-notes-header-info">
+            <span class="hex-notes-name">{{ hexNotes.hexName || 'Unknown Hex' }}</span>
+            <span class="hex-notes-coords">({{ hexNotes.coordinates }})</span>
+          </div>
+
+          <div class="hex-notes-section dm-notes-section">
+            <label><mat-icon>shield</mat-icon> DM Notes</label>
+            <textarea [(ngModel)]="hexNotesDmNotes"
+                      (input)="onHexNotesChanged()"
+                      placeholder="Private notes only the DM can see..."
+                      rows="5"></textarea>
+          </div>
+
+          <div class="hex-notes-section player-notes-section">
+            <label><mat-icon>groups</mat-icon> Player Notes</label>
+            <textarea [(ngModel)]="hexNotesPlayerNotes"
+                      (input)="onHexNotesChanged()"
+                      placeholder="Notes visible to players..."
+                      rows="5"></textarea>
+          </div>
+
+          <div class="hex-notes-actions">
+            <span class="hex-notes-status" *ngIf="hexNotesDirty">Unsaved changes</span>
+            <button mat-raised-button color="primary"
+                    [disabled]="!hexNotesDirty"
+                    (click)="saveHexNotes()">
+              <mat-icon>save</mat-icon> Save Notes
+            </button>
+          </div>
+        </div>
+
+        <!-- ANTLR Text Panel -->
+        <div *ngIf="activeTool === 'antlr'" class="tool-panel-content antlr-text-menu-content">
+          <div class="antlr-text-header">
+            <button mat-icon-button
+                    (click)="copyAntlrText()"
+                    [disabled]="!antlrText || loadingAntlrText"
+                    matTooltip="Copy to Clipboard">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+          </div>
+
+          <div class="antlr-text-content" *ngIf="!loadingAntlrText && antlrText">
+            <pre>{{ antlrText }}</pre>
+          </div>
+          <div class="antlr-loading" *ngIf="loadingAntlrText">
+            <mat-spinner diameter="40"></mat-spinner>
+            <p>Loading ANTLR text...</p>
+          </div>
+          <div class="antlr-empty" *ngIf="!loadingAntlrText && !antlrText">
+            <mat-icon>error_outline</mat-icon>
+            <p>No ANTLR text available</p>
+          </div>
+        </div>
+
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <p role="alert" *ngIf="interactionMode !== 'legacy' && tacticalViewError">{{ tacticalViewError }}</p>
+  <elthoria-tactical-grid-view *ngIf="interactionMode !== 'legacy'"
+    [state]="tacticalRenderState"
+    (tacticalIntent)="onTacticalViewIntent($event)"
+    (tacticalInteractionError)="tacticalInteractionError.emit($event)">
+  </elthoria-tactical-grid-view>
+  <div class="grid-container" *ngIf="interactionMode === 'legacy' && grid && canRenderTacticalGrid && gridCells2D.length > 0" [class.has-background-image]="backgroundImageUrl">
+    <div class="grid-wrapper" [class.controlled-grid]="interactionMode !== 'legacy'" [ngStyle]="getGridWrapperStyle()" [class.hex-grid]="isHexGrid" [class.hex-pointy]="gridType === 'hex-pointy'" [class.hex-flat]="gridType === 'hex-flat'" [class.no-grid-lines]="!showGridLines">
+      <div class="grid-row" [class.hex-row]="isHexGrid" [class.hex-row-offset]="interactionMode === 'legacy' && isHexGrid && y % 2 === 1" *ngFor="let row of gridCells2D; let y = index">
+        <div
+                *ngFor="let cell of row; let x = index"
+                [class]="getGridCellClasses(x, y)"
+                [ngStyle]="getFogOfWarStyle(x, y)"
+                [class.marker-drop-zone]="isValidMarkerDropZone(x, y)"
+                [class.marker-invalid-drop]="isInvalidMarkerDropZone(x, y)"
+                (dragover)="onMarkerDragOver($event, x, y)"
+                (dragleave)="onMarkerDragLeave($event, x, y)"
+                (drop)="onMarkerDrop($event, x, y)"
+
+                [class.floor]="cell === '.'"
+                [class.wall]="cell === '#'"
+                [class.water]="cell === '~'"
+                [class.rubble]="cell === '^'"
+                [class.door]="cell === '+'"
+                [class.secret-door]="cell === '/'"
+                [class.trap-revealed]="hasTrap(x, y) && isTrapRevealed(x, y)"
+                [class.trap-hidden]="hasTrap(x, y) && !isTrapRevealed(x, y)"
+                [class.secret-revealed]="hasSecret(x, y) && isSecretRevealed(x, y)"
+                [class.secret-hidden]="hasSecret(x, y) && !isSecretRevealed(x, y)"
+
+                [class.grass]="cell === '&quot;' || getTerrainClass(x, y) === 'grass'"
+                [class.dense-grass]="cell === '%' || getTerrainClass(x, y) === 'dense-grass'"
+                [class.dense-vegetation]="getTerrainClass(x, y) === 'dense-vegetation'"
+                [class.deep-water]="cell === 'W' || getTerrainClass(x, y) === 'deep-water'"
+                [class.ice]="getTerrainClass(x, y) === 'ice'"
+                [class.sand]="getTerrainClass(x, y) === 'sand'"
+                [class.mud]="getTerrainClass(x, y) === 'mud'"
+                [class.snow]="getTerrainClass(x, y) === 'snow'"
+                [class.lava]="getTerrainClass(x, y) === 'lava'"
+                [class.obsidian]="getTerrainClass(x, y) === 'obsidian'"
+                [class.marble]="cell === 'm' || getTerrainClass(x, y) === 'marble'"
+                [class.wooden]="getTerrainClass(x, y) === 'wooden'"
+                [class.carpet]="getTerrainClass(x, y) === 'carpet'"
+                [class.quicksand]="cell === 'q' || getTerrainClass(x, y) === 'quicksand'"
+                [class.magical]="getTerrainClass(x, y) === 'magical'"
+                [class.blessed]="getTerrainClass(x, y) === 'blessed'"
+                [class.cursed]="getTerrainClass(x, y) === 'cursed'"
+                [class.bush]="cell === 'b'"
+                [class.fallen-tree]="cell === 'f'"
+                [class.tree]="cell === 'T' && !hasTrap(x, y)"
+                [class.dune]="cell === 'd'"
+                [class.cactus]="cell === 'c'"
+                [class.reed]="cell === 'r'"
+                [class.swamp-water]="getTerrainClass(x, y) === 'swamp-water'"
+                [class.stalagmite]="cell === 'A'"
+                [class.crystal-formation]="cell === '*'"
+                [class.steam-vent]="cell === 'v'"
+                [class.frozen-water]="cell === '='"
+                [class.thin-ice]="cell === '-'"
+                [class.mosquito-swarm]="cell === 'z'"
+                [class.standing-stone]="cell === 'I'"
+                [class.seaweed]="cell === 'w'"
+                [class.market-stall]="cell === 'S'"
+                [class.fountain]="getTerrainClass(x, y) === 'fountain'"
+                [class.tide-pool]="getTerrainClass(x, y) === 'tide-pool'"
+                [class.coral]="getTerrainClass(x, y) === 'coral'"
+                [class.wildflowers]="getTerrainClass(x, y) === 'wildflowers'"
+                [class.animal-burrow]="cell === 'o'"
+                [class.creek]="getTerrainClass(x, y) === 'creek'"
+                [class.void-floor]="getTerrainClass(x, y) === 'void-floor'"
+                [class.energy-stream]="getTerrainClass(x, y) === 'energy-stream'"
+                [class.portal-residue]="getTerrainClass(x, y) === 'portal-residue'"
+                [class.astral-mist]="cell === 'a'"
+                [class.crystallized-chaos]="cell === 'X'"
+                [class.chasm-terrain]="cell === 'V'"
+                [class.sacred-shrine]="cell === '\''"
+                [class.corrupted-area]="cell === '`'"
+                [class.magic-circle]="cell === '{'"
+                [class.chasm]="cell === '|'"
+                [class.alcove]="cell === '['"
+                [class.pillar]="cell === ']'"
+                [class.bridge]="cell === '_'"
+                [class.vegetation]="cell === ','"
+                [class.loot]="(cell === 'L' || hasLoot(x, y)) && getTerrainClass(x, y) !== 'lava'"
+                [class.room]="cell === 'R'"
+                [class.secret]="cell === 'S'"
+                [class.portal]="cell === 'O'"
+                [class.stairway]="cell === '>' || cell === '<'"
+                [class.obstacle]="cell === 'F' || hasObstacle(x, y)"
+                [class.obstacle-main]="hasObstacle(x, y) && isObstacleMainPosition(x, y)"
+                [class.obstacle-part]="hasObstacle(x, y) && !isObstacleMainPosition(x, y)"
+                [class.entity]="cell === 'E' || hasEntity(x, y) || (cell >= 'A' && cell <= 'Z' && cell !== 'T' && cell !== 'P' && cell !== 'L' && cell !== 'R' && cell !== 'S' && cell !== 'O' && cell !== 'F' && cell !== 'A' && cell !== 'V' && cell !== 'X' && cell !== 'I' && cell !== 'W')"
+                [class.selected]="selectedPosition && selectedPosition.x === x && selectedPosition.y === y"
+                [class.fog-of-war-hidden]="shouldHideCell(x, y)"
+                [class.fog-of-war-edge]="fogOfWarEnabled && isCellOnFogEdge(x, y)"
+                [class.access-point]="fogOfWarEnabled && isAccessPoint(x, y)"
+                [class.furniture]="hasFurniture(x, y)"
+                [class.furniture-seating]="hasFurniture(x, y) && getFurnitureAt(x, y)?.category === 'SEATING'"
+                [class.furniture-storage]="hasFurniture(x, y) && getFurnitureAt(x, y)?.category === 'STORAGE'"
+                [class.furniture-sleeping]="hasFurniture(x, y) && getFurnitureAt(x, y)?.category === 'SLEEPING'"
+                [class.furniture-table]="hasFurniture(x, y) && getFurnitureAt(x, y)?.category === 'TABLE'"
+                [class.furniture-religious]="hasFurniture(x, y) && getFurnitureAt(x, y)?.category === 'RELIGIOUS'"
+                [class.furniture-decoration]="hasFurniture(x, y) && getFurnitureAt(x, y)?.category === 'DECORATION'"
+                [class.furniture-light]="hasFurniture(x, y) && getFurnitureAt(x, y)?.category === 'LIGHT'"
+                [class.furniture-crafting]="hasFurniture(x, y) && getFurnitureAt(x, y)?.category === 'CRAFTING'"
+                [class.player-character]="isPlayerCharacterAt(x, y)"
+                [class.movement-range]="showMovementRange && isInMovementRange(x, y)"
+
+                [title]="getCellTitle(x, y)"
+                (click)="onCellClick(x, y)"
+                [attr.data-x]="x"
+                [attr.data-y]="y">
+
+          <!-- Show coordinates if enabled and visible -->
+          <div *ngIf="showCoordinates && (!fogOfWarEnabled || isCellVisible(x, y) || clickMode === 'trap-secret')" class="coordinates">{{ x }},{{ y }}</div>
+
+          <!-- Cell content with proper fog of war handling -->
+          <div class="cell-content" [title]="getCellDetailedInfo(x, y)">
+            {{ getCellContent(x, y) }}
+          </div>
+
+          <!-- Show multiple explicit markers if they exist - CUSTOM DRAG -->
+          <div *ngIf="hasMarker(x, y) && (!fogOfWarEnabled || isCellVisible(x, y))"
+               class="markers-container">
+            <ng-container *ngFor="let marker of getMarkersAt(x, y); let i = index">
+              <div *ngIf="shouldShowMarker(marker)"
+                   class="marker"
+                   [class.dragging]="isDraggingMarker(x, y)"
+                   [class.mobile-marker]="isMobile"
+                   [class.stacked]="i > 0"
+                   [class.highlighted]="isMarkerHighlighted(marker)"
+                   [class.dimmed]="highlightedMarkers.size > 0 && !isMarkerHighlighted(marker)"
+                   [class.has-image]="hasMarkerImage(marker)"
+                   [style.background-color]="hasMarkerImage(marker) ? 'transparent' : marker.color"
+                   [style.z-index]="marker.zIndex ?? (100 + i)"
+                   (mousedown)="onMarkerMouseDownWithFocus($event, x, y, marker)"
+                   (contextmenu)="onMarkerRightClick($event, marker)"
+                   (touchstart)="onMarkerTouchStart($event, marker)"
+                   (touchend)="onMarkerTouchEnd($event)"
+                   (touchmove)="onMarkerTouchMove($event)">
+                <img *ngIf="hasMarkerImage(marker)" [src]="getMarkerImageUrl(marker)" class="marker-image" [alt]="marker.label || marker.type">
+                <span *ngIf="!hasMarkerImage(marker)">{{ marker.symbol }}</span>
+              </div>
+            </ng-container>
+          </div>
+
+          <!-- Show content as marker if no explicit marker - CUSTOM DRAG -->
+          <div *ngIf="!hasMarker(x, y) && getContentAsMarker(x, y) && (!fogOfWarEnabled || isCellVisible(x, y))"
+               class="marker content-marker"
+               [class.dragging]="isDraggingMarker(x, y)"
+               [class.mobile-marker]="isMobile"
+               [style.background-color]="getContentAsMarker(x, y)?.color"
+               (mousedown)="!isMobile && onContentMarkerMouseDown($event, x, y)">
+            {{ getContentAsMarker(x, y)?.symbol }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading indicator -->
+  <div *ngIf="!grid" class="grid-loading-indicator">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Generating grid...</p>
+  </div>
+
+  <!-- Error message -->
+  <div *ngIf="grid && (!gridCells2D || gridCells2D.length === 0)" class="grid-error-message">
+    <mat-icon>error</mat-icon>
+    <p>Error: Grid data is not available</p>
+  </div>
+
+</div>
+
+<!-- Cell Info Modal -->
+<div class="cell-info-modal" *ngIf="selectedCell && cellInfo" (click)="closeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Cell ({{ selectedCell.x }}, {{ selectedCell.y }}) {{ getCellIcon(selectedCell.cellType) }} {{ getCellTypeName(selectedCell.cellType) }}</h3>
+      <button mat-icon-button (click)="closeModal()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Terrain Info -->
+      <div class="info-section" *ngIf="cellInfo.terrain">
+        <h4><mat-icon>terrain</mat-icon> Terrain</h4>
+        <p><strong>Type: </strong> {{ getEntityTypeDescription(cellInfo.terrain.type) }}</p>
+      </div>
+
+      <!-- Entity Info with Full Stat Block -->
+      <div class="info-section entity-info" *ngFor="let entity of cellInfo.entities">
+        <h4><mat-icon>person</mat-icon> {{ entity.stats?.name || entity.name || getEntityTypeDescription(entity.type) || entity.id }}</h4>
+
+        <!-- Entity Instance Properties (attitude, status, etc.) -->
+        <div class="stat-row instance-props" *ngIf="entity.attitude || entity.status">
+          <p *ngIf="entity.attitude"><strong>Attitude:</strong> <span [class]="'attitude-' + entity.attitude">{{ entity.attitude }}</span></p>
+          <p *ngIf="entity.status"><strong>Status:</strong> {{ entity.status }}</p>
+        </div>
+
+        <!-- Entity Stat Block (Full Display) -->
+        <div *ngIf="entity.stats" class="stat-block">
+          <!-- Core Stats -->
+          <div class="stat-row core-stats">
+            <div class="stat-item">
+              <span class="stat-label">CR:</span>
+              <span class="stat-value">{{ entity.stats.cr || entity.stats.challengeRating }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">HP:</span>
+              <span class="stat-value">{{ entity.stats.hp || entity.stats.hitPoints }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">AC:</span>
+              <span class="stat-value">{{ entity.stats.ac || entity.stats.armorClass }}</span>
+            </div>
+          </div>
+
+          <!-- Size, Type, Alignment -->
+          <div class="stat-row basic-info">
+            <p><strong>Size:</strong> {{ entity.stats.size }}</p>
+            <p><strong>Type:</strong> {{ getEntityTypeDescription(entity.stats.type) }}</p>
+            <p><strong>Alignment:</strong> {{ entity.stats.alignment }}</p>
+          </div>
+
+          <!-- Ability Scores -->
+          <div class="stat-row abilities" *ngIf="entity.stats.abilities">
+            <h5>━━━ Ability Scores ━━━</h5>
+            <div class="ability-grid">
+              <div class="ability-item" *ngFor="let ability of ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA']">
+                <span class="ability-name">{{ ability }}:</span>
+                <span class="ability-score">{{ entity.stats.abilities[ability] || entity.stats.abilities[ability.toLowerCase()] || 10 }}</span>
+                <span class="ability-mod">({{ getAbilityModifier(entity.stats.abilities[ability] || entity.stats.abilities[ability.toLowerCase()] || 10) }})</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Saving Throws -->
+          <div class="stat-row saves" *ngIf="entity.stats.saves">
+            <h5>━━━ Saving Throws ━━━</h5>
+            <div class="saves-list">
+              <span *ngFor="let save of ['fort', 'ref', 'will']" class="save-item">
+                <ng-container *ngIf="entity.stats.saves[save] !== undefined">
+                  {{ getSaveDisplay(save, entity.stats.saves[save]) }}
+                </ng-container>
+              </span>
+            </div>
+          </div>
+
+          <!-- Speed -->
+          <div class="stat-row" *ngIf="entity.stats.speed">
+            <p><strong>Speed:</strong> {{ entity.stats.speed }}</p>
+          </div>
+
+          <!-- Attacks -->
+          <div class="stat-row attacks" *ngIf="entity.stats.attacks && entity.stats.attacks.length > 0">
+            <h5>━━━ Attacks ━━━</h5>
+            <ul class="attacks-list">
+              <li *ngFor="let attack of entity.stats.attacks">{{ attack }}</li>
+            </ul>
+          </div>
+
+          <!-- Skills -->
+          <div class="stat-row skills" *ngIf="entity.stats.skills && entity.stats.skills.length > 0">
+            <h5>━━━ Skills ━━━</h5>
+            <p>{{ entity.stats.skills.join(', ') }}</p>
+          </div>
+
+          <!-- Senses -->
+          <div class="stat-row" *ngIf="entity.stats.senses">
+            <p><strong>Senses:</strong> {{ entity.stats.senses }}</p>
+          </div>
+
+          <!-- Languages -->
+          <div class="stat-row" *ngIf="entity.stats.languages && entity.stats.languages.length > 0">
+            <p><strong>Languages:</strong> {{ entity.stats.languages.join(', ') }}</p>
+          </div>
+
+          <!-- Immunities -->
+          <div class="stat-row" *ngIf="entity.stats.immunities && entity.stats.immunities.length > 0">
+            <p><strong>Immunities:</strong> {{ entity.stats.immunities.join(', ') }}</p>
+          </div>
+
+          <!-- Resistances -->
+          <div class="stat-row" *ngIf="entity.stats.resistances && entity.stats.resistances.length > 0">
+            <p><strong>Resistances:</strong> {{ entity.stats.resistances.join(', ') }}</p>
+          </div>
+
+          <!-- Vulnerabilities -->
+          <div class="stat-row" *ngIf="entity.stats.vulnerabilities && entity.stats.vulnerabilities.length > 0">
+            <p><strong>Vulnerabilities:</strong> {{ entity.stats.vulnerabilities.join(', ') }}</p>
+          </div>
+
+          <!-- Traits -->
+          <div class="stat-row traits" *ngIf="(entity.stats.traits && entity.stats.traits.length > 0) || (entity.traits && entity.traits.length > 0)">
+            <h5>━━━ Traits ━━━</h5>
+            <ul class="traits-list">
+              <li *ngFor="let trait of (entity.stats.traits || entity.traits)">{{ trait }}</li>
+            </ul>
+          </div>
+
+          <!-- Actions -->
+          <div class="stat-row actions" *ngIf="(entity.stats.actions && entity.stats.actions.length > 0) || (entity.actions && entity.actions.length > 0)">
+            <h5>━━━ Actions ━━━</h5>
+            <ul class="actions-list">
+              <li *ngFor="let action of (entity.stats.actions || entity.actions)">{{ action }}</li>
+            </ul>
+          </div>
+
+          <!-- Reactions -->
+          <div class="stat-row reactions" *ngIf="entity.stats.reactions && entity.stats.reactions.length > 0">
+            <h5>━━━ Reactions ━━━</h5>
+            <ul class="reactions-list">
+              <li *ngFor="let reaction of entity.stats.reactions">{{ reaction }}</li>
+            </ul>
+          </div>
+
+          <!-- Legendary Actions -->
+          <div class="stat-row" *ngIf="entity.stats.legendaryActions">
+            <p><strong>Legendary Actions:</strong> {{ entity.stats.legendaryActions }}</p>
+          </div>
+        </div>
+
+        <!-- Fallback for entities without full stat block -->
+        <div *ngIf="!entity.stats" class="basic-entity-info">
+          <p><strong>Type:</strong> {{ entity.creatureType || entity.type || 'Unknown' }}</p>
+          <p *ngIf="entity.cr || entity.challengeRating"><strong>CR:</strong> {{ entity.cr || entity.challengeRating }}</p>
+          <p *ngIf="entity.hp || entity.hitPoints"><strong>HP:</strong> {{ entity.hp || entity.hitPoints }}</p>
+          <p *ngIf="entity.ac || entity.armorClass"><strong>AC:</strong> {{ entity.ac || entity.armorClass }}</p>
+          <p *ngIf="entity.size"><strong>Size:</strong> {{ entity.size }}</p>
+          <p *ngIf="entity.alignment"><strong>Alignment:</strong> {{ entity.alignment }}</p>
+        </div>
+      </div>
+
+      <!-- Loot Info -->
+      <div class="info-section" *ngFor="let loot of cellInfo.loot">
+        <h4><mat-icon>card_giftcard</mat-icon> Loot</h4>
+        <p><strong>Description:</strong> {{ loot.description || loot.id }}</p>
+        <div *ngIf="loot.items && loot.items.length > 0">
+          <p><strong>Contents:</strong></p>
+          <ul>
+            <li *ngFor="let item of loot.items">{{ item }}</li>
+          </ul>
+        </div>
+        <p *ngIf="loot.properties?.dc"><strong>DC:</strong> {{ loot.properties.dc }}</p>
+      </div>
+
+      <!-- Trap Info -->
+      <div class="info-section" *ngFor="let trap of cellInfo.traps">
+        <h4><mat-icon>warning</mat-icon> Trap</h4>
+        <p><strong>Type:</strong> {{ trap.type }}</p>
+        <p><strong>Description:</strong> {{ trap.description }}</p>
+      </div>
+
+      <!-- Puzzle Info -->
+      <div class="info-section" *ngFor="let puzzle of cellInfo.puzzles">
+        <h4><mat-icon>extension</mat-icon> Puzzle/Secret</h4>
+        <p><strong>Type:</strong> {{ puzzle.type }}</p>
+        <p><strong>Description:</strong> {{ puzzle.description }}</p>
+      </div>
+
+      <!-- Position Info -->
+      <div class="info-section position-info">
+        <h4><mat-icon>location_on</mat-icon> Position</h4>
+        <p>📍 Position: ({{ cellInfo.position.x }}, {{ cellInfo.position.y }})</p>
+        <p>Cell Type: {{ getCellIcon(cellInfo.cellType) }} {{ getCellTypeName(cellInfo.cellType) }}</p>
+      </div>
+    </div>
+  </div>
+
+  <ng-content select="[elthoriaMiniChat]"></ng-content>
+</div>
+

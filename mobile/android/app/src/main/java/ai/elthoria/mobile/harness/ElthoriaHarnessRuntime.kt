@@ -128,9 +128,9 @@ class ElthoriaHarnessRuntime(
 
             addTool(
                 "mcp_tool_search",
-                "Search all 32 embedded offline AOT tools and all 365+ remote Elthoria MCP RPG tools (characters, spells, monsters, quests, encounters, inventory, world sim, board vision) by keyword or category.",
+                "Search all 48 embedded offline AOT tools and all 365+ remote Elthoria MCP RPG tools (characters, spells, monsters, quests, encounters, inventory, hex maps, tactical grids, world sim, board vision) by keyword or category.",
                 mapOf(
-                    "query" to ("string" to "Keyword or category, e.g. 'spell', 'character', 'quest', 'entity', 'board'"),
+                    "query" to ("string" to "Keyword or category, e.g. 'spell', 'character', 'quest', 'hex_map', 'board'"),
                     "limit" to ("integer" to "Max tools to return (default 15)"),
                 ),
             )
@@ -187,7 +187,7 @@ class ElthoriaHarnessRuntime(
             )
             addTool(
                 "combat.recommend",
-                "Recommend a tactical 5e combat action for the active combatant.",
+                "Recommend a tactical Pathfinder 1e combat action for the active combatant.",
                 mapOf(
                     "combatant" to ("string" to "Active combatant name"),
                     "hp" to ("integer" to "Current HP"),
@@ -262,6 +262,99 @@ class ElthoriaHarnessRuntime(
                 "Read current 5-ft square board state, mini placements, and recent movement deltas.",
                 mapOf("boardId" to ("string" to "Board identifier")),
                 required = listOf("boardId"),
+            )
+            addTool(
+                "board.generate",
+                "Procedurally generate a playable 5-ft tactical battlemap (dungeon, cave, tavern, wilderness, ruins).",
+                mapOf(
+                    "boardId" to ("string" to "Optional board ID"),
+                    "biome" to ("string" to "dungeon, cave, tavern, wilderness, ruins"),
+                    "width" to ("integer" to "Grid width in 5-ft squares"),
+                    "height" to ("integer" to "Grid height in 5-ft squares"),
+                ),
+            )
+            addTool(
+                "board.move_token",
+                "Move a token on a 5-ft tactical battlemap with Pathfinder 5/10/5 distance validation.",
+                mapOf(
+                    "boardId" to ("string" to "Board ID"),
+                    "subjectId" to ("string" to "Token subject ID"),
+                    "x" to ("integer" to "Target column"),
+                    "y" to ("integer" to "Target row"),
+                ),
+                required = listOf("boardId", "subjectId", "x", "y"),
+            )
+            addTool(
+                "board.toggle_fog",
+                "Toggle Fog of War shroud on a tactical battlemap.",
+                mapOf(
+                    "boardId" to ("string" to "Board ID"),
+                    "enabled" to ("boolean" to "Enable or disable Fog of War"),
+                ),
+                required = listOf("boardId"),
+            )
+            addTool(
+                "hex_map.generate",
+                "Generate a procedural Pathfinder 1e Hex World Atlas with biomes, settlements, POIs, and factions.",
+                mapOf(
+                    "mapId" to ("string" to "Map ID"),
+                    "title" to ("string" to "World title"),
+                    "width" to ("integer" to "Hex columns"),
+                    "height" to ("integer" to "Hex rows"),
+                ),
+            )
+            addTool(
+                "hex_map.get",
+                "Load a persisted Hex World Atlas.",
+                mapOf("mapId" to ("string" to "Optional Map ID")),
+            )
+            addTool(
+                "hex_map.update_hex",
+                "Update terrain, name, explored flag, or linked tactical board on a hex.",
+                mapOf(
+                    "mapId" to ("string" to "Map ID"),
+                    "q" to ("integer" to "Hex column"),
+                    "r" to ("integer" to "Hex row"),
+                ),
+                required = listOf("mapId", "q", "r"),
+            )
+            addTool(
+                "hero.upsert",
+                "Create or update the active Pathfinder 1e hero vitality sheet.",
+                mapOf(
+                    "name" to ("string" to "Hero name"),
+                    "ancestry" to ("string" to "Ancestry"),
+                    "className" to ("string" to "Class"),
+                    "level" to ("integer" to "Level"),
+                    "maxHp" to ("integer" to "Max HP"),
+                    "currentHp" to ("integer" to "Current HP"),
+                    "ac" to ("integer" to "Armor Class"),
+                ),
+            )
+            addTool(
+                "hero.hp",
+                "Adjust active hero HP by delta or explicit currentHp.",
+                mapOf("delta" to ("integer" to "HP change (negative for damage, positive for healing)")),
+            )
+            addTool(
+                "combat.start",
+                "Start an active Pathfinder 1e combat encounter with initiative order.",
+                mapOf("encounterName" to ("string" to "Encounter title")),
+            )
+            addTool(
+                "combat.next_turn",
+                "Advance combat tracker to the next turn.",
+                emptyMap(),
+            )
+            addTool(
+                "combat.end",
+                "End the active combat encounter.",
+                emptyMap(),
+            )
+            addTool(
+                "play.dashboard",
+                "Read unified kompile.dashboard.v1 play state.",
+                mapOf("worldId" to ("string" to "Optional active worldId")),
             )
             return tools
         }

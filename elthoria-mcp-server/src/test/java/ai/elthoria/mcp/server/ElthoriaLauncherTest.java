@@ -598,6 +598,59 @@ class ElthoriaLauncherTest {
         assertEquals(List.of("local-models", "select", "embedding", "BAAI/bge-small-en-v1.5",
                 "--workspace", workspace.toString()),
                 Files.readAllLines(capture));
+
+        ProcessResult listRes = run(
+                List.of("bash", launcher().toString(), "models", "list"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(),
+                        "ELTHORIA_CAPTURE", capture.toString(),
+                        "ELTHORIA_HOME", home.toString()));
+        assertEquals(0, listRes.exitCode(), listRes.output());
+        assertEquals(List.of("local-models", "list"), Files.readAllLines(capture));
+
+        ProcessResult searchRes = run(
+                List.of("bash", launcher().toString(), "models", "search", "qwen2.5", "--limit", "5"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(),
+                        "ELTHORIA_CAPTURE", capture.toString(),
+                        "ELTHORIA_HOME", home.toString()));
+        assertEquals(0, searchRes.exitCode(), searchRes.output());
+        assertEquals(List.of("local-models", "search", "qwen2.5", "--limit", "5"), Files.readAllLines(capture));
+
+        ProcessResult startRes = run(
+                List.of("bash", launcher().toString(), "models", "start", "Qwen/Qwen2.5-7B-Instruct-GGUF"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(),
+                        "ELTHORIA_CAPTURE", capture.toString(),
+                        "ELTHORIA_HOME", home.toString()));
+        assertEquals(0, startRes.exitCode(), startRes.output());
+        assertEquals(List.of("local-models", "start", "Qwen/Qwen2.5-7B-Instruct-GGUF"), Files.readAllLines(capture));
+
+        ProcessResult runtimeStatusRes = run(
+                List.of("bash", launcher().toString(), "models", "runtime-status"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(),
+                        "ELTHORIA_CAPTURE", capture.toString(),
+                        "ELTHORIA_HOME", home.toString()));
+        assertEquals(0, runtimeStatusRes.exitCode(), runtimeStatusRes.output());
+        assertEquals(List.of("local-models", "status"), Files.readAllLines(capture));
+
+        ProcessResult useRes = run(
+                List.of("bash", launcher().toString(), "models", "use", "Qwen/Qwen2.5-7B-Instruct-GGUF"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(),
+                        "ELTHORIA_CAPTURE", capture.toString(),
+                        "ELTHORIA_HOME", home.toString()));
+        assertEquals(0, useRes.exitCode(), useRes.output());
+        String savedChatConfig = Files.readString(workspace.resolve(".kompile/chat-config.json"));
+        assertTrue(savedChatConfig.contains("\"provider\": \"kompile-local\""), savedChatConfig);
+        assertTrue(savedChatConfig.contains("\"model\": \"Qwen/Qwen2.5-7B-Instruct-GGUF\""), savedChatConfig);
+        assertTrue(savedChatConfig.contains("\"managedBySpin\": true"), savedChatConfig);
+
+        ProcessResult chatLocalRes = run(
+                List.of("bash", launcher().toString(), "chat", "--local-model", "Qwen/Qwen2.5-7B-Instruct-GGUF"),
+                Map.of("ELTHORIA_KOMPILE", fakeKompile.toString(),
+                        "ELTHORIA_CAPTURE", capture.toString(),
+                        "ELTHORIA_HOME", home.toString()));
+        assertEquals(0, chatLocalRes.exitCode(), chatLocalRes.output());
+        assertEquals(List.of("chat", "--working-dir", workspace.toString(), "--role", "elthoria-gm",
+                "--provider", "kompile-local", "--model", "Qwen/Qwen2.5-7B-Instruct-GGUF"),
+                Files.readAllLines(capture));
     }
 
     @Test

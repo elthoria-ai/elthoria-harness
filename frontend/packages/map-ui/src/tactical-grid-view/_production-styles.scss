@@ -1,0 +1,3742 @@
+// Canonical production artwork, retained intact for legacy and packaged rendering.
+// Some editor selectors remain unused by the standalone view; no application code is imported.
+.grid-view-container {
+  position: relative;
+  padding: 0;
+  background: #f5f5f5;
+  border-radius: 4px;
+  overflow: hidden;
+  height: 100%;
+  min-height: 500px;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s ease;
+
+  // FIX: Lower z-index for non-expanded state
+  &:not(.expanded) {
+    z-index: 1;
+  }
+  &.expanded {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    margin: 0;
+    padding: 40px 20px 20px;
+    background: rgba(0, 0, 0, 0.95);
+    border-radius: 0;
+    animation: fadeIn 0.3s ease;
+  }
+}
+
+// ===== Tools Toolbar (left side floating) =====
+.tools-toolbar {
+  position: absolute;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.96);
+  padding: 6px 8px 8px;
+  border-radius: 10px;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.25);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  cursor: default;
+  user-select: none;
+  min-width: 130px;
+
+  &.dragging {
+    cursor: grabbing;
+    opacity: 0.92;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .expanded & {
+    background: rgba(40, 40, 40, 0.92);
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
+    color: #eee;
+  }
+
+  // Drag handle header
+  .toolbar-drag-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: grab;
+    color: rgba(0, 0, 0, 0.45);
+    padding: 2px 0 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    margin-bottom: 6px;
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+
+    .expanded & {
+      color: rgba(255, 255, 255, 0.45);
+      border-bottom-color: rgba(255, 255, 255, 0.1);
+    }
+  }
+
+  &.dragging .toolbar-drag-handle {
+    cursor: grabbing;
+  }
+
+  // 2-column button grid
+  .toolbar-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  // Individual tool button
+  .tool-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.04);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+    min-width: 56px;
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      color: #424242;
+    }
+
+    .tool-label {
+      font-size: 9px;
+      font-weight: 500;
+      color: #666;
+      line-height: 1.1;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    &:hover {
+      background: rgba(33, 150, 243, 0.1);
+      border-color: rgba(33, 150, 243, 0.25);
+
+      mat-icon { color: #1976D2; }
+      .tool-label { color: #1976D2; }
+    }
+
+    &.active {
+      background: rgba(33, 150, 243, 0.15);
+      border-color: rgba(33, 150, 243, 0.4);
+
+      mat-icon { color: #1565C0; }
+      .tool-label { color: #1565C0; font-weight: 600; }
+    }
+
+    &.warn {
+      mat-icon { color: #E65100; }
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+
+      &:hover {
+        background: rgba(0, 0, 0, 0.04);
+        border-color: transparent;
+        mat-icon { color: #424242; }
+        .tool-label { color: #666; }
+      }
+    }
+
+    // Expanded/dark mode
+    .expanded & {
+      background: rgba(255, 255, 255, 0.06);
+
+      mat-icon { color: #ccc; }
+      .tool-label { color: #aaa; }
+
+      &:hover {
+        background: rgba(33, 150, 243, 0.2);
+        border-color: rgba(33, 150, 243, 0.35);
+        mat-icon { color: #64B5F6; }
+        .tool-label { color: #64B5F6; }
+      }
+
+      &.active {
+        background: rgba(33, 150, 243, 0.25);
+        border-color: rgba(33, 150, 243, 0.5);
+        mat-icon { color: #90CAF9; }
+        .tool-label { color: #90CAF9; font-weight: 600; }
+      }
+    }
+  }
+
+  .highlight-count {
+    position: absolute;
+    top: 0;
+    right: 2px;
+    background: #4CAF50;
+    color: white;
+    font-size: 8px;
+    font-weight: bold;
+    border-radius: 50%;
+    width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    z-index: 1;
+  }
+
+  .toolbar-divider {
+    height: 1px;
+    background: rgba(0, 0, 0, 0.12);
+    margin: 6px 0;
+
+    .expanded & {
+      background: rgba(255, 255, 255, 0.12);
+    }
+  }
+}
+
+// ===== Slide-out Tool Panel (draggable card) =====
+.tools-panel {
+  position: absolute;
+  z-index: 999;
+  max-width: 420px;
+  max-height: calc(100% - 20px);
+
+  .tool-card {
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+
+    mat-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 8px 8px 8px 16px;
+      cursor: grab;
+      user-select: none;
+
+      &:active {
+        cursor: grabbing;
+      }
+
+      mat-card-title {
+        font-size: 14px;
+        font-weight: 500;
+        margin: 0;
+        flex: 1;
+      }
+
+      button {
+        color: white;
+        flex-shrink: 0;
+      }
+    }
+
+    mat-card-content {
+      padding: 16px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+  }
+
+  .tool-panel-content {
+    .grid-type-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 8px;
+      justify-content: flex-start;
+
+      &.active {
+        background: rgba(102, 126, 234, 0.15);
+        border-color: #667eea;
+        color: #667eea;
+      }
+    }
+
+    .url-input-wrapper {
+      .background-url-input {
+        width: 100%;
+      }
+
+      .external-hint {
+        font-size: 11px;
+        color: #999;
+        margin-top: -8px;
+        margin-bottom: 8px;
+      }
+    }
+
+    .apply-button-wrapper {
+      margin-bottom: 12px;
+    }
+
+    .background-file-upload,
+    .marker-image-file-upload {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .background-library-save {
+      margin: 8px 0;
+    }
+
+    .background-controls {
+      margin-top: 12px;
+
+      .background-size-control,
+      .background-opacity-control,
+      .cell-overlay-opacity-control {
+        margin-bottom: 16px;
+
+        label {
+          display: block;
+          font-size: 13px;
+          font-weight: 500;
+          margin-bottom: 4px;
+        }
+
+        .size-buttons {
+          display: flex;
+          gap: 8px;
+
+          button.active {
+            background: rgba(102, 126, 234, 0.15);
+            border-color: #667eea;
+          }
+        }
+
+        mat-slider {
+          width: 100%;
+        }
+
+        mat-hint {
+          font-size: 11px;
+          color: #999;
+        }
+      }
+    }
+
+    .fog-opacity-control,
+    .cell-opacity-control {
+      margin-bottom: 16px;
+
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 4px;
+      }
+
+      mat-slider {
+        width: 100%;
+      }
+
+      mat-hint {
+        font-size: 11px;
+        color: #999;
+      }
+    }
+
+    .fog-presets,
+    .cell-opacity-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .marker-name-select {
+      mat-form-field {
+        width: 100%;
+      }
+    }
+
+    .marker-image-url-input {
+      mat-form-field {
+        width: 100%;
+      }
+
+      .external-hint {
+        font-size: 11px;
+        color: #999;
+        margin-top: -8px;
+        margin-bottom: 8px;
+      }
+    }
+
+    .current-marker-images {
+      h5 {
+        font-size: 13px;
+        margin: 8px 0;
+      }
+
+      .marker-image-list {
+        .marker-image-item {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 4px 0;
+          border-bottom: 1px solid #eee;
+
+          .marker-image-name {
+            font-size: 13px;
+          }
+        }
+      }
+    }
+  }
+}
+
+.marker-focus-content {
+  padding: 0;
+  min-width: 280px;
+  max-width: 320px;
+
+  .marker-focus-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    h4 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .marker-focus-actions {
+      display: flex;
+      gap: 4px;
+
+      button {
+        font-size: 12px;
+        line-height: 24px;
+        min-width: auto;
+        padding: 0 8px;
+      }
+    }
+  }
+
+  .marker-types-list {
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 4px;
+
+    .marker-item-wrapper {
+      margin: 4px 0;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+
+      &:hover {
+        border-color: #667eea;
+      }
+    }
+
+    .marker-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: white;
+
+      &:hover {
+        background: #f5f5f5;
+      }
+
+      .marker-checkbox {
+        margin: 0;
+        flex-shrink: 0;
+      }
+
+      .marker-symbol {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        color: white;
+        font-weight: bold;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+
+      .marker-info {
+        flex: 1;
+        min-width: 0;
+        font-size: 13px;
+
+        .marker-label {
+          font-weight: 500;
+          margin-bottom: 2px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .marker-preview {
+          font-size: 11px;
+          color: #666;
+
+          .quick-preview {
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+        }
+      }
+
+      .marker-arrow {
+        flex-shrink: 0;
+        color: #999;
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    .marker-details {
+      padding: 12px;
+      background: #f9f9f9;
+      border-top: 1px solid #e0e0e0;
+      font-size: 12px;
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 8px;
+
+        span {
+          strong {
+            color: #333;
+            font-weight: 600;
+            margin-right: 4px;
+          }
+        }
+      }
+
+      .stat-line {
+        margin: 6px 0;
+        line-height: 1.4;
+
+        strong {
+          color: #333;
+          font-weight: 600;
+          margin-right: 4px;
+        }
+      }
+
+      .view-full-button {
+        margin-top: 10px;
+        width: 100%;
+      }
+
+      .full-inline-details {
+        margin-top: 12px;
+        padding: 16px;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        max-height: 500px;
+        overflow-y: auto;
+
+        // Import styles from cell info modal
+        .stat-block {
+          .stat-row {
+            margin: 12px 0;
+
+            &.core-stats {
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 10px;
+              margin-bottom: 16px;
+
+              .stat-item {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 12px;
+                border-radius: 8px;
+                text-align: center;
+
+                .stat-label {
+                  display: block;
+                  font-size: 11px;
+                  opacity: 0.9;
+                  margin-bottom: 4px;
+                }
+
+                .stat-value {
+                  display: block;
+                  font-size: 20px;
+                  font-weight: bold;
+                }
+              }
+            }
+
+            &.basic-info {
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 8px;
+
+              p {
+                margin: 0;
+                padding: 8px;
+                background: #f5f5f5;
+                border-radius: 4px;
+                font-size: 13px;
+              }
+            }
+
+            &.abilities {
+              h5 {
+                text-align: center;
+                color: #667eea;
+                margin: 16px 0 12px 0;
+                font-size: 14px;
+              }
+
+              .ability-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+
+                .ability-item {
+                  background: #f8f9fa;
+                  padding: 8px;
+                  border-radius: 4px;
+                  text-align: center;
+                  border-left: 3px solid #667eea;
+
+                  .ability-name {
+                    display: block;
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: #667eea;
+                  }
+
+                  .ability-score {
+                    display: block;
+                    font-size: 18px;
+                    font-weight: bold;
+                    margin: 4px 0;
+                  }
+
+                  .ability-mod {
+                    display: block;
+                    font-size: 12px;
+                    color: #666;
+                  }
+                }
+              }
+            }
+
+            &.saves {
+              h5 {
+                text-align: center;
+                color: #667eea;
+                margin: 16px 0 12px 0;
+                font-size: 14px;
+              }
+
+              .saves-list {
+                display: flex;
+                gap: 16px;
+                justify-content: center;
+
+                .save-item {
+                  padding: 8px 12px;
+                  background: #f8f9fa;
+                  border-radius: 4px;
+                  font-size: 13px;
+                }
+              }
+            }
+
+            h5 {
+              text-align: center;
+              color: #667eea;
+              margin: 16px 0 12px 0;
+              font-size: 14px;
+            }
+
+            ul {
+              margin: 8px 0;
+              padding-left: 20px;
+
+              li {
+                margin: 6px 0;
+                line-height: 1.6;
+              }
+            }
+
+            p {
+              margin: 8px 0;
+              line-height: 1.6;
+
+              strong {
+                color: #333;
+                margin-right: 6px;
+              }
+            }
+          }
+        }
+
+        .basic-entity-info,
+        .loot-full-info,
+        .trap-full-info,
+        .puzzle-full-info,
+        .obstacle-full-info {
+          p {
+            margin: 8px 0;
+            line-height: 1.6;
+
+            strong {
+              color: #333;
+              margin-right: 6px;
+            }
+          }
+
+          ul {
+            margin: 8px 0;
+            padding-left: 20px;
+
+            li {
+              margin: 4px 0;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  .marker-types-list-old {
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 8px;
+
+    .marker-type-checkbox {
+      display: flex;
+      align-items: center;
+      padding: 8px;
+      margin: 4px 0;
+      border-left: 3px solid transparent;
+      border-radius: 4px;
+      transition: background-color 0.2s;
+
+      &:hover {
+        background-color: rgba(0, 0, 0, 0.04);
+      }
+
+      .marker-type-symbol {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        color: white;
+        font-weight: bold;
+        font-size: 12px;
+        margin-right: 8px;
+        flex-shrink: 0;
+      }
+
+      .marker-type-label {
+        text-transform: capitalize;
+        font-size: 14px;
+      }
+    }
+  }
+
+  .marker-filter-toggle {
+    padding: 12px 16px;
+  }
+}
+
+.grid-container {
+  overflow: auto;
+  flex: 1;
+  border: 1px solid #ddd;
+  background: #fff;
+  position: relative; // Ensure proper containment
+  min-height: 0;
+
+  // Only apply z-index when NOT using background image
+  &:not(.has-background-image) {
+    z-index: 1;
+  }
+
+  .expanded & {
+    max-height: calc(100vh - 80px);
+    border: none;
+  }
+
+  // Background image support - class applied to container
+  &.has-background-image {
+    position: relative;
+  }
+}
+
+.grid-wrapper {
+  display: inline-block;
+  padding: 10px;
+  position: relative; // Allow background image positioning
+
+  .expanded & {
+    margin: 0 auto;
+    display: table;
+  }
+
+  // Hide grid lines when toggled off
+  &.no-grid-lines {
+    .grid-cell {
+      border: none !important;
+    }
+  }
+}
+
+.grid-row {
+  display: flex;
+  white-space: nowrap;
+}
+
+.grid-cell {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #e0e0e0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  position: relative;
+  user-select: none;
+  transition: all 0.3s ease;
+  background-color: #f5f5f5;
+
+  .expanded & {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  &:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+    z-index: 2; // Lower z-index for hover
+  }
+
+  // Enhanced visibility when background image is present
+  .has-background-image & {
+    // Make ALL cells transparent by default, then override specific types
+    background-color: transparent !important;
+    border-color: rgba(0, 0, 0, 0.2);
+
+    // Fog of war must override transparent backgrounds to properly obscure the image
+    &.fog-of-war-hidden {
+      background: rgba(0, 0, 0, var(--fog-opacity, 1)) !important;
+      border-color: rgba(0, 0, 0, 0.8) !important;
+    }
+
+    &.floor {
+      background-color: transparent !important;
+    }
+
+    &.wall {
+      background-color: rgba(51, 51, 51, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.water {
+      background-color: rgba(79, 195, 247, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.rubble {
+      background-color: rgba(141, 110, 99, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.door {
+      background-color: rgba(141, 110, 99, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.secret-door {
+      background-color: rgba(158, 158, 158, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.trap-revealed {
+      background-color: rgba(255, 82, 82, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.loot {
+      background-color: rgba(255, 193, 7, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.secret-revealed {
+      background-color: rgba(156, 39, 176, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.portal {
+      background-color: rgba(124, 77, 255, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.entity {
+      background-color: rgba(244, 67, 54, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.obstacle, &.furniture {
+      background-color: rgba(141, 110, 99, var(--cell-opacity, 0.6)) !important;
+    }
+
+    &.entrance {
+      background-color: rgba(0, 184, 212, var(--cell-opacity, 0.6)) !important;
+      border-color: #e0f7fa !important;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.6) !important;
+    }
+
+    &.exit {
+      background-color: rgba(255, 61, 0, var(--cell-opacity, 0.6)) !important;
+      border-color: #fbe9e7 !important;
+      box-shadow: 0 0 10px rgba(255, 61, 0, 0.6) !important;
+    }
+
+    // Keep important cells more visible
+    &.door, &.secret-door, &.trap-revealed, &.loot, &.entity {
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.6) !important;
+    }
+  }
+
+  // Basic terrain types with gradients and emoji overlays
+  &.floor {
+    background: linear-gradient(145deg, #fafafa 0%, #f5f5f5 50%, #eeeeee 100%);
+    color: #333;
+    border-color: #ddd;
+  }
+
+  &.wall {
+    background: linear-gradient(145deg, #5a5a5a 0%, #424242 25%, #333333 50%, #2a2a2a 75%, #1a1a1a 100%);
+    color: #fff;
+    border-color: #111;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+
+    &::after {
+      content: '🧱';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.water {
+    background: linear-gradient(145deg, #81d4fa 0%, #4fc3f7 25%, #29b6f6 50%, #03a9f4 75%, #039be5 100%);
+    color: #fff;
+    border-color: #0288d1;
+    animation: waterWave 3s ease-in-out infinite;
+
+    &::after {
+      content: '💧';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.rubble {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 25%, #795548 50%, #6d4c41 75%, #5d4037 100%);
+    color: #fff;
+    border-color: #4e342e;
+
+    &::after {
+      content: '🪨';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.door {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 40%, #6d4c41 60%, #5d4037 100%);
+    color: #fff;
+    font-weight: bold;
+    border-color: #4e342e;
+    border-width: 2px;
+
+    &::after {
+      content: '🚪';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 12px;
+    }
+  }
+
+  &.secret-door {
+    background: linear-gradient(145deg, #bdbdbd 0%, #9e9e9e 40%, #757575 100%);
+    color: #fff;
+    border: 2px dashed #616161;
+
+    &::after {
+      content: '🔐';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.trap {
+    &.trap-hidden {
+      background: linear-gradient(145deg, #fafafa 0%, #f5f5f5 50%, #eeeeee 100%);
+      color: #333;
+
+      &.trap-revealed {
+        background: linear-gradient(145deg, #ff8a80 0%, #ff5252 40%, #f44336 70%, #d32f2f 100%);
+        color: #fff;
+        border-color: #b71c1c;
+        animation: dangerPulse 1.5s ease-in-out infinite;
+
+        &::before {
+          content: '⚠️';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          font-size: 14px;
+        }
+
+        &:after {
+          content: '!';
+          position: absolute;
+          top: -5px;
+          right: -5px;
+          background: linear-gradient(135deg, #ffc107, #ff9800);
+          color: #333;
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+          font-size: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+      }
+    }
+  }
+
+  &.puzzle, &.secret {
+    &.secret-hidden {
+      background: linear-gradient(145deg, #fafafa 0%, #f5f5f5 50%, #eeeeee 100%);
+      color: #333;
+    }
+
+    &.secret-revealed {
+      background: linear-gradient(145deg, #ce93d8 0%, #ba68c8 25%, #9c27b0 50%, #8e24aa 75%, #7b1fa2 100%);
+      color: #fff;
+      border-color: #6a1b9a;
+      animation: mysteryGlow 2s ease-in-out infinite;
+
+      &::before {
+        content: '❓';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 12px;
+      }
+
+      &:after {
+        content: '?';
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: linear-gradient(135deg, #e91e63, #c2185b);
+        color: #fff;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        font-size: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      }
+    }
+  }
+
+  &.loot {
+    background: linear-gradient(145deg, #ffeb3b 0%, #ffc107 25%, #ffb300 50%, #ffa000 75%, #ff8f00 100%);
+    color: #333;
+    border-color: #ff6f00;
+    box-shadow: 0 0 6px rgba(255, 193, 7, 0.5);
+
+    &::after {
+      content: '💰';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+      z-index: 3;
+    }
+  }
+
+  &.portal {
+    background: linear-gradient(145deg, #b388ff 0%, #9575cd 25%, #7c4dff 50%, #651fff 75%, #6200ea 100%);
+    color: #fff;
+    border-color: #4a148c;
+    animation: portal-glow 2s ease-in-out infinite;
+
+    &::after {
+      content: '🌀';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+      animation: portalSpin 3s linear infinite;
+    }
+  }
+
+  &.stair-down, &.stairway {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 25%, #795548 50%, #6d4c41 75%, #5d4037 100%);
+    color: #fff;
+    border-color: #4e342e;
+
+    &::after {
+      content: '⬇️';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+    }
+  }
+
+  &.stair-up {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 25%, #795548 50%, #6d4c41 75%, #5d4037 100%);
+    color: #fff;
+    border-color: #4e342e;
+
+    &::after {
+      content: '⬆️';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+    }
+  }
+
+  &.obstacle {
+    background: linear-gradient(145deg, #9e9e9e 0%, #757575 25%, #616161 50%, #424242 75%, #212121 100%);
+    color: #fff;
+    border-color: #111;
+
+    &.obstacle-main {
+      background: linear-gradient(145deg, #757575 0%, #616161 25%, #424242 50%, #212121 100%);
+      font-weight: bold;
+
+      &::after {
+        content: '🪵';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 11px;
+      }
+    }
+
+    &.obstacle-part {
+      background: linear-gradient(145deg, #bdbdbd 0%, #9e9e9e 50%, #757575 100%);
+    }
+  }
+
+  &.obstacle-secondary {
+    background: linear-gradient(145deg, #e0e0e0 0%, #bdbdbd 50%, #9e9e9e 100%);
+    color: #333;
+    border-color: #757575;
+  }
+
+  // Entity classes with gradients and emoji overlays
+  &.entity {
+    background: linear-gradient(145deg, #ff8a80 0%, #ff5252 25%, #f44336 50%, #e53935 75%, #d32f2f 100%);
+    color: #fff;
+    font-weight: bold;
+    border-color: #b71c1c;
+
+    &::after {
+      content: '👹';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+      z-index: 3;
+    }
+
+    &.humanoid {
+      background: linear-gradient(145deg, #ffcc80 0%, #ffb74d 25%, #ff9800 50%, #fb8c00 75%, #f57c00 100%);
+      border-color: #e65100;
+
+      &::after { content: '🧑'; }
+    }
+
+    &.beast {
+      background: linear-gradient(145deg, #c5e1a5 0%, #aed581 25%, #8bc34a 50%, #7cb342 75%, #689f38 100%);
+      border-color: #558b2f;
+
+      &::after { content: '🐺'; }
+    }
+
+    &.undead {
+      background: linear-gradient(145deg, #b0bec5 0%, #90a4ae 25%, #78909c 50%, #607d8b 75%, #546e7a 100%);
+      border-color: #37474f;
+
+      &::after { content: '💀'; }
+    }
+
+    &.dragon {
+      background: linear-gradient(145deg, #ff8a65 0%, #ff7043 25%, #ff5722 50%, #f4511e 75%, #e64a19 100%);
+      border-color: #bf360c;
+
+      &::after { content: '🐉'; }
+    }
+
+    &.elemental {
+      background: linear-gradient(145deg, #81d4fa 0%, #4fc3f7 25%, #29b6f6 50%, #03a9f4 75%, #039be5 100%);
+      border-color: #0277bd;
+
+      &::after { content: '🌪️'; }
+    }
+
+    &.construct {
+      background: linear-gradient(145deg, #e0e0e0 0%, #bdbdbd 25%, #9e9e9e 50%, #757575 75%, #616161 100%);
+      border-color: #424242;
+
+      &::after { content: '🤖'; }
+    }
+
+    &.monstrosity {
+      background: linear-gradient(145deg, #b39ddb 0%, #9575cd 25%, #7e57c2 50%, #673ab7 75%, #5e35b1 100%);
+      border-color: #4527a0;
+
+      &::after { content: '👾'; }
+    }
+
+    &.fey {
+      background: linear-gradient(145deg, #f48fb1 0%, #f06292 25%, #ec407a 50%, #e91e63 75%, #d81b60 100%);
+      border-color: #ad1457;
+
+      &::after { content: '🧚'; }
+    }
+
+    &.fiend {
+      background: linear-gradient(145deg, #ef5350 0%, #e53935 25%, #d32f2f 50%, #c62828 75%, #b71c1c 100%);
+      border-color: #7f0000;
+      box-shadow: 0 0 8px rgba(183, 28, 28, 0.6);
+
+      &::after { content: '😈'; }
+    }
+
+    &.celestial {
+      background: linear-gradient(145deg, #fff59d 0%, #fff176 25%, #ffee58 50%, #ffc107 75%, #ffb300 100%);
+      border-color: #ff8f00;
+      box-shadow: 0 0 8px rgba(255, 193, 7, 0.5);
+      color: #333;
+
+      &::after { content: '👼'; }
+    }
+
+    &.plant {
+      background: linear-gradient(145deg, #a5d6a7 0%, #81c784 25%, #66bb6a 50%, #4caf50 75%, #43a047 100%);
+      border-color: #2e7d32;
+
+      &::after { content: '🌿'; }
+    }
+
+    &.ooze {
+      background: linear-gradient(145deg, #80deea 0%, #4dd0e1 25%, #26c6da 50%, #00bcd4 75%, #00acc1 100%);
+      border-color: #00838f;
+      animation: oozeWobble 2s ease-in-out infinite;
+
+      &::after { content: '🫧'; }
+    }
+
+    &.giant {
+      background: linear-gradient(145deg, #a1887f 0%, #8d6e63 25%, #795548 50%, #6d4c41 75%, #5d4037 100%);
+      border-color: #3e2723;
+
+      &::after { content: '🦣'; }
+    }
+
+    &.goblinoid {
+      background: linear-gradient(145deg, #c0ca33 0%, #afb42b 25%, #9e9d24 50%, #827717 75%, #6d6318 100%);
+      border-color: #524b00;
+
+      &::after { content: '👺'; }
+    }
+
+    &.boss, &.entity-boss {
+      background: linear-gradient(145deg, #ef5350 0%, #e53935 20%, #d32f2f 40%, #c62828 60%, #b71c1c 80%, #8b0000 100%);
+      border: 3px solid #ffd700;
+      box-shadow: 0 0 12px rgba(255, 215, 0, 0.7), 0 0 20px rgba(183, 28, 28, 0.5);
+      animation: boss-pulse 1.5s ease-in-out infinite;
+
+      &::after {
+        content: '👑';
+        position: absolute;
+        top: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 12px;
+        opacity: 1;
+      }
+    }
+  }
+
+  // Player entity
+  &.player-entity {
+    background: linear-gradient(145deg, #64b5f6 0%, #42a5f5 25%, #2196f3 50%, #1e88e5 75%, #1976d2 100%);
+    color: #fff;
+    font-weight: bold;
+    border: 3px solid #ffc107;
+    box-shadow: 0 0 8px rgba(33, 150, 243, 0.5), 0 0 12px rgba(255, 193, 7, 0.4);
+
+    &::after {
+      content: '⚔️';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  // NPC classes with gradients and emoji overlays
+  &.npc {
+    background: linear-gradient(145deg, #4dd0e1 0%, #26c6da 25%, #00bcd4 50%, #00acc1 75%, #0097a7 100%);
+    color: #fff;
+    border-color: #00838f;
+
+    &::after {
+      content: '🧑‍🤝‍🧑';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+
+    &.merchant {
+      background: linear-gradient(145deg, #fff59d 0%, #fff176 25%, #ffee58 50%, #ffc107 75%, #ffb300 100%);
+      color: #333;
+      border-color: #ff8f00;
+
+      &::after { content: '💰'; }
+    }
+
+    &.quest-giver {
+      background: linear-gradient(145deg, #ffcc80 0%, #ffb74d 25%, #ffa726 50%, #ff9800 75%, #fb8c00 100%);
+      border-color: #e65100;
+
+      &::after { content: '❗'; }
+    }
+
+    &.guide {
+      background: linear-gradient(145deg, #a5d6a7 0%, #81c784 25%, #66bb6a 50%, #4caf50 75%, #43a047 100%);
+      border-color: #2e7d32;
+
+      &::after { content: '🗺️'; }
+    }
+
+    &.artisan {
+      background: linear-gradient(145deg, #a1887f 0%, #8d6e63 25%, #795548 50%, #6d4c41 75%, #5d4037 100%);
+      border-color: #3e2723;
+
+      &::after { content: '🔨'; }
+    }
+
+    &.ally {
+      background: linear-gradient(145deg, #64b5f6 0%, #42a5f5 25%, #2196f3 50%, #1e88e5 75%, #1976d2 100%);
+      border-color: #0d47a1;
+
+      &::after { content: '🤝'; }
+    }
+
+    &.noble {
+      background: linear-gradient(145deg, #ce93d8 0%, #ba68c8 25%, #ab47bc 50%, #9c27b0 75%, #8e24aa 100%);
+      border-color: #6a1b9a;
+
+      &::after { content: '👑'; }
+    }
+
+    &.mysterious {
+      background: linear-gradient(145deg, #b0bec5 0%, #90a4ae 25%, #78909c 50%, #607d8b 75%, #546e7a 100%);
+      border-color: #37474f;
+      animation: mysteryGlow 3s ease-in-out infinite;
+
+      &::after { content: '🎭'; }
+    }
+  }
+
+  // Furniture classes with gradients and emoji overlays
+  &.furniture {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 25%, #795548 50%, #6d4c41 75%, #5d4037 100%);
+    color: #fff;
+    border-color: #3e2723;
+
+    &::after {
+      content: '🪑';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+
+    &.furniture-seating {
+      background: linear-gradient(145deg, #bcaaa4 0%, #a1887f 50%, #8d6e63 100%);
+      &::after { content: '🪑'; }
+    }
+
+    &.furniture-storage {
+      background: linear-gradient(145deg, #8d6e63 0%, #795548 25%, #6d4c41 50%, #5d4037 75%, #4e342e 100%);
+      &::after { content: '📦'; }
+    }
+
+    &.furniture-sleeping {
+      background: linear-gradient(145deg, #d7ccc8 0%, #bcaaa4 50%, #a1887f 100%);
+      &::after { content: '🛏️'; }
+    }
+
+    &.furniture-table {
+      background: linear-gradient(145deg, #a1887f 0%, #8d6e63 25%, #795548 50%, #6d4c41 100%);
+      &::after { content: '🪵'; }
+    }
+
+    &.furniture-light {
+      background: linear-gradient(145deg, #fff8e1 0%, #ffecb3 25%, #ffe082 50%, #ffd54f 75%, #ffca28 100%);
+      color: #333;
+      border-color: #ff8f00;
+      box-shadow: 0 0 8px rgba(255, 193, 7, 0.5);
+      &::after { content: '🕯️'; }
+    }
+
+    &.furniture-decoration {
+      background: linear-gradient(145deg, #ce93d8 0%, #ba68c8 25%, #ab47bc 50%, #9c27b0 75%, #8e24aa 100%);
+      border-color: #6a1b9a;
+      &::after { content: '🏺'; }
+    }
+
+    &.furniture-crafting {
+      background: linear-gradient(145deg, #bdbdbd 0%, #9e9e9e 25%, #757575 50%, #616161 75%, #424242 100%);
+      border-color: #212121;
+      &::after { content: '⚒️'; }
+    }
+
+    &.furniture-religious {
+      background: linear-gradient(145deg, #b39ddb 0%, #9575cd 25%, #7e57c2 50%, #673ab7 75%, #5e35b1 100%);
+      border-color: #311b92;
+      box-shadow: 0 0 6px rgba(103, 58, 183, 0.4);
+      &::after { content: '⛪'; }
+    }
+
+    &.furniture-misc {
+      background: linear-gradient(145deg, #a1887f 0%, #8d6e63 50%, #795548 100%);
+      &::after { content: '📿'; }
+    }
+  }
+
+  // Room highlighting
+  &.room {
+    background-color: lighten(#f5f5f5, 5%);
+
+    &.floor {
+      background-color: #FFFDE7;
+    }
+  }
+
+  // Special locations with gradients and emoji overlays
+  &.entrance {
+    background: linear-gradient(145deg, #00e5ff 0%, #00b8d4 30%, #0097a7 60%, #00838f 100%);
+    color: #fff;
+    font-weight: bold;
+    border: 3px solid #e0f7fa;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.7), inset 0 0 6px rgba(0, 229, 255, 0.3);
+    animation: entrance-pulse 2s ease-in-out infinite;
+    z-index: 3;
+
+    &::after {
+      content: '🚪';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+      filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+    }
+  }
+
+  &.exit {
+    background: linear-gradient(145deg, #ff6e40 0%, #ff3d00 30%, #dd2c00 60%, #bf360c 100%);
+    color: #fff;
+    font-weight: bold;
+    border: 3px solid #fbe9e7;
+    box-shadow: 0 0 12px rgba(255, 61, 0, 0.7), inset 0 0 6px rgba(255, 61, 0, 0.3);
+    animation: exit-pulse 2s ease-in-out infinite;
+    z-index: 3;
+
+    &::after {
+      content: '🏃';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+      filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+    }
+  }
+
+  // Terrain type classes with gradients
+  &.grass {
+    background: linear-gradient(145deg, #a5d6a7 0%, #81c784 50%, #66bb6a 100%);
+    border-color: #4caf50;
+
+    &::after {
+      content: '🌱';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.dense-grass {
+    background: linear-gradient(145deg, #81c784 0%, #66bb6a 25%, #4caf50 50%, #43a047 75%, #388e3c 100%);
+    border-color: #2e7d32;
+
+    &::after {
+      content: '🌿';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.wooden {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 50%, #795548 100%);
+    border-color: #5d4037;
+    // Wood grain texture pattern
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 4px,
+        rgba(0,0,0,0.05) 4px,
+        rgba(0,0,0,0.05) 5px
+      );
+  }
+
+  &.marble {
+    background: linear-gradient(145deg, #ffffff 0%, #f5f5f5 25%, #eeeeee 50%, #e0e0e0 75%, #bdbdbd 100%);
+    border-color: #9e9e9e;
+    // Marble veining effect
+    background-image:
+      linear-gradient(145deg, transparent 40%, rgba(158,158,158,0.1) 50%, transparent 60%);
+  }
+
+  &.carpet {
+    background: linear-gradient(145deg, #ef5350 0%, #e53935 25%, #d32f2f 50%, #c62828 75%, #b71c1c 100%);
+    border-color: #7f0000;
+
+    &::after {
+      content: '🧶';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.deep-water {
+    background: linear-gradient(145deg, #42a5f5 0%, #2196f3 25%, #1e88e5 50%, #1976d2 75%, #1565c0 100%);
+    border-color: #0d47a1;
+    animation: deepWaterWave 4s ease-in-out infinite;
+
+    &::after {
+      content: '🌊';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.ice {
+    background: linear-gradient(145deg, #e1f5fe 0%, #b3e5fc 25%, #81d4fa 50%, #4fc3f7 75%, #29b6f6 100%);
+    border-color: #0288d1;
+    // Ice reflection effect
+    background-image:
+      linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 50%);
+
+    &::after {
+      content: '❄️';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.sand {
+    background: linear-gradient(145deg, #fff8e1 0%, #ffecb3 25%, #ffe082 50%, #ffd54f 75%, #ffca28 100%);
+    border-color: #ff8f00;
+
+    &::after {
+      content: '🏜️';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.mud {
+    background: linear-gradient(145deg, #8d6e63 0%, #795548 25%, #6d4c41 50%, #5d4037 75%, #4e342e 100%);
+    border-color: #3e2723;
+
+    &::after {
+      content: '💩';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.snow {
+    background: linear-gradient(145deg, #ffffff 0%, #fafafa 25%, #f5f5f5 50%, #eeeeee 75%, #e0e0e0 100%);
+    border-color: #bdbdbd;
+    // Snow sparkle effect
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,0.8) 1px, transparent 1px),
+      radial-gradient(circle at 60% 70%, rgba(255,255,255,0.8) 1px, transparent 1px),
+      radial-gradient(circle at 80% 20%, rgba(255,255,255,0.8) 1px, transparent 1px);
+
+    &::after {
+      content: '❄️';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.lava {
+    background: linear-gradient(145deg, #ffab40 0%, #ff9100 20%, #ff6d00 40%, #ff5722 60%, #f4511e 80%, #e64a19 100%);
+    border-color: #bf360c;
+    box-shadow: 0 0 12px rgba(255, 87, 34, 0.7);
+    animation: lava-flow 3s ease-in-out infinite;
+
+    &::after {
+      content: '🔥';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+      animation: lavaFlicker 0.5s ease-in-out infinite alternate;
+    }
+  }
+
+  &.obsidian {
+    background: linear-gradient(145deg, #424242 0%, #303030 25%, #212121 50%, #1a1a1a 75%, #000000 100%);
+    color: #fff;
+    border-color: #000;
+    // Obsidian sheen
+    background-image:
+      linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 40%);
+
+    &::after {
+      content: '🖤';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.quicksand {
+    background: linear-gradient(145deg, #efebe9 0%, #d7ccc8 25%, #bcaaa4 50%, #a1887f 75%, #8d6e63 100%);
+    border-color: #5d4037;
+    animation: quicksandBubble 2s ease-in-out infinite;
+
+    &::after {
+      content: '⚠️';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+    }
+  }
+
+  &.magical {
+    background: linear-gradient(145deg, #f3e5f5 0%, #e1bee7 25%, #ce93d8 50%, #ba68c8 75%, #ab47bc 100%);
+    border-color: #7b1fa2;
+    animation: magical-shimmer 2s linear infinite;
+    box-shadow: 0 0 8px rgba(156, 39, 176, 0.4);
+
+    &::after {
+      content: '✨';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 12px;
+      animation: sparkle 1s ease-in-out infinite;
+    }
+
+    &.magical-portal {
+      background: linear-gradient(145deg, #b39ddb 0%, #9575cd 25%, #7e57c2 50%, #673ab7 75%, #5e35b1 100%);
+      border-color: #311b92;
+      &::after { content: '🌀'; }
+    }
+
+    &.magical-rune {
+      background: linear-gradient(145deg, #9575cd 0%, #7e57c2 25%, #673ab7 50%, #5e35b1 75%, #512da8 100%);
+      border-color: #311b92;
+      &::after { content: '🔮'; }
+    }
+
+    &.magical-crystal {
+      background: linear-gradient(145deg, #9fa8da 0%, #7986cb 25%, #5c6bc0 50%, #3f51b5 75%, #3949ab 100%);
+      border-color: #1a237e;
+      box-shadow: 0 0 10px rgba(63, 81, 181, 0.5);
+      &::after { content: '💎'; }
+    }
+  }
+
+  &.blessed {
+    background: linear-gradient(145deg, #fffde7 0%, #fff9c4 25%, #fff59d 50%, #fff176 75%, #ffee58 100%);
+    border-color: #f9a825;
+    box-shadow: 0 0 10px rgba(255, 235, 59, 0.5);
+
+    &::after {
+      content: '🌟';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 12px;
+      animation: blessedGlow 2s ease-in-out infinite;
+    }
+  }
+
+  &.cursed {
+    background: linear-gradient(145deg, #7b1fa2 0%, #6a1b9a 25%, #4a148c 50%, #38006b 75%, #12005e 100%);
+    color: #fff;
+    border-color: #000;
+    box-shadow: 0 0 10px rgba(74, 20, 140, 0.6);
+    animation: cursedPulse 2s ease-in-out infinite;
+
+    &::after {
+      content: '☠️';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 12px;
+    }
+  }
+
+  // Natural features with gradients
+  &.natural {
+    &.natural-tree {
+      background: linear-gradient(145deg, #66bb6a 0%, #4caf50 25%, #43a047 50%, #388e3c 75%, #2e7d32 100%);
+      border-color: #1b5e20;
+
+      &::after {
+        content: '🌲';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 14px;
+      }
+    }
+
+    &.natural-rock {
+      background: linear-gradient(145deg, #bdbdbd 0%, #9e9e9e 25%, #757575 50%, #616161 75%, #424242 100%);
+      border-color: #212121;
+
+      &::after {
+        content: '🪨';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 12px;
+      }
+    }
+
+    &.natural-bush {
+      background: linear-gradient(145deg, #9ccc65 0%, #8bc34a 25%, #7cb342 50%, #689f38 75%, #558b2f 100%);
+      border-color: #33691e;
+
+      &::after {
+        content: '🌳';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 12px;
+      }
+    }
+  }
+
+  // ===== BIOME TERRAIN TYPES =====
+
+  // Cave terrain
+  &.stalagmite {
+    background: linear-gradient(145deg, #90a4ae 0%, #78909c 50%, #607d8b 100%);
+    border-color: #455a64;
+    &::after { content: '🪨'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.underground-pool {
+    background: linear-gradient(145deg, #4fc3f7 0%, #29b6f6 30%, #0288d1 60%, #01579b 100%);
+    border-color: #01579b;
+    &::after { content: '💧'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.crystal-formation {
+    background: linear-gradient(145deg, #ce93d8 0%, #ab47bc 40%, #7b1fa2 70%, #4a148c 100%);
+    border-color: #4a148c;
+    box-shadow: 0 0 6px rgba(171, 71, 188, 0.5);
+    &::after { content: '💎'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  // Forest terrain
+  &.tree {
+    background: linear-gradient(145deg, #66bb6a 0%, #43a047 40%, #2e7d32 70%, #1b5e20 100%);
+    border-color: #1b5e20;
+    &::after { content: '🌲'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 12px; }
+  }
+
+  &.bush {
+    background: linear-gradient(145deg, #aed581 0%, #8bc34a 40%, #7cb342 70%, #558b2f 100%);
+    border-color: #33691e;
+    &::after { content: '🌿'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.fallen-tree {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 40%, #795548 70%, #5d4037 100%);
+    border-color: #3e2723;
+    &::after { content: '🪵'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  // Desert terrain
+  &.dune {
+    background: linear-gradient(145deg, #fff176 0%, #ffee58 30%, #fdd835 60%, #f9a825 100%);
+    border-color: #f57f17;
+    &::after { content: '🏜️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.cactus {
+    background: linear-gradient(145deg, #81c784 0%, #66bb6a 40%, #4caf50 70%, #388e3c 100%);
+    border-color: #2e7d32;
+    &::after { content: '🌵'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 12px; }
+  }
+
+  // Swamp terrain
+  &.swamp-water {
+    background: linear-gradient(145deg, #8bc34a 0%, #689f38 30%, #558b2f 60%, #33691e 100%);
+    border-color: #1b5e20;
+    opacity: 0.85;
+    &::after { content: '🐊'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.reed {
+    background: linear-gradient(145deg, #c5e1a5 0%, #aed581 40%, #9ccc65 70%, #8bc34a 100%);
+    border-color: #689f38;
+    &::after { content: '🌾'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  // Volcanic terrain
+  &.steam-vent {
+    background: linear-gradient(145deg, #bdbdbd 0%, #9e9e9e 30%, #757575 60%, #616161 100%);
+    border-color: #424242;
+    &::after { content: '♨️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  // Arctic terrain
+  &.frozen-water {
+    background: linear-gradient(145deg, #e1f5fe 0%, #b3e5fc 30%, #81d4fa 60%, #4fc3f7 100%);
+    border-color: #0288d1;
+    &::after { content: '❄️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.thin-ice {
+    background: linear-gradient(145deg, #e8eaf6 0%, #c5cae9 40%, #9fa8da 70%, #7986cb 100%);
+    border-color: #3f51b5;
+    &::after { content: '⚠️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 9px; }
+  }
+
+  // Jungle terrain
+  &.dense-vegetation {
+    background: linear-gradient(145deg, #66bb6a 0%, #4caf50 25%, #388e3c 50%, #2e7d32 75%, #1b5e20 100%);
+    border-color: #1b5e20;
+    &::after { content: '🌴'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.vine-wall {
+    background: linear-gradient(145deg, #81c784 0%, #66bb6a 30%, #4caf50 60%, #388e3c 100%);
+    border-color: #1b5e20;
+    &::after { content: '🌿'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.mosquito-swarm {
+    background: linear-gradient(145deg, #c8e6c9 0%, #a5d6a7 40%, #81c784 70%, #66bb6a 100%);
+    border-color: #4caf50;
+    &::after { content: '🦟'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.muddy-trail {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 40%, #795548 70%, #6d4c41 100%);
+    border-color: #4e342e;
+  }
+
+  // Urban terrain
+  &.cobblestone {
+    background: linear-gradient(145deg, #bdbdbd 0%, #9e9e9e 40%, #757575 70%, #616161 100%);
+    border-color: #424242;
+  }
+
+  &.wooden-wall {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 40%, #795548 70%, #5d4037 100%);
+    border-color: #3e2723;
+  }
+
+  &.market-stall {
+    background: linear-gradient(145deg, #ffcc80 0%, #ffb74d 30%, #ffa726 60%, #ff9800 100%);
+    border-color: #e65100;
+    &::after { content: '🏪'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.fountain {
+    background: linear-gradient(145deg, #81d4fa 0%, #4fc3f7 30%, #29b6f6 60%, #039be5 100%);
+    border-color: #0277bd;
+    &::after { content: '⛲'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.sewer-grate {
+    background: linear-gradient(145deg, #78909c 0%, #607d8b 40%, #546e7a 70%, #455a64 100%);
+    border-color: #37474f;
+    &::after { content: '🕳️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.balcony {
+    background: linear-gradient(145deg, #bcaaa4 0%, #a1887f 40%, #8d6e63 70%, #795548 100%);
+    border-color: #5d4037;
+  }
+
+  &.rooftop {
+    background: linear-gradient(145deg, #d7ccc8 0%, #bcaaa4 40%, #a1887f 70%, #8d6e63 100%);
+    border-color: #5d4037;
+    &::after { content: '🏠'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  // Coastal terrain
+  &.tide-pool {
+    background: linear-gradient(145deg, #80deea 0%, #4dd0e1 30%, #26c6da 60%, #00bcd4 100%);
+    border-color: #00838f;
+    &::after { content: '🐚'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.seaweed {
+    background: linear-gradient(145deg, #a5d6a7 0%, #81c784 30%, #66bb6a 60%, #4caf50 100%);
+    border-color: #2e7d32;
+    &::after { content: '🌊'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.driftwood {
+    background: linear-gradient(145deg, #d7ccc8 0%, #bcaaa4 40%, #a1887f 70%, #8d6e63 100%);
+    border-color: #5d4037;
+    &::after { content: '🪵'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.coral {
+    background: linear-gradient(145deg, #f48fb1 0%, #ec407a 30%, #e91e63 60%, #c2185b 100%);
+    border-color: #880e4f;
+    &::after { content: '🪸'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  // Grassland terrain
+  &.tall-grass {
+    background: linear-gradient(145deg, #c5e1a5 0%, #aed581 30%, #9ccc65 60%, #8bc34a 100%);
+    border-color: #689f38;
+    &::after { content: '🌾'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.wildflowers {
+    background: linear-gradient(145deg, #f8bbd0 0%, #f48fb1 25%, #ce93d8 50%, #b39ddb 75%, #90caf9 100%);
+    border-color: #7b1fa2;
+    &::after { content: '🌸'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.standing-stone {
+    background: linear-gradient(145deg, #90a4ae 0%, #78909c 40%, #607d8b 70%, #546e7a 100%);
+    border-color: #37474f;
+    &::after { content: '🗿'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.animal-burrow {
+    background: linear-gradient(145deg, #d7ccc8 0%, #bcaaa4 40%, #a1887f 70%, #795548 100%);
+    border-color: #5d4037;
+    &::after { content: '🕳️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.creek {
+    background: linear-gradient(145deg, #80deea 0%, #4dd0e1 30%, #26c6da 60%, #00bcd4 100%);
+    border-color: #00838f;
+    &::after { content: '💧'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  // Ruins terrain
+  &.collapsed-wall {
+    background: linear-gradient(145deg, #bcaaa4 0%, #a1887f 30%, #8d6e63 60%, #6d4c41 100%);
+    border-color: #4e342e;
+    &::after { content: '🧱'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.overgrown-floor {
+    background: linear-gradient(145deg, #c5e1a5 0%, #a5d6a7 30%, #81c784 60%, #66bb6a 100%);
+    border-color: #388e3c;
+    &::after { content: '🌿'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.crumbling-pillar {
+    background: linear-gradient(145deg, #bdbdbd 0%, #9e9e9e 30%, #757575 60%, #616161 100%);
+    border-color: #424242;
+    &::after { content: '🏛️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  // Sewer terrain
+  &.sewer-water {
+    background: linear-gradient(145deg, #a5d6a7 0%, #81c784 25%, #66bb6a 50%, #4caf50 75%, #388e3c 100%);
+    border-color: #2e7d32;
+    opacity: 0.85;
+  }
+
+  &.sewer-gunk {
+    background: linear-gradient(145deg, #827717 0%, #6d4c41 30%, #4e342e 60%, #3e2723 100%);
+    border-color: #3e2723;
+    &::after { content: '☠️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 9px; }
+  }
+
+  &.drain-pipe {
+    background: linear-gradient(145deg, #78909c 0%, #607d8b 40%, #546e7a 70%, #455a64 100%);
+    border-color: #37474f;
+  }
+
+  // Ship terrain
+  &.mast {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 40%, #795548 70%, #5d4037 100%);
+    border-color: #3e2723;
+    &::after { content: '⛵'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.cargo {
+    background: linear-gradient(145deg, #bcaaa4 0%, #a1887f 40%, #8d6e63 70%, #795548 100%);
+    border-color: #5d4037;
+    &::after { content: '📦'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.rigging {
+    background: linear-gradient(145deg, #d7ccc8 0%, #bcaaa4 40%, #a1887f 70%, #8d6e63 100%);
+    border-color: #5d4037;
+  }
+
+  &.hatch {
+    background: linear-gradient(145deg, #8d6e63 0%, #795548 40%, #6d4c41 70%, #5d4037 100%);
+    border-color: #3e2723;
+    &::after { content: '🚪'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.railing {
+    background: linear-gradient(145deg, #bcaaa4 0%, #a1887f 40%, #8d6e63 70%, #6d4c41 100%);
+    border-color: #4e342e;
+  }
+
+  // Planar terrain
+  &.void-floor {
+    background: linear-gradient(145deg, #311b92 0%, #1a237e 30%, #0d1b4f 60%, #000033 100%);
+    border-color: #000;
+    &::after { content: '✨'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.energy-stream {
+    background: linear-gradient(145deg, #b388ff 0%, #7c4dff 30%, #651fff 60%, #6200ea 100%);
+    border-color: #4a148c;
+    box-shadow: 0 0 8px rgba(124, 77, 255, 0.5);
+    &::after { content: '⚡'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.floating-rock {
+    background: linear-gradient(145deg, #90a4ae 0%, #78909c 40%, #607d8b 70%, #546e7a 100%);
+    border-color: #37474f;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+
+  &.portal-residue {
+    background: linear-gradient(145deg, #ea80fc 0%, #e040fb 30%, #d500f9 60%, #aa00ff 100%);
+    border-color: #7b1fa2;
+    box-shadow: 0 0 8px rgba(213, 0, 249, 0.4);
+    &::after { content: '🌀'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.astral-mist {
+    background: linear-gradient(145deg, #e8eaf6 0%, #c5cae9 30%, #9fa8da 60%, #7986cb 100%);
+    border-color: #3f51b5;
+    opacity: 0.7;
+    &::after { content: '🌫️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.crystallized-chaos {
+    background: linear-gradient(145deg, #ff5252 0%, #e040fb 25%, #448aff 50%, #69f0ae 75%, #ffab40 100%);
+    border-color: #d50000;
+    box-shadow: 0 0 10px rgba(255, 82, 82, 0.5);
+    &::after { content: '💥'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  // Special
+  &.chasm-terrain {
+    background: linear-gradient(145deg, #37474f 0%, #263238 30%, #1a1a2e 60%, #000000 100%);
+    border-color: #000;
+    &::after { content: '⬛'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  // Special dungeon features
+  &.sacred-shrine {
+    background: linear-gradient(145deg, #fff9c4 0%, #fff59d 25%, #ffee58 50%, #fdd835 75%, #fbc02d 100%);
+    border-color: #f9a825;
+    box-shadow: 0 0 8px rgba(255, 235, 59, 0.5);
+    &::after { content: '⛩️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.corrupted-area {
+    background: linear-gradient(145deg, #4a148c 0%, #38006b 30%, #2c003e 60%, #1a0025 100%);
+    border-color: #4a148c;
+    box-shadow: 0 0 8px rgba(156, 39, 176, 0.5);
+    &::after { content: '☣️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.magic-circle {
+    background: linear-gradient(145deg, #b388ff 0%, #7c4dff 30%, #651fff 60%, #6200ea 100%);
+    border-color: #311b92;
+    box-shadow: 0 0 10px rgba(124, 77, 255, 0.6);
+    &::after { content: '🔯'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.chasm {
+    background: linear-gradient(145deg, #37474f 0%, #263238 30%, #1a1a2e 60%, #000000 100%);
+    border-color: #000;
+    &::after { content: '🕳️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; }
+  }
+
+  &.alcove {
+    background: linear-gradient(145deg, #d7ccc8 0%, #bcaaa4 30%, #a1887f 60%, #8d6e63 100%);
+    border-color: #5d4037;
+    &::after { content: '🏛️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.pillar {
+    background: linear-gradient(145deg, #e0e0e0 0%, #bdbdbd 30%, #9e9e9e 60%, #757575 100%);
+    border-color: #424242;
+    &::after { content: '🏛️'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.bridge {
+    background: linear-gradient(145deg, #a1887f 0%, #8d6e63 30%, #795548 60%, #5d4037 100%);
+    border-color: #3e2723;
+    &::after { content: '🌉'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  &.vegetation {
+    background: linear-gradient(145deg, #c5e1a5 0%, #aed581 30%, #9ccc65 60%, #8bc34a 100%);
+    border-color: #689f38;
+    &::after { content: '🌿'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; }
+  }
+
+  // Resource nodes with gradients
+  &.resource {
+    &.resource-ore {
+      background: linear-gradient(145deg, #ffab40 0%, #ff9100 25%, #ff6d00 50%, #f57c00 75%, #e65100 100%);
+      border-color: #bf360c;
+      box-shadow: 0 0 6px rgba(255, 111, 0, 0.4);
+
+      &::after {
+        content: '⛏️';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 12px;
+      }
+    }
+
+    &.resource-gem {
+      background: linear-gradient(145deg, #f48fb1 0%, #ec407a 25%, #e91e63 50%, #d81b60 75%, #c2185b 100%);
+      border-color: #880e4f;
+      box-shadow: 0 0 8px rgba(233, 30, 99, 0.4);
+
+      &::after {
+        content: '💎';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 12px;
+        animation: gemSparkle 1.5s ease-in-out infinite;
+      }
+    }
+
+    &.resource-herb {
+      background: linear-gradient(145deg, #aed581 0%, #9ccc65 25%, #8bc34a 50%, #7cb342 75%, #689f38 100%);
+      border-color: #33691e;
+
+      &::after {
+        content: '🌿';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 12px;
+      }
+    }
+  }
+
+  // Selected cell
+  &.selected {
+    border: 2px solid #2196F3;
+    box-shadow: 0 0 10px rgba(33, 150, 243, 0.5);
+    z-index: 3; // Lower z-index
+  }
+
+  // Movement range
+  &.movement-range {
+    background-color: rgba(76, 175, 80, 0.3) !important;
+    border: 1px solid #4CAF50;
+  }
+
+  // Quest markers
+  &.quest-marker {
+    position: relative;
+    
+    &:before {
+      content: '';
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 16px;
+      height: 16px;
+      background: #FF9800;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      z-index: 5;
+    }
+    
+    &.quest-kill:before { background: #F44336; }
+    &.quest-collect:before { background: #FFC107; }
+    &.quest-reach:before { background: #4CAF50; }
+    &.quest-interact:before { background: #2196F3; }
+    &.quest-escort:before { background: #9C27B0; }
+    &.quest-puzzle:before { background: #FF5722; }
+    &.quest-survive:before { background: #795548; }
+    
+    &.quest-complete:before { 
+      background: #4CAF50;
+      content: '✓';
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+    }
+  }
+
+  // Fog of war classes
+  &.fog-of-war-hidden {
+    // Must use `background` shorthand (not background-color) to override
+    // terrain gradient rules that use `background: linear-gradient(...)`.
+    // background-color alone won't override a background-image from a gradient.
+    background: rgba(0, 0, 0, var(--fog-opacity, 1)) !important;
+    color: transparent !important;
+    border-color: rgba(0, 0, 0, 0.8) !important;
+
+    .cell-content {
+      visibility: hidden;
+    }
+
+    // Hide any emoji overlays from terrain types
+    &::after, &::before {
+      display: none !important;
+    }
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    // But allow clicks on access points
+    &.access-point {
+      cursor: pointer !important;
+      pointer-events: auto !important;
+    }
+  }
+
+  // Ensure visible cells remain clickable
+  &:not(.fog-of-war-hidden) {
+    cursor: pointer !important;
+    pointer-events: auto !important;
+  }
+
+  // In trap-secret mode, cells should remain visible but dimmed
+  .trap-secret-mode & {
+    &.fog-of-war-hidden {
+      background-color: inherit !important;
+      color: inherit !important;
+      cursor: pointer !important;
+      opacity: 0.7;
+
+      .cell-content {
+        visibility: visible !important;
+      }
+
+      &:hover {
+        transform: scale(1.1);
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+      }
+    }
+  }
+
+  &.fog-of-war-edge {
+    position: relative;
+    filter: brightness(0.5);
+
+    &:after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(ellipse at center, transparent 0%, rgba(15, 15, 15, 0.5) 100%);
+      pointer-events: none;
+    }
+  }
+
+  // Access point indicator
+  &.access-point {
+    position: relative;
+    border: 3px solid #FFC107 !important;
+    background-color: rgba(255, 193, 7, 0.3) !important;
+    animation: access-pulse 2s ease-in-out infinite;
+    cursor: pointer !important;
+    
+    &:after {
+      content: '•';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #FFC107;
+      font-size: 20px;
+      text-shadow: 0 0 5px rgba(255, 193, 7, 0.8);
+    }
+  }
+
+  // Cell content styling
+  .cell-content {
+    position: relative;
+    z-index: 2;
+  }
+
+  // Coordinates overlay
+  .coordinates {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    font-size: 7px;
+    color: rgba(0, 0, 0, 0.5);
+    background: rgba(255, 255, 255, 0.7);
+    padding: 0 2px;
+    line-height: 1;
+  }
+
+  // Marker overlay - UPDATED FOR DRAG & DROP
+  // Container for multiple markers
+  .markers-container {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 2px;
+    z-index: 3;
+  }
+
+  .marker {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    color: #f5f0e1;
+    border: 1px solid rgba(0, 0, 0, 0.4);
+    cursor: move;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    flex-shrink: 0;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15),
+                0 1px 3px rgba(0, 0, 0, 0.3);
+
+    &:hover {
+      transform: scale(1.3);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15),
+                  0 2px 8px rgba(0, 0, 0, 0.4),
+                  0 0 6px rgba(218, 165, 32, 0.4);
+    }
+
+    // Content marker (auto-generated from entities/loot/traps)
+    &.content-marker {
+      width: 20px;
+      height: 20px;
+      font-size: 14px;
+      border-radius: 4px;
+      border: 1.5px solid rgba(0, 0, 0, 0.5);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                  0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    // Dragging state
+    &.dragging {
+      opacity: 0.5;
+      cursor: grabbing;
+      transform: scale(1.4);
+    }
+
+    // Stacked marker (2nd, 3rd, etc.)
+    &.stacked {
+      width: 14px;
+      height: 14px;
+      font-size: 10px;
+      opacity: 0.9;
+    }
+
+    // Highlighted marker - fantasy glow effect
+    &.highlighted {
+      animation: markerPulse 1.5s ease-in-out infinite;
+      border: 2px solid #DAA520;
+      box-shadow: 0 0 8px 2px rgba(218, 165, 32, 0.6),
+                  0 0 14px 4px rgba(218, 165, 32, 0.3);
+      transform: scale(1.15);
+
+      &:hover {
+        transform: scale(1.35);
+        box-shadow: 0 0 12px 3px rgba(218, 165, 32, 0.8),
+                    0 0 20px 6px rgba(218, 165, 32, 0.4);
+      }
+    }
+
+    // Dimmed marker
+    &.dimmed {
+      opacity: 0.3;
+      filter: grayscale(50%);
+
+      &:hover {
+        opacity: 0.6;
+        filter: grayscale(25%);
+      }
+    }
+  }
+
+  @keyframes markerPulse {
+    0%, 100% {
+      box-shadow: 0 0 8px 2px rgba(218, 165, 32, 0.6),
+                  0 0 14px 4px rgba(218, 165, 32, 0.3);
+    }
+    50% {
+      box-shadow: 0 0 14px 3px rgba(218, 165, 32, 0.8),
+                  0 0 22px 6px rgba(218, 165, 32, 0.5);
+    }
+  }
+  
+  // Drop zone highlighting for markers
+  &.marker-drop-zone {
+    background-color: rgba(76, 175, 80, 0.2) !important;
+    border: 2px dashed #4CAF50 !important;
+    
+    &:after {
+      content: '✓';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #4CAF50;
+      font-size: 16px;
+      font-weight: bold;
+    }
+  }
+  
+  // Invalid drop zone for markers
+  &.marker-invalid-drop {
+    background-color: rgba(244, 67, 54, 0.2) !important;
+    border: 2px dashed #F44336 !important;
+    
+    &:after {
+      content: '✗';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #F44336;
+      font-size: 16px;
+      font-weight: bold;
+    }
+  }
+}
+
+// Animations
+@keyframes portal-glow {
+  0%, 100% { box-shadow: 0 0 5px #7C4DFF, 0 0 10px rgba(124, 77, 255, 0.3); }
+  50% { box-shadow: 0 0 20px #7C4DFF, 0 0 35px #7C4DFF, 0 0 50px rgba(124, 77, 255, 0.4); }
+}
+
+@keyframes portalSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes boss-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(255, 215, 0, 0.7), 0 0 20px rgba(183, 28, 28, 0.5); }
+  50% { transform: scale(1.08); box-shadow: 0 0 20px rgba(255, 215, 0, 0.9), 0 0 30px rgba(183, 28, 28, 0.7); }
+}
+
+@keyframes access-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(255, 193, 7, 0.5); }
+  50% { opacity: 0.7; box-shadow: 0 0 15px rgba(255, 193, 7, 0.8); }
+}
+
+@keyframes entrance-pulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(0, 229, 255, 0.7), inset 0 0 6px rgba(0, 229, 255, 0.3); }
+  50% { box-shadow: 0 0 20px rgba(0, 229, 255, 1), inset 0 0 10px rgba(0, 229, 255, 0.5); }
+}
+
+@keyframes exit-pulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(255, 61, 0, 0.7), inset 0 0 6px rgba(255, 61, 0, 0.3); }
+  50% { box-shadow: 0 0 20px rgba(255, 61, 0, 1), inset 0 0 10px rgba(255, 61, 0, 0.5); }
+}
+
+@keyframes lava-flow {
+  0%, 100% { filter: brightness(1); box-shadow: 0 0 12px rgba(255, 87, 34, 0.7); }
+  50% { filter: brightness(1.3); box-shadow: 0 0 20px rgba(255, 87, 34, 0.9); }
+}
+
+@keyframes lavaFlicker {
+  0% { opacity: 0.8; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+@keyframes magical-shimmer {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+@keyframes waterWave {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes deepWaterWave {
+  0%, 100% { box-shadow: inset 0 0 8px rgba(25, 118, 210, 0.3); }
+  50% { box-shadow: inset 0 0 15px rgba(25, 118, 210, 0.5); }
+}
+
+@keyframes dangerPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(244, 67, 54, 0.5); }
+  50% { box-shadow: 0 0 16px rgba(244, 67, 54, 0.8); }
+}
+
+@keyframes mysteryGlow {
+  0%, 100% { box-shadow: 0 0 6px rgba(156, 39, 176, 0.4); }
+  50% { box-shadow: 0 0 14px rgba(156, 39, 176, 0.7); }
+}
+
+@keyframes oozeWobble {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.02) skewX(1deg); }
+  75% { transform: scale(0.98) skewX(-1deg); }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 0.6; transform: translate(-50%, -50%) scale(1.2); }
+}
+
+@keyframes blessedGlow {
+  0%, 100% { opacity: 0.8; text-shadow: 0 0 4px rgba(255, 235, 59, 0.5); }
+  50% { opacity: 1; text-shadow: 0 0 10px rgba(255, 235, 59, 0.9); }
+}
+
+@keyframes cursedPulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(74, 20, 140, 0.6); }
+  50% { box-shadow: 0 0 20px rgba(74, 20, 140, 0.9), inset 0 0 10px rgba(0, 0, 0, 0.3); }
+}
+
+@keyframes quicksandBubble {
+  0%, 100% { background-size: 100% 100%; }
+  50% { background-size: 102% 102%; }
+}
+
+@keyframes gemSparkle {
+  0%, 100% { text-shadow: 0 0 3px rgba(233, 30, 99, 0.5); }
+  50% { text-shadow: 0 0 8px rgba(233, 30, 99, 0.9), 0 0 12px rgba(255, 255, 255, 0.5); }
+}
+
+// Loading and error states
+.grid-loading-indicator, .grid-error-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: #666;
+  
+  mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+  }
+  
+  p {
+    margin: 0;
+    font-size: 16px;
+  }
+}
+
+.grid-error-message {
+  color: #F44336;
+  
+  mat-icon {
+    color: #F44336;
+  }
+}
+
+// Quest highlight animation
+@keyframes quest-highlight {
+  0%, 100% {
+    background-color: inherit;
+  }
+  50% {
+    background-color: #FFC107;
+    transform: scale(1.2);
+  }
+}
+
+.quest-highlight {
+  animation: quest-highlight 0.5s ease-in-out 3;
+}
+
+
+
+
+// Cell Info Modal Styles
+.cell-info-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  z-index: 1000;
+  padding: 20px;
+  animation: fadeIn 0.2s ease-in-out;
+  pointer-events: none; // Allow clicking through the backdrop to close
+
+  // But make the modal content clickable
+  .modal-content {
+    pointer-events: auto;
+  }
+
+  .modal-content {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.3);
+    max-width: 500px;
+    width: 100%;
+    height: calc(100vh - 40px);
+    display: flex;
+    flex-direction: column;
+    animation: slideInRight 0.3s ease-out;
+    margin-top: 0;
+
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 8px 8px 0 0;
+
+    h3 { margin: 0; font-size: 20px; font-weight: 600; }
+    button { color: white; &:hover { background: rgba(255, 255, 255, 0.1); } }
+  }
+
+  .modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+
+    .info-section {
+      margin-bottom: 24px;
+      padding: 16px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      border-left: 4px solid #667eea;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+
+      h4 {
+        margin: 0 0 12px 0;
+        font-size: 18px;
+        font-weight: 600;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        mat-icon {
+          font-size: 20px;
+          width: 20px;
+          height: 20px;
+          color: #667eea;
+        }
+      }
+
+      h5 { margin: 16px 0 8px 0; font-size: 14px; font-weight: 600; color: #555; }
+      p { margin: 8px 0; color: #555; line-height: 1.8; font-size: 15px; strong { color: #333; font-weight: 600; } }
+      ul { margin: 8px 0; padding-left: 20px; color: #555; li { margin: 6px 0; line-height: 1.7; font-size: 14px; } }
+
+      &.entity-info {
+        border-left-color: #F44336;
+
+        h4 mat-icon {
+          color: #F44336;
+        }
+
+        .instance-props {
+          margin: 8px 0;
+          padding: 8px 12px;
+          background: rgba(0, 0, 0, 0.03);
+          border-radius: 4px;
+
+          .attitude-hostile { color: #d32f2f; font-weight: 600; }
+          .attitude-neutral { color: #f57c00; font-weight: 600; }
+          .attitude-friendly { color: #388e3c; font-weight: 600; }
+        }
+
+        .stat-block {
+          background: white;
+          border-radius: 4px;
+          padding: 16px;
+          margin-top: 12px;
+
+          .stat-row {
+            margin: 12px 0;
+            padding: 8px 0;
+
+            &:not(:last-child) {
+              border-bottom: 1px solid #e0e0e0;
+            }
+
+            &.core-stats {
+              display: flex;
+              gap: 20px;
+              justify-content: space-around;
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              color: white;
+              padding: 12px;
+              border-radius: 4px;
+              margin-bottom: 16px;
+
+              .stat-item {
+                text-align: center;
+
+                .stat-label {
+                  display: block;
+                  font-size: 11px;
+                  text-transform: uppercase;
+                  opacity: 0.9;
+                  margin-bottom: 4px;
+                }
+
+                .stat-value {
+                  display: block;
+                  font-size: 24px;
+                  font-weight: 700;
+                }
+              }
+            }
+
+            &.basic-info {
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 12px;
+
+              p {
+                margin: 0;
+                padding: 10px; // Increased padding
+                background: #f0f0f0;
+                border-radius: 4px;
+                font-size: 14px; // Increased from 13px
+                line-height: 1.6;
+              }
+            }
+
+            &.abilities {
+              .ability-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+                margin-top: 8px;
+
+                .ability-item {
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 10px 14px; // Increased padding
+                  background: #f0f0f0;
+                  border-radius: 4px;
+                  font-size: 14px; // Increased from 13px
+
+                  .ability-name {
+                    font-weight: 600;
+                    color: #667eea;
+                    font-size: 14px;
+                  }
+
+                  .ability-score {
+                    font-weight: 700;
+                    color: #333;
+                    font-size: 16px; // Increased
+                  }
+
+                  .ability-mod {
+                    color: #666;
+                    font-size: 13px; // Increased from 12px
+                  }
+                }
+              }
+            }
+
+            &.saves {
+              .saves-list {
+                display: flex;
+                gap: 16px;
+                flex-wrap: wrap;
+                margin-top: 8px;
+
+                .save-item {
+                  padding: 10px 18px; // Increased padding
+                  background: #f0f0f0;
+                  border-radius: 4px;
+                  font-size: 14px; // Increased from 13px
+                  font-weight: 600;
+                  color: #333;
+                }
+              }
+            }
+
+            &.attacks, &.traits, &.actions, &.reactions, &.skills {
+              ul {
+                list-style-type: none;
+                padding: 0;
+                margin: 8px 0;
+
+                li {
+                  padding: 10px 14px; // Increased padding
+                  background: #f8f9fa;
+                  border-left: 3px solid #667eea;
+                  margin: 8px 0; // Increased spacing between items
+                  border-radius: 2px;
+                  font-size: 14px; // Increased from 13px
+                  line-height: 1.7; // Better line spacing for long text
+
+                  &:before {
+                    content: '▸';
+                    margin-right: 8px;
+                    color: #667eea;
+                    font-weight: bold;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        .basic-entity-info {
+          background: white;
+          border-radius: 4px;
+          padding: 12px;
+          margin-top: 8px;
+        }
+      }
+
+      &.position-info {
+        border-left-color: #4CAF50;
+
+        h4 mat-icon {
+          color: #4CAF50;
+        }
+      }
+    }
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+
+// When ANY marker is being dragged, make ALL markers non-interactive
+.grid-view-container.dragging-marker {
+  .marker {
+    pointer-events: none;
+  }
+}
+
+// Marker overlay - UPDATED FOR BETTER VISIBILITY AND DRAGGING
+.marker {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
+  z-index: 10;
+  border: 2px solid white;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: scale(1.3);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    z-index: 15;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  // Dragging state
+  &.dragging {
+    opacity: 0.6;
+    cursor: grabbing;
+    transform: scale(1.4);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+  }
+
+  // Mobile marker - no drag functionality
+  &.mobile-marker {
+    cursor: default;
+    pointer-events: none;
+
+    &:hover {
+      transform: none;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    &:active {
+      cursor: default;
+    }
+  }
+}
+
+// Mobile Marker List - displayed below grid
+// Visible markers drawer (shown on all viewports)
+.visible-markers-list {
+  margin-top: 16px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+
+  .visible-markers-list-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s ease;
+
+    &:hover {
+      background: linear-gradient(135deg, #5568d3 0%, #653a8b 100%);
+    }
+
+    &:active {
+      background: linear-gradient(135deg, #4a5cc4 0%, #5a3481 100%);
+    }
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+
+    h4 {
+      margin: 0;
+      flex: 1;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .marker-count {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .expand-icon {
+      margin-left: auto;
+      transition: transform 0.3s ease;
+    }
+  }
+
+  .visible-markers-items {
+    max-height: 300px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    animation: slideDown 0.3s ease;
+  }
+
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .visible-marker-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e0e0e0;
+    transition: background-color 0.2s ease;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &:active {
+      background-color: rgba(103, 126, 234, 0.1);
+    }
+
+    .mobile-marker-checkbox {
+      flex-shrink: 0;
+      margin: 0;
+    }
+
+    .mobile-marker-symbol {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: bold;
+      color: white;
+      border: 2px solid white;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .mobile-marker-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+
+      .mobile-marker-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .mobile-marker-type {
+        font-size: 12px;
+        color: #666;
+        text-transform: capitalize;
+      }
+    }
+
+    .mobile-marker-arrow {
+      color: #999;
+      font-size: 20px;
+      width: 20px;
+      cursor: pointer;
+      height: 20px;
+      flex-shrink: 0;
+    }
+  }
+}
+
+// Mobile-specific adjustments
+@media (max-width: 768px) {
+  .grid-view-container {
+    .tools-toolbar {
+      padding: 4px 6px 6px;
+      min-width: 110px;
+
+      .tool-btn {
+        padding: 4px 2px;
+        min-width: 48px;
+
+        mat-icon { font-size: 18px; width: 18px; height: 18px; }
+        .tool-label { font-size: 8px; }
+      }
+    }
+  }
+
+  .visible-markers-list {
+    margin-top: 12px;
+
+    .visible-markers-list-header {
+      padding: 10px 12px;
+
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
+
+      h4 {
+        font-size: 14px;
+      }
+
+      .marker-count {
+        padding: 3px 10px;
+        font-size: 12px;
+      }
+    }
+
+    .visible-markers-items {
+      max-height: 250px;
+    }
+
+    .visible-marker-item {
+      padding: 10px 12px;
+
+      .mobile-marker-symbol {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+      }
+
+      .mobile-marker-info {
+        .mobile-marker-label {
+          font-size: 13px;
+        }
+
+        .mobile-marker-type {
+          font-size: 11px;
+        }
+      }
+    }
+  }
+}
+
+// Controlled hosts use the same cell presentation with explicit geometry, not legacy row offsets.
+.grid-wrapper.controlled-grid {
+  .grid-row { display: contents; margin: 0; }
+  .grid-cell { margin: 0; max-width: none; max-height: none;
+    transition: background-color 0.3s ease, box-shadow 0.3s ease; }
+  .grid-cell:hover { transform: none; }
+}
+
+// ===== HEX GRID SUPPORT =====
+
+// Hex grid container
+.grid-wrapper.hex-grid {
+  display: block;
+  padding: 10px;
+
+  .expanded & {
+    margin: 0 auto;
+  }
+}
+
+// Hex row layout
+.hex-row {
+  display: flex;
+  margin-left: 0;
+
+  // Offset every other row for hex alignment
+  &.hex-row-offset {
+    margin-left: 15px; // Half of cell width for pointy-top
+
+    &.hex-pointy {
+      margin-left: 15px;
+    }
+
+    &.hex-flat {
+      margin-top: -8px; // Overlap for flat-top
+      margin-left: 0;
+    }
+  }
+}
+
+// Hex cell base styling
+.grid-cell.hex-cell {
+  position: relative;
+  margin: 1px;
+  border: none;
+
+  // Pointy-top hexagon (⬢)
+  &.hex-pointy {
+    width: 30px;
+    height: 26px;
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+
+    .expanded & {
+      width: 40px;
+      height: 35px;
+    }
+  }
+
+  // Flat-top hexagon (⬣)
+  &.hex-flat {
+    width: 35px;
+    height: 30px;
+    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+
+    .expanded & {
+      width: 45px;
+      height: 40px;
+    }
+  }
+
+  // Adjust hover for hex grids
+  &:hover {
+    transform: scale(1.15);
+    z-index: 5;
+  }
+
+  // Coordinates positioning for hex
+  .coordinates {
+    font-size: 6px;
+    padding: 0 1px;
+  }
+
+  // Marker positioning for hex
+  .marker {
+    top: -3px;
+    right: -3px;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+  }
+
+  // Add outline for cell boundaries
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: transparent;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    clip-path: inherit;
+    pointer-events: none;
+  }
+
+  // Selected state for hex
+  &.selected::before {
+    border: 2px solid #2196F3;
+    box-shadow: 0 0 10px rgba(33, 150, 243, 0.5);
+  }
+
+  // Access point for hex
+  &.access-point::before {
+    border: 3px solid #FFC107;
+  }
+
+  // Fog of war adjustments for hex
+  &.fog-of-war-hidden::after {
+    clip-path: inherit;
+  }
+}
+
+// Mobile adjustments for hex
+@media (max-width: 768px) {
+  .grid-cell.hex-cell {
+    &.hex-pointy {
+      width: 25px;
+      height: 22px;
+    }
+
+    &.hex-flat {
+      width: 30px;
+      height: 25px;
+    }
+
+    .coordinates {
+      font-size: 5px;
+    }
+
+    .marker {
+      width: 14px;
+      height: 14px;
+      font-size: 9px;
+    }
+  }
+}
+
+// Quick Marker Menu (Press M)
+.quick-marker-menu {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  max-width: 400px;
+  min-width: 300px;
+  animation: fadeIn 0.2s ease-out;
+
+  .marker-menu-card {
+    mat-card-header {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      background: rgba(0, 0, 0, 0.03);
+
+      mat-card-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+
+        mat-icon {
+          font-size: 20px;
+          width: 20px;
+          height: 20px;
+        }
+      }
+
+      .close-button {
+        margin-left: auto;
+      }
+    }
+
+    mat-card-content {
+      padding: 16px;
+      max-height: 60vh;
+      overflow-y: auto;
+
+      .marker-menu-actions {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+
+        button {
+          flex: 1;
+        }
+      }
+
+      .marker-menu-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 12px;
+
+        .marker-menu-item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 8px 12px;
+          border-radius: 4px;
+          cursor: pointer;
+          transition: background-color 0.2s;
+
+          &:hover {
+            background: rgba(0, 0, 0, 0.05);
+          }
+
+          mat-checkbox {
+            flex: 1;
+          }
+
+          .marker-color-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            flex-shrink: 0;
+          }
+        }
+      }
+
+      .no-markers-message {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 16px;
+        text-align: center;
+        opacity: 0.6;
+
+        mat-icon {
+          font-size: 48px;
+          width: 48px;
+          height: 48px;
+          margin-bottom: 12px;
+        }
+
+        p {
+          margin: 0;
+          font-size: 14px;
+        }
+      }
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+// Background image menu styling
+// Marker image display in grid
+.marker {
+  &.has-image {
+    background: transparent !important;
+    padding: 0;
+    overflow: visible;
+
+    .marker-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+      // Smooth rendering for WebP and other formats
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      // Anti-aliasing
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+  }
+}
+
+// Marker symbol image in list panel
+.marker-symbol {
+  &.has-image {
+    background: transparent !important;
+    padding: 0;
+    overflow: visible;
+
+    .marker-symbol-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+      // Smooth rendering for WebP and other formats
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      // Anti-aliasing
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+  }
+}
+
+// Background image optimization
+.grid-container {
+  &.has-background-image {
+    // Optimize background image rendering
+    background-attachment: scroll;
+
+    // Better WebP rendering
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    will-change: background-image;
+  }
+}
+
+// Hex Notes panel styling (embedded in tool panel)
+.hex-notes-panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 65vh;
+  overflow-y: auto;
+
+  .hex-notes-header-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(63, 81, 181, 0.08);
+    border-radius: 6px;
+
+    .hex-notes-name {
+      font-weight: 600;
+      font-size: 14px;
+      color: #1a237e;
+    }
+
+    .hex-notes-coords {
+      font-size: 12px;
+      font-family: 'Consolas', monospace;
+      color: rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  .hex-notes-section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+
+      mat-icon {
+        font-size: 15px;
+        width: 15px;
+        height: 15px;
+      }
+    }
+
+    textarea {
+      padding: 8px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+      box-sizing: border-box;
+
+      &:focus {
+        border-color: #3f51b5;
+        box-shadow: 0 0 0 2px rgba(63, 81, 181, 0.15);
+      }
+    }
+
+    &.dm-notes-section textarea {
+      background-color: #fff8e1;
+    }
+
+    &.player-notes-section textarea {
+      background-color: #e8f5e9;
+    }
+  }
+
+  .hex-notes-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+
+    .hex-notes-status {
+      font-size: 12px;
+      color: rgba(0, 0, 0, 0.5);
+      font-style: italic;
+    }
+  }
+}
+
+// Table Roller panel styling (embedded in tool panel)
+.table-roller-panel-content {
+  max-height: 65vh;
+  overflow-y: auto;
+
+  app-table-roller {
+    display: block;
+  }
+}
+
+// Background image menu styling
+// ANTLR text content styling (used inside tool panel)
+.antlr-text-menu-content {
+  .antlr-text-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .antlr-text-content {
+    max-height: 50vh;
+    overflow: auto;
+    padding: 12px;
+    background: #f5f5f5;
+    border-radius: 4px;
+    border: 1px solid #e0e0e0;
+
+    pre {
+      margin: 0;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      color: #333;
+    }
+  }
+
+  .antlr-loading,
+  .antlr-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    gap: 12px;
+
+    mat-icon {
+      font-size: 40px;
+      width: 40px;
+      height: 40px;
+      color: #999;
+    }
+
+    p {
+      margin: 0;
+      color: #666;
+      font-size: 13px;
+    }
+  }
+}
+

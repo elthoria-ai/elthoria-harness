@@ -1,0 +1,874 @@
+.hex-location-editor-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 90vh;
+  max-height: 950px;
+  width: 1200px;
+  max-width: 95vw;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+// Header
+.dialog-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: rgba(0, 0, 0, 0.03);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+
+  .header-icon {
+    font-size: 26px;
+    width: 26px;
+    height: 26px;
+    color: var(--mdc-theme-primary, #3f51b5);
+  }
+
+  .header-content {
+    flex: 1;
+
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: rgba(0, 0, 0, 0.87);
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: rgba(0, 0, 0, 0.54);
+
+      .element-count {
+        margin-left: 8px;
+        color: var(--mdc-theme-primary, #3f51b5);
+        font-weight: 500;
+      }
+    }
+  }
+
+  .close-button {
+    color: rgba(0, 0, 0, 0.54);
+
+    &:hover {
+      color: rgba(0, 0, 0, 0.87);
+    }
+  }
+}
+
+// Tabs
+.editor-tabs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0; // critical: allows flex child to shrink below content size
+  overflow: hidden;
+
+  ::ng-deep {
+    .mat-mdc-tab-header {
+      flex-shrink: 0;
+      background: rgba(0, 0, 0, 0.02);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .mat-mdc-tab {
+      color: rgba(0, 0, 0, 0.54);
+      min-width: 80px;
+      padding: 0 12px;
+
+      &.mdc-tab--active {
+        color: var(--mdc-theme-primary, #3f51b5);
+      }
+    }
+
+    .mat-mdc-tab-body-wrapper {
+      flex: 1;
+      min-height: 0; // allow shrink
+    }
+
+    // Single scroll container: the tab body content scrolls
+    .mat-mdc-tab-body-content {
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+  }
+}
+
+// Tab label layout (used by ng-template mat-tab-label)
+::ng-deep .mat-mdc-tab .mdc-tab__content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  span {
+    white-space: nowrap;
+    font-size: 13px;
+  }
+}
+
+.tab-badge {
+  margin-left: 4px;
+  padding: 1px 6px;
+  background: var(--mdc-theme-primary, #3f51b5);
+  color: #fff;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+// Tab Content — no overflow here; the mat-tab-body-content scrolls
+.tab-content {
+  padding: 14px 18px;
+  background: rgba(0, 0, 0, 0.01);
+}
+
+// Generation tab (AI Generate / Procedural)
+.generation-tab {
+  padding: 12px 16px;
+
+  // Override child component styles so they fill the dialog tab properly
+  // instead of being a narrow centered card with shadow
+  ::ng-deep {
+    .exploration-assistant,
+    .procedural-exploration {
+      max-width: 100%;
+      margin: 0;
+      box-shadow: none;
+      background: transparent;
+      position: static;
+      z-index: auto;
+    }
+
+    :host {
+      z-index: auto;
+    }
+
+    // The mat-card inside the exploration components — let it breathe
+    mat-card,
+    .mat-mdc-card {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+  }
+}
+
+// Location section panels (collapsible sections in Location tab)
+.location-section-panel {
+  margin-bottom: 10px;
+  border-radius: 8px !important;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  mat-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    color: var(--mdc-theme-primary, #3f51b5);
+    font-size: 0.95rem;
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  mat-panel-description {
+    color: rgba(0, 0, 0, 0.54);
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  // Tighter internal padding
+  ::ng-deep .mat-expansion-panel-body {
+    padding: 0 16px 12px;
+  }
+}
+
+.section-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  background: var(--mdc-theme-primary, #3f51b5);
+  color: #fff;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+// Grid generation parameters panel
+.grid-params-panel {
+  margin-bottom: 16px;
+
+  mat-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    color: var(--mdc-theme-primary, #3f51b5);
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  mat-panel-description {
+    color: rgba(0, 0, 0, 0.54);
+  }
+}
+
+.grid-params-hint {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  color: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 4px;
+  border-left: 3px solid var(--mdc-theme-primary, #3f51b5);
+}
+
+.grid-params-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+
+  .preset-label {
+    font-size: 0.85rem;
+    color: rgba(0, 0, 0, 0.6);
+    font-weight: 500;
+  }
+
+  button {
+    font-size: 0.8rem;
+    border-radius: 16px;
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      margin-right: 4px;
+    }
+  }
+}
+
+.grid-params-section {
+  margin-top: 12px;
+
+  h4 {
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.7);
+  }
+
+  .form-row {
+    mat-form-field {
+      flex: 1;
+      min-width: 0;
+    }
+
+    mat-checkbox {
+      display: flex;
+      align-items: center;
+      padding-top: 8px;
+    }
+  }
+}
+
+// Generate mode toggle
+.generate-mode-toggle {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+
+  mat-button-toggle-group {
+    border-radius: 8px;
+  }
+
+  mat-button-toggle {
+    mat-icon {
+      margin-right: 6px;
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      vertical-align: middle;
+    }
+  }
+}
+
+// Form Sections
+.form-section {
+  margin-bottom: 16px;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--mdc-theme-primary, #3f51b5);
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+.section-description {
+  margin: 0 0 10px;
+  color: rgba(0, 0, 0, 0.54);
+  font-size: 0.85rem;
+}
+
+// Form Layout
+.form-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 4px;
+
+  mat-form-field {
+    flex: 1;
+  }
+
+  .flex-1 {
+    flex: 1;
+  }
+
+  .flex-2 {
+    flex: 2;
+  }
+}
+
+.full-width {
+  width: 100%;
+}
+
+// Form Field Styling - use default Material styling
+mat-form-field {
+  ::ng-deep {
+    .mat-mdc-form-field-subscript-wrapper {
+      height: 12px;
+    }
+
+    .mat-mdc-form-field-icon-prefix {
+      color: rgba(0, 0, 0, 0.54);
+      margin-right: 8px;
+    }
+  }
+}
+
+.option-icon {
+  margin-right: 8px;
+  font-size: 18px;
+  vertical-align: middle;
+  color: var(--mdc-theme-primary, #3f51b5);
+}
+
+// Dividers
+mat-divider {
+  margin: 14px 0;
+}
+
+// Form Actions
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+// Danger Level Control
+.danger-level-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+
+  .danger-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.6);
+  }
+
+  .danger-display {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+
+    .danger-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .danger-level-label {
+      font-size: 0.9rem;
+      color: rgba(0, 0, 0, 0.54);
+      font-weight: 500;
+    }
+  }
+
+  .danger-slider {
+    width: 100%;
+    margin: 4px 0;
+  }
+
+  .danger-scale {
+    display: flex;
+    justify-content: space-between;
+    color: rgba(0, 0, 0, 0.44);
+    font-size: 0.75rem;
+    font-weight: 500;
+
+    span:first-child {
+      color: #4caf50;
+    }
+
+    span:last-child {
+      color: #f44336;
+    }
+  }
+}
+
+// NPC Search Results
+.npc-search-results {
+  max-height: 200px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  margin-top: 8px;
+
+  .npc-result-item {
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.04);
+    }
+  }
+}
+
+// NPC List
+.npc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.npc-card {
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  mat-card-header {
+    padding: 8px 12px 6px;
+
+    mat-icon[mat-card-avatar] {
+      background: var(--mdc-theme-primary, #3f51b5);
+      color: #fff;
+      padding: 6px;
+      border-radius: 50%;
+      font-size: 18px;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    mat-card-title {
+      color: rgba(0, 0, 0, 0.87);
+      font-size: 0.92rem;
+    }
+
+    mat-card-subtitle {
+      color: rgba(0, 0, 0, 0.54);
+      font-size: 0.8rem;
+    }
+  }
+
+  mat-card-content {
+    padding: 0 12px 6px;
+
+    .npc-config {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 4px;
+
+      mat-form-field {
+        flex: 1;
+      }
+    }
+  }
+
+  mat-card-actions {
+    padding: 6px 12px;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+  }
+}
+
+// Empty State
+.empty-state {
+  text-align: center;
+  padding: 24px 16px;
+  color: rgba(0, 0, 0, 0.44);
+
+  mat-icon {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+    opacity: 0.5;
+    color: rgba(0, 0, 0, 0.38);
+  }
+
+  p {
+    margin: 10px 0 0;
+    color: rgba(0, 0, 0, 0.54);
+    font-size: 0.88rem;
+
+    &.hint {
+      font-size: 0.82rem;
+      color: rgba(0, 0, 0, 0.44);
+    }
+  }
+}
+
+// List Items
+.poi-item,
+.connection-item {
+  &:hover {
+    background: rgba(var(--mdc-theme-primary-rgb, 63, 81, 181), 0.08);
+  }
+
+  [matListItemMeta] {
+    display: flex;
+    gap: 4px;
+  }
+}
+
+.item-list {
+  margin-top: 10px;
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  padding: 4px 0;
+}
+
+// ANTLR Section
+.antlr-actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.antlr-field {
+  margin-top: 10px;
+
+  ::ng-deep {
+    .mat-mdc-text-field-wrapper {
+      background: rgba(0, 0, 0, 0.02);
+    }
+  }
+}
+
+.antlr-textarea {
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  color: rgba(0, 0, 0, 0.87);
+}
+
+// Summary Footer
+.dialog-summary {
+  flex-shrink: 0;
+  padding: 6px 18px;
+  background: rgba(0, 0, 0, 0.02);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+
+  mat-chip-set {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  mat-chip {
+    background: rgba(0, 0, 0, 0.06);
+    color: rgba(0, 0, 0, 0.87);
+    font-size: 0.72rem;
+
+    mat-icon {
+      font-size: 13px;
+      width: 13px;
+      height: 13px;
+      margin-right: 3px;
+      color: var(--mdc-theme-primary, #3f51b5);
+    }
+  }
+}
+
+// Dialog Actions
+.dialog-actions {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 8px 18px;
+  background: rgba(0, 0, 0, 0.02);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+
+  button {
+    min-width: 90px;
+    border-radius: 6px;
+
+    mat-icon {
+      margin-right: 4px;
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
+// Responsive — compact mobile layout
+@media (max-width: 768px) {
+  .hex-location-editor-dialog {
+    width: 100%;
+    height: 100vh;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  // Compact header
+  .dialog-header {
+    padding: 8px 12px;
+    gap: 8px;
+
+    .header-icon {
+      font-size: 22px;
+      width: 22px;
+      height: 22px;
+    }
+
+    .header-content {
+      h2 { font-size: 1rem; }
+      .subtitle { font-size: 0.75rem; margin-top: 2px; }
+    }
+  }
+
+  // Icon-only tabs on mobile
+  .editor-tabs ::ng-deep {
+    .mat-mdc-tab-header {
+      overflow-x: auto;
+      .mat-mdc-tab-label-container { min-width: max-content; }
+    }
+
+    .mat-mdc-tab {
+      min-width: 48px;
+      padding: 0 8px;
+    }
+  }
+
+  // Hide tab label text, keep icons
+  ::ng-deep .mat-mdc-tab .mdc-tab__content {
+    span:not(.tab-badge) { display: none; }
+    gap: 2px;
+  }
+
+  // Tighter tab content
+  .tab-content {
+    padding: 8px 10px;
+  }
+
+  .generation-tab {
+    padding: 6px 8px;
+  }
+
+  // Compact sections
+  .form-section {
+    margin-bottom: 12px;
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
+      gap: 6px;
+
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    }
+  }
+
+  // 2-col grid for small fields instead of full-stack
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 8px;
+
+    // Full-width items span both columns
+    .full-width,
+    textarea,
+    mat-form-field.full-width {
+      grid-column: 1 / -1;
+    }
+
+    // Text inputs that need more room: span full
+    .flex-2 { grid-column: 1 / -1; }
+  }
+
+  // Dividers: less vertical space
+  mat-divider {
+    margin: 10px 0;
+  }
+
+  // Compact danger level
+  .danger-level-control {
+    padding: 8px 10px;
+    gap: 4px;
+
+    .danger-display {
+      gap: 8px;
+      .danger-value { font-size: 1.6rem; }
+      .danger-label { font-size: 0.8rem; }
+    }
+
+    .danger-slider { margin: 4px 0; }
+    .danger-scale { font-size: 0.72rem; }
+  }
+
+  // Compact empty states
+  .empty-state {
+    padding: 20px 12px;
+
+    mat-icon { font-size: 36px; width: 36px; height: 36px; }
+    p { margin: 8px 0 0; font-size: 0.85rem; }
+  }
+
+  // NPC cards
+  .npc-card {
+    mat-card-header { padding: 8px 10px 4px; }
+    mat-card-content {
+      padding: 0 10px 4px;
+      .npc-config { flex-direction: column; gap: 0; }
+    }
+    mat-card-actions { padding: 4px 10px; }
+  }
+
+  // Location section panels — compact
+  .location-section-panel {
+    margin-bottom: 6px;
+
+    mat-panel-title {
+      font-size: 0.88rem;
+      gap: 6px;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    }
+
+    mat-panel-description { font-size: 0.75rem; }
+
+    ::ng-deep .mat-expansion-panel-body {
+      padding: 0 10px 8px;
+    }
+  }
+
+  .section-badge {
+    min-width: 18px;
+    height: 18px;
+    font-size: 0.68rem;
+    padding: 0 5px;
+  }
+
+  // Grid params panel — compact
+  .grid-params-panel {
+    margin-bottom: 8px;
+  }
+
+  .grid-params-hint {
+    font-size: 0.75rem;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+  }
+
+  .grid-params-presets {
+    gap: 4px;
+    margin-bottom: 8px;
+
+    .preset-label { font-size: 0.78rem; width: 100%; }
+    button {
+      font-size: 0.7rem;
+      padding: 0 8px;
+      min-height: 28px;
+      mat-icon { font-size: 14px; width: 14px; height: 14px; margin-right: 2px; }
+    }
+  }
+
+  .grid-params-section {
+    margin-top: 8px;
+
+    h4 { font-size: 0.82rem; margin-bottom: 4px; }
+
+    .form-row {
+      gap: 0 6px;
+      mat-form-field { min-width: 0; }
+    }
+  }
+
+  // Reduce form field subscript height globally on mobile
+  mat-form-field ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+    height: 10px;
+  }
+
+  // Compact summary footer
+  .dialog-summary {
+    padding: 4px 10px;
+
+    mat-chip-set { gap: 4px; }
+    mat-chip { font-size: 0.68rem; }
+  }
+
+  // Compact dialog actions
+  .dialog-actions {
+    padding: 8px 10px;
+    gap: 8px;
+
+    button {
+      flex: 1;
+      min-width: 70px;
+      font-size: 0.85rem;
+    }
+  }
+
+  // ANTLR textarea: shorter on mobile
+  .antlr-field ::ng-deep textarea {
+    min-height: 120px;
+  }
+}

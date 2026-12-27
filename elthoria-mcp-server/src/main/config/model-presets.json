@@ -31,11 +31,18 @@
     },
     "chatLlm": {
       "default": "active-provider-or-kompile-local",
+      "options": [
+        "active-provider-or-kompile-local",
+        "Qwen/Qwen2.5-3B-Instruct-GGUF",
+        "Qwen/Qwen2.5-7B-Instruct-GGUF",
+        "Qwen/Qwen2.5-14B-Instruct-GGUF",
+        "bartowski/gemma-2-9b-it-GGUF"
+      ],
       "role": "llm",
-      "runtime": "provider",
+      "runtime": "local-runtime",
       "bootstrapByDefault": false,
       "flexible": true,
-      "notes": "Uses your active GM AI provider or any offline local GGUF/SameDiff model."
+      "notes": "Uses your active GM AI provider or any offline local GGUF/SameDiff model via 'elthoria models download/start/use' or the Web Local Models panel."
     }
   }
 }

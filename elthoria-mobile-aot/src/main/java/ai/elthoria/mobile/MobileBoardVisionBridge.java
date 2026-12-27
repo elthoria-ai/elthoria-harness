@@ -42,15 +42,32 @@ final class MobileBoardVisionBridge {
         public int x;
         public int y;
         public Integer speedFeet;
+        public String color;
+        public Integer currentHp;
+        public Integer maxHp;
+    }
+
+    public static final class MobileRoom {
+        public String id;
+        public String name;
+        public String description;
+        public int x;
+        public int y;
+        public int width;
+        public int height;
     }
 
     public static final class MobileBoardState {
         public String boardId;
         public String name;
+        public String biome = "dungeon";
         public int width;
         public int height;
         public int feetPerCell = 5;
         public String cells;
+        public boolean fogOfWarEnabled = false;
+        public Set<String> revealedCells = new LinkedHashSet<>();
+        public List<MobileRoom> rooms = new ArrayList<>();
         public long revision = 1L;
         public String worldId;
         public Map<String, MobileSubject> subjects = new LinkedHashMap<>();
@@ -63,11 +80,309 @@ final class MobileBoardVisionBridge {
 
     private final Path boardsDir;
     private final ObjectMapper mapper;
+    private String lastActiveBoardId;
+    private String lastActiveBoardName;
 
     MobileBoardVisionBridge(Path dataDir, ObjectMapper mapper) throws IOException {
         this.boardsDir = dataDir.resolve("boards");
         this.mapper = mapper;
         Files.createDirectories(this.boardsDir);
+    }
+
+    synchronized String lastActiveBoardId() { return lastActiveBoardId; }
+    synchronized String lastActiveBoardName() { return lastActiveBoardName; }
+
+    synchronized Map<String, Object> generateBoard(JsonNode params) throws IOException {
+        String biome = textOr(params, "biome", textOr(params, "type", "dungeon")).toLowerCase(Locale.ROOT);
+        String boardId = sanitizeId(textOr(params, "boardId", biome + "-" + System.currentTimeMillis()));
+        int width = Math.max(8, Math.min(32, intOr(params, "width", 16)));
+        int height = Math.max(8, Math.min(28, intOr(params, "height", 12)));
+        long seed = params.hasNonNull("seed") ? params.get("seed").asLong() : System.currentTimeMillis();
+        boolean fog = params.hasNonNull("fogOfWarEnabled") && params.get("fogOfWarEnabled").asBoolean();
+        String worldId = textOr(params, "worldId", null);
+
+        Random rng = new Random(seed);
+        char[][] grid = new char[height][width];
+        for (int y = 0; y < height; y++) {
+            Arrays.fill(grid[y], "wilderness".equals(biome) ? '.' : '#');
+        }
+
+        List<MobileRoom> rooms = new ArrayList<>();
+        if ("wilderness".equals(biome)) {
+            // Scatter trees (#), stream (~), boulders, camp clearing
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    if (rng.nextDouble() < 0.14) grid[y][x] = '#';
+                }
+            }
+            int riverX = Math.max(2, Math.min(width - 3, width / 2 + rng.nextInt(3) - 1));
+            for (int y = 0; y < height; y++) {
+                grid[y][riverX] = '~';
+                if (y == height / 2) grid[y][riverX] = 'D'; // Wooden bridge crossing
+                riverX = Math.max(1, Math.min(width - 2, riverX + rng.nextInt(3) - 1));
+            }
+            MobileRoom clearing = new MobileRoom();
+            clearing.id = "RM1";
+            clearing.name = "Forest Clearing";
+            clearing.description = "A mossy glade beside a swift stream crossed by a timber bridge.";
+            clearing.x = 1; clearing.y = 1; clearing.width = width - 2; clearing.height = height - 2;
+            rooms.add(clearing);
+        } else if ("tavern".equals(biome)) {
+            for (int y = 1; y < height - 1; y++) {
+                for (int x = 1; x < width - 1; x++) grid[y][x] = '.';
+            }
+            int splitX = Math.max(4, (width * 2) / 3);
+            for (int y = 1; y < height - 1; y++) grid[y][splitX] = '#';
+            grid[height / 2][splitX] = 'D';
+            grid[height - 1][Math.max(2, splitX / 2)] = 'D';
+            // Bar counter & hearth pillars
+            for (int x = 2; x < Math.min(splitX - 1, 7); x++) grid[2][x] = '#';
+            grid[2][Math.min(splitX - 1, 7)] = 'L';
+            MobileRoom hall = new MobileRoom();
+            hall.id = "RM1"; hall.name = "Common Room";
+            hall.description = "Warm hearth, oak tables, and a long ale counter.";
+            hall.x = 1; hall.y = 1; hall.width = splitX - 1; hall.height = height - 2;
+            rooms.add(hall);
+            MobileRoom back = new MobileRoom();
+            back.id = "RM2"; back.name = "Cellar & Backroom";
+            back.description = "Stacked casks and a narrow stair descending below.";
+            back.x = splitX + 1; back.y = 1; back.width = width - splitX - 2; back.height = height - 2;
+            rooms.add(back);
+            if (width - 2 > splitX) grid[2][width - 2] = 'S';
+        } else {
+            // Multi-room Dungeon / Cave / Ruins generator with carved corridors, doors, traps, loot, stairs
+            int targetRooms = Math.max(3, Math.min(6, (width * height) / 34));
+            String[] roomNames = "cave".equals(biome)
+                    ? new String[]{"Entrance Grotto", "Echoing Cavern", "Underground Pool", "Fungal Hollow", "Stalactite Vault", "Wyrm Lair"}
+                    : "ruins".equals(biome)
+                    ? new String[]{"Broken Gatehouse", "Sunken Courtyard", "Shattered Nave", "Collapsed Cloister", "Reliquary", "Overgrown Crypt"}
+                    : new String[]{"Entry Antechamber", "Guard Barracks", "Ritual Hall", "Armory Vault", "Prison Cells", "Sanctum"};
+            for (int attempt = 0; attempt < 40 && rooms.size() < targetRooms; attempt++) {
+                int rw = 3 + rng.nextInt(Math.max(2, Math.min(5, width / 3)));
+                int rh = 3 + rng.nextInt(Math.max(2, Math.min(4, height / 3)));
+                int rx = 1 + rng.nextInt(Math.max(1, width - rw - 2));
+                int ry = 1 + rng.nextInt(Math.max(1, height - rh - 2));
+                boolean overlaps = false;
+                for (MobileRoom existing : rooms) {
+                    if (rx <= existing.x + existing.width && rx + rw >= existing.x - 1
+                            && ry <= existing.y + existing.height && ry + rh >= existing.y - 1) {
+                        overlaps = true; break;
+                    }
+                }
+                if (overlaps) continue;
+                for (int y = ry; y < ry + rh; y++) {
+                    for (int x = rx; x < rx + rw; x++) grid[y][x] = '.';
+                }
+                MobileRoom room = new MobileRoom();
+                room.id = "RM" + (rooms.size() + 1);
+                room.name = roomNames[rooms.size() % roomNames.length];
+                room.description = "A " + (rw * 5) + "×" + (rh * 5) + " ft " + biome + " chamber.";
+                room.x = rx; room.y = ry; room.width = rw; room.height = rh;
+                if (!rooms.isEmpty()) {
+                    MobileRoom prev = rooms.get(rooms.size() - 1);
+                    int x1 = prev.x + prev.width / 2, y1 = prev.y + prev.height / 2;
+                    int x2 = rx + rw / 2, y2 = ry + rh / 2;
+                    int cx = x1;
+                    while (cx != x2) {
+                        if (grid[y1][cx] == '#') grid[y1][cx] = '.';
+                        cx += cx < x2 ? 1 : -1;
+                    }
+                    int cy = y1;
+                    while (cy != y2) {
+                        if (grid[cy][x2] == '#') grid[cy][x2] = '.';
+                        cy += cy < y2 ? 1 : -1;
+                    }
+                    if (!"cave".equals(biome) && grid[ry][x2] == '.') {
+                        grid[ry][x2] = 'D';
+                    }
+                }
+                rooms.add(room);
+            }
+            if (rooms.isEmpty()) {
+                for (int y = 2; y < height - 2; y++) {
+                    for (int x = 2; x < width - 2; x++) grid[y][x] = '.';
+                }
+                MobileRoom fallback = new MobileRoom();
+                fallback.id = "RM1"; fallback.name = "Main Chamber";
+                fallback.description = "Carved stone chamber.";
+                fallback.x = 2; fallback.y = 2; fallback.width = width - 4; fallback.height = height - 4;
+                rooms.add(fallback);
+            }
+            // Place stairs, loot, trap/water features inside rooms
+            MobileRoom last = rooms.get(rooms.size() - 1);
+            grid[last.y + last.height / 2][last.x + last.width / 2] = 'S';
+            if (rooms.size() >= 2) {
+                MobileRoom mid = rooms.get(rooms.size() / 2);
+                grid[mid.y + 1][mid.x + 1] = "cave".equals(biome) ? '~' : 'T';
+                grid[last.y][last.x] = 'L';
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int y = 0; y < height; y++) {
+            if (y > 0) sb.append('\n');
+            sb.append(grid[y]);
+        }
+
+        MobileBoardState state = new MobileBoardState();
+        state.boardId = boardId;
+        String prettyBiome = biome.substring(0, 1).toUpperCase(Locale.ROOT) + biome.substring(1);
+        state.name = textOr(params, "name", prettyBiome + " Battlemap");
+        state.biome = biome;
+        state.width = width;
+        state.height = height;
+        state.feetPerCell = 5;
+        state.cells = sb.toString();
+        state.fogOfWarEnabled = fog;
+        state.rooms = rooms;
+        state.worldId = worldId;
+
+        // Place starter Hero token in first room and enemy tokens in later rooms
+        MobileRoom startRoom = rooms.get(0);
+        int heroX = Math.max(1, Math.min(width - 2, startRoom.x + 1));
+        int heroY = Math.max(1, Math.min(height - 2, startRoom.y + 1));
+        MobileSubject hero = new MobileSubject();
+        hero.id = "pc-hero";
+        hero.kind = "CHARACTER";
+        hero.name = textOr(params, "heroName", "Aric");
+        hero.x = heroX;
+        hero.y = heroY;
+        hero.speedFeet = 30;
+        hero.color = "#3b82f6";
+        hero.currentHp = 28;
+        hero.maxHp = 28;
+        state.subjects.put(hero.id, hero);
+        revealAround(state, heroX, heroY, 3);
+
+        MobileRoom foeRoom = rooms.get(rooms.size() - 1);
+        int foeX = Math.max(1, Math.min(width - 2, foeRoom.x + foeRoom.width - 1));
+        int foeY = Math.max(1, Math.min(height - 2, foeRoom.y + foeRoom.height - 1));
+        if (foeX == heroX && foeY == heroY) {
+            foeX = Math.max(1, Math.min(width - 2, width - 2));
+            foeY = Math.max(1, Math.min(height - 2, height - 2));
+        }
+        MobileSubject foe = new MobileSubject();
+        foe.id = "npc-foe-1";
+        foe.kind = "MONSTER";
+        foe.name = "cave".equals(biome) ? "Cave Stalker" : "tavern".equals(biome) ? "Cutthroat" : "Goblin Guard";
+        foe.x = foeX;
+        foe.y = foeY;
+        foe.speedFeet = 30;
+        foe.color = "#ef4444";
+        foe.currentHp = 12;
+        foe.maxHp = 12;
+        state.subjects.put(foe.id, foe);
+
+        save(boardId, state);
+        this.lastActiveBoardId = boardId;
+        this.lastActiveBoardName = state.name;
+        return boardOverview(state);
+    }
+
+    synchronized List<Map<String, Object>> listBoards() throws IOException {
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (var stream = Files.list(boardsDir)) {
+            List<Path> files = stream.filter(p -> p.getFileName().toString().endsWith(".json")).toList();
+            for (Path f : files) {
+                try {
+                    MobileBoardState s = mapper.readValue(f.toFile(), MobileBoardState.class);
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("boardId", s.boardId);
+                    item.put("name", s.name);
+                    item.put("biome", s.biome);
+                    item.put("width", s.width);
+                    item.put("height", s.height);
+                    item.put("tokenCount", s.subjects.size());
+                    out.add(item);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return out;
+    }
+
+    synchronized Map<String, Object> moveToken(JsonNode params) throws IOException {
+        String boardId = requiredBoardId(params);
+        String subjectId = requiredText(params, "subjectId");
+        int toX = intOr(params, "x", -1);
+        int toY = intOr(params, "y", -1);
+        MobileBoardState state = load(boardId);
+        if (toX < 0 || toX >= state.width || toY < 0 || toY >= state.height) {
+            throw new IllegalArgumentException("Target (" + toX + "," + toY + ") out of bounds");
+        }
+        MobileSubject subject = state.subjects.get(subjectId);
+        if (subject == null) {
+            throw new IllegalArgumentException("Unknown token subjectId: " + subjectId);
+        }
+        Position from = new Position(subject.x, subject.y);
+        Position to = new Position(toX, toY);
+        Set<SquareMovementGeometry.Cell> traversable = buildTraversable(state);
+        Set<SquareMovementGeometry.Cell> occupied = new HashSet<>();
+        for (MobileSubject other : state.subjects.values()) {
+            if (!other.id.equals(subjectId)) occupied.add(new SquareMovementGeometry.Cell(other.x, other.y));
+        }
+        Optional<List<Position>> pathOpt = shortestPath5Ft(state.width, state.height, from, to, traversable, occupied);
+        int distFeet;
+        boolean legal;
+        List<Position> path = pathOpt.orElse(List.of());
+        if (pathOpt.isPresent()) {
+            List<SquareMovementGeometry.Cell> cellsPath = path.stream()
+                    .map(p -> new SquareMovementGeometry.Cell(p.x(), p.y())).toList();
+            distFeet = SquareMovementGeometry.evaluate(
+                    state.width, state.height, cellsPath, traversable, occupied, 0, 1_000).distanceInFeet();
+            legal = subject.speedFeet == null || distFeet <= subject.speedFeet;
+        } else {
+            distFeet = openDistanceFeet(from, to);
+            legal = false;
+        }
+        boolean allowBlocked = params.hasNonNull("force") && params.get("force").asBoolean();
+        if (!pathOpt.isPresent() && !allowBlocked) {
+            throw new IllegalArgumentException("Target cell is blocked or occupied");
+        }
+        subject.x = toX;
+        subject.y = toY;
+        state.revision++;
+        if ("CHARACTER".equalsIgnoreCase(subject.kind)) {
+            revealAround(state, toX, toY, 3);
+        }
+        save(boardId, state);
+        this.lastActiveBoardId = boardId;
+        this.lastActiveBoardName = state.name;
+        Map<String, Object> res = boardOverview(state);
+        res.put("movedSubjectId", subjectId);
+        res.put("distanceFeet", distFeet);
+        res.put("withinSpeed", legal);
+        res.put("path", path);
+        return res;
+    }
+
+    synchronized Map<String, Object> toggleFog(JsonNode params) throws IOException {
+        String boardId = requiredBoardId(params);
+        MobileBoardState state = load(boardId);
+        if (params.hasNonNull("enabled")) {
+            state.fogOfWarEnabled = params.get("enabled").asBoolean();
+        } else {
+            state.fogOfWarEnabled = !state.fogOfWarEnabled;
+        }
+        if (params.hasNonNull("revealX") && params.hasNonNull("revealY")) {
+            int radius = Math.max(1, Math.min(8, intOr(params, "radius", 3)));
+            revealAround(state, params.get("revealX").asInt(), params.get("revealY").asInt(), radius);
+        }
+        state.revision++;
+        save(boardId, state);
+        return boardOverview(state);
+    }
+
+    private static void revealAround(MobileBoardState state, int cx, int cy, int radius) {
+        if (state.revealedCells == null) state.revealedCells = new LinkedHashSet<>();
+        for (int dy = -radius; dy <= radius; dy++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                int nx = cx + dx, ny = cy + dy;
+                if (nx >= 0 && nx < state.width && ny >= 0 && ny < state.height && dx * dx + dy * dy <= radius * radius + 1) {
+                    state.revealedCells.add(nx + "," + ny);
+                }
+            }
+        }
     }
 
     synchronized Map<String, Object> createBoard(JsonNode params) throws IOException {
@@ -396,9 +711,14 @@ final class MobileBoardVisionBridge {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("boardId", s.boardId);
         out.put("name", s.name);
+        out.put("biome", s.biome);
         out.put("width", s.width);
         out.put("height", s.height);
         out.put("feetPerCell", s.feetPerCell);
+        out.put("cells", s.cells);
+        out.put("fogOfWarEnabled", s.fogOfWarEnabled);
+        out.put("revealedCells", s.revealedCells != null ? new ArrayList<>(s.revealedCells) : List.of());
+        out.put("rooms", s.rooms != null ? s.rooms : List.of());
         out.put("revision", "rev-" + s.revision);
         out.put("worldId", s.worldId);
         out.put("calibrated", s.calibration != null);

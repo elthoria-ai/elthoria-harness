@@ -2,7 +2,9 @@ package ai.elthoria.mobile.ui
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
+import java.io.FileOutputStream
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -24,10 +26,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
@@ -117,7 +121,8 @@ fun ElthoriaMobileApp(
     router: ElthoriaInferenceRouter,
     toolDispatcher: ElthoriaHybridToolDispatcher,
 ) {
-    MaterialTheme(colorScheme = ElthoriaDarkColors) {
+    var darkTheme by remember { mutableStateOf(true) }
+    ElthoriaVttTheme(darkTheme = darkTheme) {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val gmEngine = remember(router, toolDispatcher) {
@@ -129,6 +134,10 @@ fun ElthoriaMobileApp(
         var livePhase by remember { mutableStateOf<SdxLivePhaseSnapshot?>(null) }
         var isGenerating by remember { mutableStateOf(false) }
         var loadedModelLabel by remember { mutableStateOf(router.loadedModelLabel) }
+        var dashboardState by remember { mutableStateOf(VttDashboardModel()) }
+        var activeHexMap by remember { mutableStateOf<HexMapModel?>(null) }
+        var activeBoard by remember { mutableStateOf<TacticalBoardModel?>(null) }
+        var showHeroSheet by remember { mutableStateOf(false) }
         var statusBanner by remember {
             mutableStateOf(
                 if (BuildConfig.REMOTE_ONLY) {
@@ -137,6 +146,26 @@ fun ElthoriaMobileApp(
                     "Ready • ${BuildConfig.ACCELERATOR_PROVIDER} (${BuildConfig.SDX_AAR_KIND})"
                 },
             )
+        }
+
+        suspend fun refreshVttWorkspace() {
+            if (!toolDispatcher.isAvailable) return
+            val dashJson = runCatching { toolDispatcher.call("play.dashboard", JSONObject().put("worldId", prefs.activeWorldId).toString()) }.getOrNull()
+            if (dashJson != null) {
+                VttPlayParsers.parseDashboard(dashJson)?.let { dashboardState = it }
+            }
+            if (activeHexMap == null) {
+                val mapJson = runCatching { toolDispatcher.call("hex_map.get", "{}") }.getOrNull()
+                if (mapJson != null) VttPlayParsers.parseHexMap(mapJson)?.let { activeHexMap = it }
+            }
+            if (activeBoard == null) {
+                val boardJson = runCatching { toolDispatcher.call("board.get", JSONObject().put("boardId", prefs.activeBoardId).toString()) }.getOrNull()
+                if (boardJson != null) VttPlayParsers.parseTacticalBoard(boardJson)?.let { activeBoard = it }
+            }
+        }
+
+        LaunchedEffect(toolDispatcher.isAvailable) {
+            refreshVttWorkspace()
         }
 
         // Chat state
@@ -164,6 +193,22 @@ fun ElthoriaMobileApp(
         // 5-ft Board tab state
         var boardId by remember { mutableStateOf(prefs.activeBoardId) }
         var boardOutput by remember { mutableStateOf("Calibrate a 5-ft square battlemap and track miniature movement offline.") }
+
+        val snapBoardLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap: Bitmap? ->
+            if (bitmap != null) {
+                val outDir = File(context.cacheDir, "board-captures").apply { mkdirs() }
+                val outFile = File(outDir, "board-${System.currentTimeMillis()}.jpg")
+                runCatching {
+                    FileOutputStream(outFile).use { stream ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, stream)
+                    }
+                }
+                val activeName = activeBoard?.name ?: boardId
+                chatInput = "I captured a live photo of the physical 5-ft tabletop board '$activeName' (${bitmap.width}×${bitmap.height}px, saved at ${outFile.name}). Use board.observe and reconcile miniature positions."
+                statusBanner = "Captured board photo (${bitmap.width}×${bitmap.height}) — ready for GM reconciliation"
+                selectedTab = 0
+            }
+        }
 
         // Settings & Diagnostics state
         var remoteUrl by remember { mutableStateOf(prefs.remoteServerUrl) }
@@ -273,6 +318,13 @@ fun ElthoriaMobileApp(
                             onClick = { selectedTab = if (BuildConfig.REMOTE_ONLY) 4 else 1 },
                             label = { Text(badge, style = MaterialTheme.typography.labelSmall) },
                         )
+                        IconButton(onClick = { darkTheme = !darkTheme }) {
+                            Icon(
+                                if (darkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                contentDescription = if (darkTheme) "Switch to parchment light theme" else "Switch to obsidian dark theme",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     },
                 )
             },
@@ -281,8 +333,8 @@ fun ElthoriaMobileApp(
                     NavigationBarItem(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        icon = { Icon(Icons.Default.AutoAwesome, contentDescription = "GM Chat") },
-                        label = { Text("GM Chat") },
+                        icon = { Icon(Icons.Default.AutoAwesome, contentDescription = "Chronicle") },
+                        label = { Text("Chronicle") },
                     )
                     NavigationBarItem(
                         selected = selectedTab == 1,
@@ -296,14 +348,14 @@ fun ElthoriaMobileApp(
                     NavigationBarItem(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        icon = { Icon(Icons.Default.Public, contentDescription = "World") },
-                        label = { Text("World") },
+                        icon = { Icon(Icons.Default.Public, contentDescription = "Hex Atlas") },
+                        label = { Text("Atlas") },
                     )
                     NavigationBarItem(
                         selected = selectedTab == 3,
                         onClick = { selectedTab = 3 },
-                        icon = { Icon(Icons.Default.GridOn, contentDescription = "5-ft Board") },
-                        label = { Text("Board") },
+                        icon = { Icon(Icons.Default.GridOn, contentDescription = "Battlemap") },
+                        label = { Text("Battlemap") },
                     )
                     NavigationBarItem(
                         selected = selectedTab == 4,
@@ -321,15 +373,66 @@ fun ElthoriaMobileApp(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(padding),
             ) {
-                Text(
-                    text = statusBanner,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
+                if (selectedTab in listOf(0, 2, 3)) {
+                    VttHudRibbon(
+                        dashboard = dashboardState,
+                        onOpenHeroEditor = { showHeroSheet = true },
+                        onAdjustHeroHp = { delta ->
+                            scope.launch {
+                                if (!dashboardState.heroActive) {
+                                    toolDispatcher.call(
+                                        "hero.upsert",
+                                        JSONObject()
+                                            .put("name", "Aric Vance")
+                                            .put("ancestry", "Human")
+                                            .put("className", "Fighter")
+                                            .put("level", 3)
+                                            .put("maxHp", 28)
+                                            .put("currentHp", 28)
+                                            .put("ac", 17)
+                                            .toString(),
+                                    )
+                                    statusBanner = "Bound starter Pathfinder 1e hero Aric Vance"
+                                } else if (delta != 0) {
+                                    toolDispatcher.call("hero.hp", JSONObject().put("delta", delta).toString())
+                                }
+                                refreshVttWorkspace()
+                            }
+                        },
+                        onToggleCombat = {
+                            scope.launch {
+                                if (dashboardState.combatActive) {
+                                    toolDispatcher.call("combat.end", "{}")
+                                    statusBanner = "Combat ended — returned to exploration"
+                                } else {
+                                    toolDispatcher.call("combat.start", JSONObject().put("encounterName", activeBoard?.name ?: "Tabletop Encounter").toString())
+                                    statusBanner = "Initiative rolled — combat active"
+                                }
+                                refreshVttWorkspace()
+                            }
+                        },
+                        onNextTurn = {
+                            scope.launch {
+                                toolDispatcher.call("combat.next_turn", "{}")
+                                refreshVttWorkspace()
+                            }
+                        },
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = statusBanner,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
 
                 when (selectedTab) {
                     0 -> GmChatTab(
@@ -388,6 +491,7 @@ fun ElthoriaMobileApp(
                                     } else {
                                         "Completed in ${result.rounds} round(s)${speed?.let { " • $it" }.orEmpty()}"
                                     }
+                                    refreshVttWorkspace()
                                 }.onFailure { err ->
                                     chatMessages.add(ChatBubble(role = "System", text = "Error: ${err.message}"))
                                     statusBanner = "Turn error: ${err.message}"
@@ -512,44 +616,101 @@ fun ElthoriaMobileApp(
                         onJumpToSettings = { selectedTab = 4 },
                     )
 
-                    2 -> WorldGraphTab(
-                        worldId = worldId,
-                        onWorldIdChange = {
-                            worldId = it
-                            prefs.activeWorldId = it
-                        },
-                        graphQuery = graphQuery,
-                        onGraphQueryChange = { graphQuery = it },
-                        oracleQuestion = oracleQuestion,
-                        onOracleQuestionChange = { oracleQuestion = it },
-                        output = worldOutput,
-                        harnessAvailable = toolDispatcher.isAvailable,
-                        onCreateWorld = {
+                    2 -> HexAtlasCanvasWorkspace(
+                        hexMap = activeHexMap,
+                        statusNote = worldOutput.takeIf { it.isNotBlank() && !it.startsWith("Tap 'Create World'") },
+                        onGenerateWorld = {
                             scope.launch {
-                                val params = JSONObject().put("worldId", worldId).put("name", "Eldermere").put("seed", 42).toString()
-                                worldOutput = toolDispatcher.call("world.create", params)
-                                statusBanner = "world.create invoked"
+                                val mapId = "atlas-${worldId.ifBlank { "realm" }}"
+                                val params = JSONObject()
+                                    .put("mapId", mapId)
+                                    .put("title", "Realm of ${worldId.ifBlank { "Elthoria" }.replaceFirstChar { it.uppercase() }}")
+                                    .put("campaign", worldId.ifBlank { "Pathfinder 1e" })
+                                    .put("worldId", worldId)
+                                    .put("width", 14)
+                                    .put("height", 10)
+                                    .toString()
+                                val res = toolDispatcher.call("hex_map.generate", params)
+                                VttPlayParsers.parseHexMap(res)?.let { activeHexMap = it }
+                                worldOutput = "Generated Hex World Atlas (${activeHexMap?.tiles?.size ?: 0} hexes)"
+                                statusBanner = worldOutput
+                                refreshVttWorkspace()
                             }
                         },
-                        onAdvanceWorld = {
+                        onUpdateHex = { q, r, terrain, explored ->
+                            val map = activeHexMap ?: return@HexAtlasCanvasWorkspace
                             scope.launch {
-                                val params = JSONObject().put("worldId", worldId).put("days", 3).toString()
-                                worldOutput = toolDispatcher.call("world.advance", params)
-                                statusBanner = "world.advance (+3 days)"
+                                val params = JSONObject()
+                                    .put("mapId", map.mapId)
+                                    .put("q", q)
+                                    .put("r", r)
+                                if (terrain != null) params.put("terrain", terrain)
+                                if (explored != null) params.put("explored", explored)
+                                toolDispatcher.call("hex_map.update_hex", params.toString())
+                                val reloaded = toolDispatcher.call("hex_map.get", JSONObject().put("mapId", map.mapId).toString())
+                                VttPlayParsers.parseHexMap(reloaded)?.let { activeHexMap = it }
+                                statusBanner = "Updated hex ($q, $r)"
                             }
                         },
-                        onWorldHealth = {
+                        onOpenBattlemapForHex = { hex ->
                             scope.launch {
-                                val params = JSONObject().put("worldId", worldId).toString()
-                                worldOutput = toolDispatcher.call("world.health", params)
-                                statusBanner = "world.health inspected"
+                                val targetBoardId = hex.linkedBoardId ?: "hex-${hex.q}-${hex.r}"
+                                val biome = when (hex.terrain.uppercase()) {
+                                    "MOUNTAIN", "HILLS" -> "cave"
+                                    "PLAINS", "FOREST", "SWAMP", "DESERT" -> "wilderness"
+                                    "RUINS" -> "ruins"
+                                    else -> if (hex.poiType == "SETTLEMENT") "tavern" else "dungeon"
+                                }
+                                val loaded = runCatching {
+                                    toolDispatcher.call("board.get", JSONObject().put("boardId", targetBoardId).toString())
+                                }.getOrNull()?.let { VttPlayParsers.parseTacticalBoard(it) }
+                                if (loaded != null) {
+                                    activeBoard = loaded
+                                } else {
+                                    val genJson = toolDispatcher.call(
+                                        "board.generate",
+                                        JSONObject()
+                                            .put("boardId", targetBoardId)
+                                            .put("name", hex.name ?: "${biome.replaceFirstChar { it.uppercase() }} at (${hex.q},${hex.r})")
+                                            .put("biome", biome)
+                                            .put("width", 16)
+                                            .put("height", 12)
+                                            .put("fogOfWarEnabled", true)
+                                            .toString(),
+                                    )
+                                    VttPlayParsers.parseTacticalBoard(genJson)?.let { activeBoard = it }
+                                    activeHexMap?.let { map ->
+                                        toolDispatcher.call(
+                                            "hex_map.update_hex",
+                                            JSONObject()
+                                                .put("mapId", map.mapId)
+                                                .put("q", hex.q)
+                                                .put("r", hex.r)
+                                                .put("linkedBoardId", targetBoardId)
+                                                .toString(),
+                                        )
+                                    }
+                                }
+                                boardId = targetBoardId
+                                prefs.activeBoardId = targetBoardId
+                                selectedTab = 3
+                                statusBanner = "Opened tactical battlemap for ${hex.name ?: "hex (${hex.q},${hex.r})"}"
+                                refreshVttWorkspace()
                             }
                         },
-                        onGraphQuery = {
+                        onAskGmAboutHex = { hex ->
+                            chatInput = "We travel to ${hex.name ?: "hex (${hex.q}, ${hex.r})"} (${hex.terrain}${hex.region?.let { ", $it" } ?: ""}). Describe what our party encounters."
+                            selectedTab = 0
+                        },
+                        onAdvanceWeek = {
                             scope.launch {
-                                val params = JSONObject().put("worldId", worldId).put("query", graphQuery).toString()
-                                worldOutput = toolDispatcher.call("graph.query", params)
-                                statusBanner = "graph.query executed"
+                                runCatching {
+                                    toolDispatcher.call("world.create", JSONObject().put("worldId", worldId).put("name", "Eldermere").put("seed", 42).toString())
+                                }
+                                val res = toolDispatcher.call("world.advance", JSONObject().put("worldId", worldId).put("weeks", 1).toString())
+                                worldOutput = "World advanced +1 week: ${res.take(180)}"
+                                statusBanner = "Advanced living world +1 week"
+                                refreshVttWorkspace()
                             }
                         },
                         onOracleCheck = {
@@ -559,66 +720,109 @@ fun ElthoriaMobileApp(
                                     .put("likelihood", "FIFTY_FIFTY")
                                     .put("chaosFactor", 5)
                                     .toString()
-                                worldOutput = toolDispatcher.call("oracle.fate_check", params)
-                                statusBanner = "oracle.fate_check consulted"
+                                val res = toolDispatcher.call("oracle.fate_check", params)
+                                val data = VttPlayParsers.unwrapData(res)
+                                val answer = data?.optString("answer", "?") ?: "?"
+                                val randomEvent = data?.optBoolean("randomEvent", false) == true
+                                worldOutput = "Fate Oracle: $answer${if (randomEvent) " (Random Event!)" else ""}"
+                                statusBanner = worldOutput
                             }
                         },
                     )
 
-                    3 -> BoardVisionTab(
-                        boardId = boardId,
-                        onBoardIdChange = {
-                            boardId = it
-                            prefs.activeBoardId = it
-                        },
-                        output = boardOutput,
-                        onCalibrate = {
+                    3 -> TacticalBattlemapCanvasWorkspace(
+                        board = activeBoard,
+                        statusNote = boardOutput.takeIf { it.isNotBlank() && !it.startsWith("Calibrate a 5-ft") },
+                        onGenerateBoard = { biome ->
                             scope.launch {
-                                val params = JSONObject()
-                                    .put("boardId", boardId)
-                                    .put("cols", 12)
-                                    .put("rows", 12)
-                                    .put("feetPerSquare", 5.0)
-                                    .toString()
-                                boardOutput = toolDispatcher.call("board.calibrate", params)
-                                statusBanner = "Calibrated 12×12 5-ft square grid"
-                            }
-                        },
-                        onRegisterSampleMini = {
-                            scope.launch {
-                                val params = JSONObject()
-                                    .put("boardId", boardId)
-                                    .put("miniId", "hero-lyra")
-                                    .put("name", "Lyra Dawnblade")
-                                    .put("appearance", "Silver cloak paladin miniature on dark base")
-                                    .toString()
-                                boardOutput = toolDispatcher.call("board.mini.register", params)
-                                statusBanner = "Registered mini hero-lyra"
-                            }
-                        },
-                        onObserveSampleMove = {
-                            scope.launch {
-                                val obs = JSONArray().put(
+                                val nextId = "$biome-${System.currentTimeMillis() % 10000}"
+                                val res = toolDispatcher.call(
+                                    "board.generate",
                                     JSONObject()
-                                        .put("miniId", "hero-lyra")
-                                        .put("col", 4)
-                                        .put("row", 6)
-                                        .put("confidence", 0.94),
+                                        .put("boardId", nextId)
+                                        .put("biome", biome)
+                                        .put("width", 16)
+                                        .put("height", 12)
+                                        .put("fogOfWarEnabled", false)
+                                        .put("heroName", dashboardState.heroName.ifBlank { "Aric" })
+                                        .toString(),
                                 )
-                                val params = JSONObject()
-                                    .put("boardId", boardId)
-                                    .put("observations", obs)
-                                    .toString()
-                                boardOutput = toolDispatcher.call("board.observe", params)
-                                statusBanner = "Observed 5-ft grid placement"
+                                VttPlayParsers.parseTacticalBoard(res)?.let { activeBoard = it }
+                                boardId = nextId
+                                prefs.activeBoardId = nextId
+                                boardOutput = "Generated ${activeBoard?.name ?: biome} (${activeBoard?.width ?: 16}×${activeBoard?.height ?: 12}, 5 ft/sq)"
+                                statusBanner = boardOutput
+                                refreshVttWorkspace()
                             }
                         },
-                        onReadState = {
+                        onMoveToken = { subjectId, x, y ->
+                            val current = activeBoard ?: return@TacticalBattlemapCanvasWorkspace
                             scope.launch {
-                                val params = JSONObject().put("boardId", boardId).toString()
-                                boardOutput = toolDispatcher.call("board.get", params)
-                                statusBanner = "Loaded board.get"
+                                val res = toolDispatcher.call(
+                                    "board.move_token",
+                                    JSONObject()
+                                        .put("boardId", current.boardId)
+                                        .put("subjectId", subjectId)
+                                        .put("x", x)
+                                        .put("y", y)
+                                        .toString(),
+                                )
+                                val parsed = VttPlayParsers.parseTacticalBoard(res)
+                                if (parsed != null) {
+                                    activeBoard = parsed
+                                    val dist = VttPlayParsers.unwrapData(res)?.optInt("distanceFeet", 0) ?: 0
+                                    boardOutput = "Moved $subjectId -> ($x, $y) [$dist ft]"
+                                    statusBanner = boardOutput
+                                } else {
+                                    boardOutput = "Move blocked: destination is a wall or occupied"
+                                }
                             }
+                        },
+                        onToggleFog = {
+                            val current = activeBoard ?: return@TacticalBattlemapCanvasWorkspace
+                            scope.launch {
+                                val res = toolDispatcher.call(
+                                    "board.toggle_fog",
+                                    JSONObject()
+                                        .put("boardId", current.boardId)
+                                        .put("enabled", !current.fogOfWarEnabled)
+                                        .toString(),
+                                )
+                                VttPlayParsers.parseTacticalBoard(res)?.let { activeBoard = it }
+                                statusBanner = if (activeBoard?.fogOfWarEnabled == true) "Fog of War enabled" else "Fog of War revealed"
+                            }
+                        },
+                        onCalibrateBoard = {
+                            val current = activeBoard ?: return@TacticalBattlemapCanvasWorkspace
+                            scope.launch {
+                                val corners = JSONArray()
+                                    .put(JSONObject().put("x", 0).put("y", 0))
+                                    .put(JSONObject().put("x", 1200).put("y", 0))
+                                    .put(JSONObject().put("x", 1200).put("y", 900))
+                                    .put(JSONObject().put("x", 0).put("y", 900))
+                                toolDispatcher.call(
+                                    "board.calibrate",
+                                    JSONObject()
+                                        .put("boardId", current.boardId)
+                                        .put("sourceKind", "MOBILE_PHONE")
+                                        .put("feetPerCell", 5)
+                                        .put("corners", corners)
+                                        .toString(),
+                                )
+                                val refreshed = toolDispatcher.call("board.get", JSONObject().put("boardId", current.boardId).toString())
+                                VttPlayParsers.parseTacticalBoard(refreshed)?.let { activeBoard = it }
+                                boardOutput = "Calibrated 5-ft homography for ${current.name}"
+                                statusBanner = boardOutput
+                            }
+                        },
+                        onSnapBoardPhoto = {
+                            runCatching { snapBoardLauncher.launch(null) }.onFailure { err ->
+                                statusBanner = "Camera unavailable: ${err.message}"
+                            }
+                        },
+                        onDescribeActionToGm = { prompt ->
+                            chatInput = prompt
+                            selectedTab = 0
                         },
                     )
 
@@ -713,7 +917,34 @@ fun ElthoriaMobileApp(
                         },
                     )
                 }
+                }
             }
+        }
+
+        if (showHeroSheet) {
+            HeroSheetDialog(
+                dashboard = dashboardState,
+                onDismiss = { showHeroSheet = false },
+                onSaveHero = { name, ancestry, className, level, maxHp, currentHp, ac ->
+                    showHeroSheet = false
+                    scope.launch {
+                        toolDispatcher.call(
+                            "hero.upsert",
+                            JSONObject()
+                                .put("name", name)
+                                .put("ancestry", ancestry)
+                                .put("className", className)
+                                .put("level", level)
+                                .put("maxHp", maxHp)
+                                .put("currentHp", currentHp)
+                                .put("ac", ac)
+                                .toString(),
+                        )
+                        statusBanner = "Saved hero $name (Lv $level $ancestry $className, $currentHp/$maxHp HP, AC $ac)"
+                        refreshVttWorkspace()
+                    }
+                },
+            )
         }
     }
 }
@@ -831,7 +1062,13 @@ private fun GmChatTab(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
+        PolyhedralDiceTray(
+            onSendRollToGm = { rollMsg ->
+                onInputChange(if (input.isBlank()) rollMsg else "$input $rollMsg")
+            },
+        )
+        Spacer(Modifier.height(6.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

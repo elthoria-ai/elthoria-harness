@@ -1,0 +1,177 @@
+<div class="campaign-map-manager">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>Hex Campaign Map Manager</mat-card-title>
+      <mat-card-subtitle>
+        {{currentMap?.header?.title || 'No map loaded'}}
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <mat-button-toggle-group value="text" (change)="toggleView($event.value)">
+          <mat-button-toggle value="text">Text Editor</mat-button-toggle>
+          <mat-button-toggle value="json">JSON View</mat-button-toggle>
+          <mat-button-toggle value="validation">Validation</mat-button-toggle>
+        </mat-button-toggle-group>
+
+        <div class="toolbar-actions">
+          <button mat-raised-button color="primary" (click)="createNewMap()" [disabled]="loading">
+            <mat-icon>add</mat-icon> New Map
+          </button>
+          
+          <button mat-raised-button (click)="fileInput.click()" [disabled]="loading">
+            <mat-icon>upload</mat-icon> Load File
+          </button>
+          <input #fileInput type="file" accept=".hexmap,.txt" style="display: none" (change)="uploadMapText($event)">
+
+          <button mat-raised-button color="accent" (click)="parseMap()" [disabled]="loading || !mapText">
+            <mat-icon>code</mat-icon> Parse
+          </button>
+
+          <button mat-raised-button color="accent" (click)="generateTextFromMap()" [disabled]="loading || !currentMap">
+            <mat-icon>text_fields</mat-icon> Generate
+          </button>
+
+          <button mat-raised-button (click)="validateMap()" [disabled]="loading || !currentMap">
+            <mat-icon>check_circle</mat-icon> Validate
+          </button>
+
+          <button mat-raised-button (click)="downloadMapText()" [disabled]="!mapText">
+            <mat-icon>download</mat-icon> Download
+          </button>
+
+          <button mat-icon-button (click)="copyToClipboard()" [disabled]="!mapText" matTooltip="Copy to clipboard">
+            <mat-icon>content_copy</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading indicator -->
+      <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+
+      <!-- Text Editor View -->
+      <div *ngIf="showTextEditor" class="editor-container">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Map Text (Grammar Format)</mat-label>
+          <textarea 
+            matInput 
+            [(ngModel)]="mapText" 
+            rows="20" 
+            placeholder="Enter or paste hex campaign map text here..."
+            [disabled]="loading"
+            class="monospace">
+          </textarea>
+          <mat-hint>Use the grammar format for hex campaign maps</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <!-- JSON View -->
+      <div *ngIf="showJsonEditor" class="editor-container">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Parsed Map Data (JSON)</mat-label>
+          <textarea 
+            matInput 
+            [value]="parsedMap | json" 
+            rows="20" 
+            readonly
+            class="monospace">
+          </textarea>
+          <mat-hint>Read-only view of parsed map structure</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <!-- Validation View -->
+      <div *ngIf="showValidation" class="validation-container">
+        <div class="validation-status" [class.valid]="isValid" [class.invalid]="!isValid">
+          <mat-icon>{{isValid ? 'check_circle' : 'error'}}</mat-icon>
+          <h3>{{isValid ? 'Map is Valid' : 'Validation Errors'}}</h3>
+        </div>
+
+        <mat-list *ngIf="validationErrors.length > 0">
+          <mat-list-item *ngFor="let error of validationErrors">
+            <mat-icon matListItemIcon color="warn">error</mat-icon>
+            <div matListItemTitle>{{error}}</div>
+          </mat-list-item>
+        </mat-list>
+
+        <div *ngIf="validationErrors.length === 0 && !isValid" class="no-errors">
+          <p>Click "Validate" to check the map structure</p>
+        </div>
+      </div>
+
+      <!-- Map Info Panel -->
+      <mat-expansion-panel *ngIf="parsedMap" class="info-panel">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <mat-icon>info</mat-icon> Map Information
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+
+        <div class="map-info">
+          <div class="info-row" *ngIf="parsedMap.header?.title">
+            <strong>Title:</strong> {{parsedMap.header?.title}}
+          </div>
+          <div class="info-row" *ngIf="parsedMap.header?.campaign">
+            <strong>Campaign:</strong> {{parsedMap.header?.campaign}}
+          </div>
+          <div class="info-row" *ngIf="parsedMap.mapDefinition">
+            <strong>Dimensions:</strong> 
+            {{parsedMap.mapDefinition.width}} × {{parsedMap.mapDefinition.height}}
+          </div>
+          <div class="info-row" *ngIf="parsedMap.mapDefinition?.coordinateSystem">
+            <strong>Coordinate System:</strong> {{parsedMap.mapDefinition?.coordinateSystem}}
+          </div>
+          <div class="info-row" *ngIf="parsedMap.locations">
+            <strong>Locations:</strong> {{parsedMap.locations.length}}
+          </div>
+          <div class="info-row" *ngIf="parsedMap.pointsOfInterest">
+            <strong>Points of Interest:</strong> {{parsedMap.pointsOfInterest.length}}
+          </div>
+          <div class="info-row" *ngIf="parsedMap.events">
+            <strong>Events:</strong> {{parsedMap.events.length}}
+          </div>
+          <div class="info-row" *ngIf="parsedMap.factions">
+            <strong>Factions:</strong> {{parsedMap.factions.length}}
+          </div>
+          <div class="info-row" *ngIf="parsedMap.regions">
+            <strong>Regions:</strong> {{parsedMap.regions.length}}
+          </div>
+        </div>
+      </mat-expansion-panel>
+
+      <!-- Grammar Help Panel -->
+      <mat-expansion-panel *ngIf="grammarInfo" class="help-panel">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <mat-icon>help</mat-icon> Grammar Reference
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+
+        <div class="grammar-help">
+          <h4>Available Sections</h4>
+          <mat-chip-set>
+            <mat-chip *ngFor="let section of grammarInfo.sections">
+              {{section}}
+            </mat-chip>
+          </mat-chip-set>
+
+          <h4>Terrain Codes</h4>
+          <div class="terrain-codes">
+            <div *ngFor="let code of grammarInfo.terrainCodes | keyvalue" class="terrain-code">
+              <code>{{code.key}}</code> = {{code.value}}
+            </div>
+          </div>
+
+          <h4>Coordinate Systems</h4>
+          <ul>
+            <li *ngFor="let system of grammarInfo.coordinateSystems">
+              <code>{{system}}</code>
+            </li>
+          </ul>
+        </div>
+      </mat-expansion-panel>
+    </mat-card-content>
+  </mat-card>
+</div>

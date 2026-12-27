@@ -1,0 +1,139 @@
+<div class="hex-map-import-dialog">
+  <h2 mat-dialog-title>Import Hex Map from Text</h2>
+  
+  <mat-dialog-content>
+    <div class="import-container">
+      <!-- Action Buttons Row -->
+      <div class="action-buttons">
+        <button mat-raised-button color="primary" (click)="parseMap()" [disabled]="parsing">
+          <mat-icon>check_circle</mat-icon>
+          {{ parsing ? 'Parsing...' : 'Parse & Validate' }}
+        </button>
+        <button mat-button (click)="loadExample()">
+          <mat-icon>insert_drive_file</mat-icon>
+          Load Example
+        </button>
+        <button mat-button (click)="clearText()">
+          <mat-icon>clear</mat-icon>
+          Clear
+        </button>
+        <button mat-button (click)="toggleGrammarHelp()">
+          <mat-icon>help_outline</mat-icon>
+          {{ showGrammarHelp ? 'Hide' : 'Show' }} Help
+        </button>
+      </div>
+
+      <!-- Grammar Help Panel -->
+      <div class="grammar-help" *ngIf="showGrammarHelp && grammarInfo">
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon>terrain</mat-icon>
+              Terrain Codes
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <div class="terrain-codes">
+            <button 
+              mat-stroked-button 
+              *ngFor="let code of getTerrainCodesArray()" 
+              (click)="insertTerrainCode(code.key)"
+              class="terrain-code-btn"
+              [title]="code.value">
+              {{ code.key }} - {{ code.value }}
+            </button>
+          </div>
+        </mat-expansion-panel>
+
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon>map</mat-icon>
+              Coordinate Systems
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <ul>
+            <li *ngFor="let system of grammarInfo.coordinateSystems">{{ system }}</li>
+          </ul>
+        </mat-expansion-panel>
+
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon>list</mat-icon>
+              Available Sections
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <div class="sections-grid">
+            <mat-chip *ngFor="let section of grammarInfo.sections">{{ section }}</mat-chip>
+          </div>
+        </mat-expansion-panel>
+      </div>
+
+      <!-- Text Editor -->
+      <div class="text-editor">
+        <textarea
+          [(ngModel)]="mapText"
+          placeholder="Paste or type hex map text here..."
+          rows="20"
+          [disabled]="parsing">
+        </textarea>
+      </div>
+
+      <!-- Parse Status -->
+      <div class="parse-status" *ngIf="parseError || validationErrors.length > 0 || parsedData">
+        <!-- Error Display -->
+        <mat-card *ngIf="parseError" class="error-card">
+          <mat-card-header>
+            <mat-icon color="warn">error</mat-icon>
+            <mat-card-title>Parse Error</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            {{ parseError }}
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Validation Errors -->
+        <mat-card *ngIf="validationErrors.length > 0" class="warning-card">
+          <mat-card-header>
+            <mat-icon color="accent">warning</mat-icon>
+            <mat-card-title>Validation Warnings ({{ validationErrors.length }})</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <ul>
+              <li *ngFor="let error of validationErrors">{{ error }}</li>
+            </ul>
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Success Display -->
+        <mat-card *ngIf="parsedData && validationErrors.length === 0" class="success-card">
+          <mat-card-header>
+            <mat-icon color="primary">check_circle</mat-icon>
+            <mat-card-title>Successfully Parsed</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p><strong>Title:</strong> {{ parsedData.header?.title }}</p>
+            <p><strong>Size:</strong> {{ parsedData.mapDefinition?.width }} x {{ parsedData.mapDefinition?.height }}</p>
+            <p><strong>Coordinate System:</strong> {{ parsedData.mapDefinition?.coordinateSystem }}</p>
+            <p *ngIf="parsedData.locations?.length"><strong>Locations:</strong> {{ parsedData.locations.length }}</p>
+            <p *ngIf="parsedData.pointsOfInterest?.length"><strong>POIs:</strong> {{ parsedData.pointsOfInterest.length }}</p>
+            <p *ngIf="parsedData.regions?.length"><strong>Regions:</strong> {{ parsedData.regions.length }}</p>
+            <p *ngIf="parsedData.factions?.length"><strong>Factions:</strong> {{ parsedData.factions.length }}</p>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button (click)="onCancel()">Cancel</button>
+    <button 
+      mat-raised-button 
+      color="primary" 
+      (click)="onImport()" 
+      [disabled]="!parsedData || validationErrors.length > 0">
+      <mat-icon>upload</mat-icon>
+      Import Map
+    </button>
+  </mat-dialog-actions>
+</div>

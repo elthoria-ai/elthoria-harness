@@ -313,6 +313,96 @@ final class ElthoriaMobileToolCatalog {
         list.add(new ToolDef("board.session_log", "board",
                 "Read the persisted battlemap movement and commit log for session recaps.",
                 schema(List.of("boardId"), "boardId", "string", "Board identifier")));
+        list.add(new ToolDef("board.generate", "board",
+                "Procedurally generate a playable 5-ft tactical battlemap (dungeon, cave, tavern, wilderness, ruins) with rooms, walls, doors, fog of war, and starter tokens.",
+                schema(List.of(),
+                        "boardId", "string", "Optional board identifier",
+                        "biome", "string", "Map biome: dungeon, cave, tavern, wilderness, ruins",
+                        "width", "integer", "Width in 5-ft squares (default 16)",
+                        "height", "integer", "Height in 5-ft squares (default 12)",
+                        "fogOfWarEnabled", "boolean", "Enable fog of war shroud")));
+        list.add(new ToolDef("board.list", "board",
+                "List all persisted tactical battlemaps stored on device.",
+                schema(List.of())));
+        list.add(new ToolDef("board.move_token", "board",
+                "Move a token on a 5-ft tactical battlemap with Pathfinder 5/10/5 distance validation and fog reveal.",
+                schema(List.of("boardId", "subjectId", "x", "y"),
+                        "boardId", "string", "Board identifier",
+                        "subjectId", "string", "Token subject ID",
+                        "x", "integer", "Target column (0-based)",
+                        "y", "integer", "Target row (0-based)")));
+        list.add(new ToolDef("board.toggle_fog", "board",
+                "Toggle Fog of War shroud on a tactical battlemap or reveal a vision radius around a cell.",
+                schema(List.of("boardId"),
+                        "boardId", "string", "Board identifier",
+                        "enabled", "boolean", "Optional explicit enabled state",
+                        "revealX", "integer", "Optional X coordinate to reveal around",
+                        "revealY", "integer", "Optional Y coordinate to reveal around")));
+
+        // Hex World Atlas
+        list.add(new ToolDef("hex_map.generate", "map",
+                "Procedurally generate a regional fantasy Hex World Atlas with biomes, settlements, POIs, regions, and factions.",
+                schema(List.of(),
+                        "mapId", "string", "Optional map identifier",
+                        "title", "string", "World map title",
+                        "campaign", "string", "Campaign name",
+                        "width", "integer", "Width in hexes (default 14)",
+                        "height", "integer", "Height in hexes (default 10)",
+                        "seed", "integer", "Optional deterministic seed")));
+        list.add(new ToolDef("hex_map.get", "map",
+                "Load a persisted Hex World Atlas including all hex tiles, terrains, POIs, and explored flags.",
+                schema(List.of(), "mapId", "string", "Optional map identifier (defaults to latest)")));
+        list.add(new ToolDef("hex_map.list", "map",
+                "List all persisted Hex World Atlas maps on device.",
+                schema(List.of())));
+        list.add(new ToolDef("hex_map.update_hex", "map",
+                "Update terrain, name, description, POI, explored state, or linked tactical boardId of a specific hex.",
+                schema(List.of("mapId", "q", "r"),
+                        "mapId", "string", "Map identifier",
+                        "q", "integer", "Hex column",
+                        "r", "integer", "Hex row",
+                        "terrain", "string", "Terrain biome (PLAINS, FOREST, HILLS, MOUNTAIN, SWAMP, DESERT, OCEAN, COAST, TUNDRA)",
+                        "name", "string", "Location display name",
+                        "description", "string", "Location lore/notes",
+                        "explored", "boolean", "Whether party explored this hex",
+                        "linkedBoardId", "string", "Linked tactical battlemap boardId")));
+
+        // Hero Vitality, Combat Tracker & Unified Play Dashboard
+        list.add(new ToolDef("hero.upsert", "hero",
+                "Create or update the active Pathfinder 1e hero sheet (name, ancestry, class, level, HP, AC, speed).",
+                schema(List.of(),
+                        "name", "string", "Hero name",
+                        "ancestry", "string", "Hero ancestry/race",
+                        "className", "string", "Hero class",
+                        "level", "integer", "Hero level (1-20)",
+                        "currentHp", "integer", "Current HP",
+                        "maxHp", "integer", "Max HP",
+                        "ac", "integer", "Armor Class")));
+        list.add(new ToolDef("hero.get", "hero",
+                "Read the active Pathfinder 1e hero vitality sheet.",
+                schema(List.of())));
+        list.add(new ToolDef("hero.hp", "hero",
+                "Adjust active hero HP by a delta (damage/healing) or set currentHp explicitly.",
+                schema(List.of(),
+                        "delta", "integer", "HP delta (negative for damage, positive for healing)",
+                        "currentHp", "integer", "Explicit new HP value")));
+        list.add(new ToolDef("combat.start", "combat",
+                "Start an active Pathfinder 1e combat encounter with sorted initiative order.",
+                schema(List.of(),
+                        "encounterName", "string", "Encounter title",
+                        "combatants", "array", "Optional combatants [{id, name, initiative, currentHp, maxHp, ac, player}]")));
+        list.add(new ToolDef("combat.next_turn", "combat",
+                "Advance the active combat tracker to the next initiative turn (and increment round when wrapping).",
+                schema(List.of())));
+        list.add(new ToolDef("combat.end", "combat",
+                "End the active combat encounter and return to exploration pace.",
+                schema(List.of())));
+        list.add(new ToolDef("combat.status", "combat",
+                "Read current combat round, turn, and sorted initiative tracker.",
+                schema(List.of())));
+        list.add(new ToolDef("play.dashboard", "system",
+                "Read unified kompile.dashboard.v1 play state (campaign, hero vitality, world week/scene, combat tracker, active maps).",
+                schema(List.of(), "worldId", "string", "Optional active worldId")));
 
         return List.copyOf(list);
     }

@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "baseUrl": "./",
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "node",
+    "lib": ["ES2022", "dom"],
+    "strict": false,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "useDefineForClassFields": false,
+    "declaration": true,
+    "declarationMap": false,
+    "emitDeclarationOnly": false,
+    "noEmit": false,
+    "sourceMap": false,
+    "rootDir": "src",
+    "outDir": "./dist/types",
+    "types": [],
+    "paths": {
+      "@elthoria/hex-board": ["../hex-board/dist/types/index.d.ts"],
+      "@elthoria/hex-board-view": ["../hex-board-view/dist/types/index.d.ts"],
+      "@elthoria/tactical-grid": ["../tactical-grid/dist/types/index.d.ts"],
+      "@elthoria/tactical-grid-view": ["../tactical-grid-view/dist/types/index.d.ts"]
+    }
+  },
+  "angularCompilerOptions": {
+    "compilationMode": "partial",
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": false,
+    "strictInputAccessModifiers": false,
+    "strictTemplates": false,
+    "disableTypeScriptVersionCheck": true
+  },
+  "files": ["./src/index.ts"]
+}

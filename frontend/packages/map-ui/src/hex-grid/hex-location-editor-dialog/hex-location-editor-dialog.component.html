@@ -1,0 +1,872 @@
+<div class="hex-location-editor-dialog">
+  <div class="dialog-header">
+    <mat-icon class="header-icon">place</mat-icon>
+    <div class="header-content">
+      <h2>{{ locationData.environment.poiName || 'Hex Location Editor' }}</h2>
+      <p class="subtitle">
+        <span *ngIf="locationData.coordinates">
+          Coordinates: ({{ locationData.coordinates.x }}, {{ locationData.coordinates.y }})
+        </span>
+        <span class="element-count" *ngIf="totalElements > 0">
+          {{ totalElements }} elements configured
+        </span>
+      </p>
+    </div>
+    <button mat-icon-button class="close-button" (click)="onCancel()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <mat-tab-group class="editor-tabs" [(selectedIndex)]="activeTab">
+    <!-- Tab 1: Location (Environment + World Details + NPCs as collapsible sections) -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon>place</mat-icon>
+        <span>Location</span>
+        <span class="tab-badge" *ngIf="totalElements > 0">{{ totalElements }}</span>
+      </ng-template>
+
+      <div class="tab-content">
+        <!-- === Environment Section === -->
+        <mat-expansion-panel [expanded]="true" class="location-section-panel">
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon>terrain</mat-icon>
+              Environment
+            </mat-panel-title>
+            <mat-panel-description>
+              Terrain, climate, danger &amp; faction
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          <!-- Location Identity -->
+          <div class="form-section">
+            <h3><mat-icon>badge</mat-icon> Location Identity</h3>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="flex-2">
+                <mat-label>Location Name</mat-label>
+                <input matInput [(ngModel)]="locationData.environment.poiName" placeholder="e.g., The Sunken Temple">
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="flex-1">
+                <mat-label>Location Type</mat-label>
+                <mat-select [(ngModel)]="locationData.environment.poiType">
+                  <mat-option *ngFor="let poi of poiTypes" [value]="poi">
+                    {{ poi | titlecase }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Description</mat-label>
+              <textarea matInput [(ngModel)]="locationData.environment.poiDescription" rows="2"
+                        placeholder="Describe this location..."></textarea>
+            </mat-form-field>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <!-- Terrain & Climate -->
+          <div class="form-section">
+            <h3><mat-icon>landscape</mat-icon> Terrain & Climate</h3>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Terrain</mat-label>
+                <mat-select [(ngModel)]="locationData.environment.terrainType" (selectionChange)="onTerrainTypeChange()">
+                  <mat-option *ngFor="let terrain of terrainTypes" [value]="terrain">
+                    <mat-icon class="option-icon">{{ getTerrainIcon(terrain) }}</mat-icon>
+                    {{ terrain | titlecase }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Climate</mat-label>
+                <mat-select [(ngModel)]="locationData.environment.climate">
+                  <mat-option *ngFor="let climate of climateTypes" [value]="climate">
+                    {{ climate | titlecase }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Weather</mat-label>
+                <mat-select [(ngModel)]="locationData.environment.currentWeather">
+                  <mat-option *ngFor="let weather of weatherTypes" [value]="weather">
+                    {{ weather | titlecase }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Season</mat-label>
+                <mat-select [(ngModel)]="locationData.environment.season">
+                  <mat-option *ngFor="let season of seasonTypes" [value]="season">
+                    {{ season | titlecase }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <!-- Danger Level -->
+          <div class="form-section">
+            <h3><mat-icon>warning</mat-icon> Danger Level</h3>
+            <div class="danger-level-control">
+              <div class="danger-display">
+                <span class="danger-value" [style.color]="dangerLevelColor">
+                  {{ locationData.environment.dangerLevel || 1 }}
+                </span>
+                <span class="danger-label">{{ dangerLevelLabel }}</span>
+              </div>
+              <mat-slider min="1" max="10" step="1" class="danger-slider">
+                <input matSliderThumb [value]="locationData.environment.dangerLevel || 1"
+                       (input)="locationData.environment.dangerLevel = $any($event.target).value">
+              </mat-slider>
+              <div class="danger-scale">
+                <span>Safe</span>
+                <span>Deadly</span>
+              </div>
+            </div>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <!-- Faction Control -->
+          <div class="form-section">
+            <h3><mat-icon>flag</mat-icon> Faction Control</h3>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="flex-2">
+                <mat-label>Controlling Faction</mat-label>
+                <input matInput [(ngModel)]="locationData.environment.controllingFaction"
+                       placeholder="e.g., Kingdom of Arendel">
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="flex-1">
+                <mat-label>Influence (0-100)</mat-label>
+                <input matInput type="number" [(ngModel)]="locationData.environment.factionInfluence"
+                       min="0" max="100">
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-expansion-panel>
+
+        <!-- === World Details Section === -->
+        <mat-expansion-panel class="location-section-panel">
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon>public</mat-icon>
+              World Details
+            </mat-panel-title>
+            <mat-panel-description>
+              POIs, connections, events &amp; resources
+              <span class="section-badge" *ngIf="locationData.pointsOfInterest.length + locationData.connections.length + locationData.events.length + locationData.resources.length > 0">
+                {{ locationData.pointsOfInterest.length + locationData.connections.length + locationData.events.length + locationData.resources.length }}
+              </span>
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          <!-- Points of Interest -->
+          <div class="form-section">
+            <h3><mat-icon>add_location</mat-icon> {{ editingPOIIndex !== null ? 'Edit' : 'Add' }} Point of Interest</h3>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="flex-2">
+                <mat-label>Name</mat-label>
+                <input matInput [(ngModel)]="newPOI.name" placeholder="e.g., Ancient Statue">
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="flex-1">
+                <mat-label>Type</mat-label>
+                <mat-select [(ngModel)]="newPOI.type">
+                  <mat-option *ngFor="let poi of poiTypes" [value]="poi">
+                    {{ poi | titlecase }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Description</mat-label>
+              <textarea matInput [(ngModel)]="newPOI.description" rows="2"
+                        placeholder="Describe this point of interest..."></textarea>
+            </mat-form-field>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Danger Rating (1-10)</mat-label>
+                <input matInput type="number" [(ngModel)]="newPOI.dangerRating" min="1" max="10">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Discovery DC</mat-label>
+                <input matInput type="number" [(ngModel)]="newPOI.discoveryDC" min="0">
+              </mat-form-field>
+            </div>
+            <div class="form-actions">
+              <button mat-button *ngIf="editingPOIIndex !== null" (click)="cancelPOIEdit()">Cancel</button>
+              <button mat-raised-button color="primary"
+                      (click)="editingPOIIndex !== null ? savePOIEdit() : addPOI()"
+                      [disabled]="!newPOI.name || !newPOI.type">
+                <mat-icon>{{ editingPOIIndex !== null ? 'save' : 'add' }}</mat-icon>
+                {{ editingPOIIndex !== null ? 'Save Changes' : 'Add POI' }}
+              </button>
+            </div>
+
+            <mat-list *ngIf="locationData.pointsOfInterest.length > 0" class="item-list">
+              <mat-list-item *ngFor="let poi of locationData.pointsOfInterest; let i = index" class="poi-item">
+                <mat-icon matListItemIcon>explore</mat-icon>
+                <div matListItemTitle>{{ poi.name }}</div>
+                <div matListItemLine>
+                  {{ poi.type | titlecase }}
+                  <span *ngIf="poi.dangerRating"> | Danger: {{ poi.dangerRating }}</span>
+                  <span *ngIf="poi.discoveryDC"> | DC {{ poi.discoveryDC }}</span>
+                </div>
+                <div matListItemMeta>
+                  <button mat-icon-button (click)="editPOI(i)" matTooltip="Edit">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button mat-icon-button color="warn" (click)="removePOI(i)" matTooltip="Remove">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              </mat-list-item>
+            </mat-list>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <!-- Connections -->
+          <div class="form-section">
+            <h3><mat-icon>add_road</mat-icon> Connections ({{ locationData.connections.length }})</h3>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Type</mat-label>
+                <mat-select [(ngModel)]="newConnection.type">
+                  <mat-option value="road">Road</mat-option>
+                  <mat-option value="path">Path</mat-option>
+                  <mat-option value="trail">Trail</mat-option>
+                  <mat-option value="river">River</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="flex-2">
+                <mat-label>Destination Name</mat-label>
+                <input matInput [(ngModel)]="newConnection.targetName" placeholder="e.g., Riverside Village">
+              </mat-form-field>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Travel Time</mat-label>
+                <input matInput [(ngModel)]="newConnection.travelTime" placeholder="e.g., 2 days">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Difficulty</mat-label>
+                <mat-select [(ngModel)]="newConnection.difficulty">
+                  <mat-option value="easy">Easy</mat-option>
+                  <mat-option value="moderate">Moderate</mat-option>
+                  <mat-option value="hard">Hard</mat-option>
+                  <mat-option value="extreme">Extreme</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Condition</mat-label>
+              <input matInput [(ngModel)]="newConnection.condition" placeholder="e.g., Well-maintained, bandit activity">
+            </mat-form-field>
+            <div class="form-actions">
+              <button mat-raised-button color="primary" (click)="addConnection()" [disabled]="!newConnection.type">
+                <mat-icon>add</mat-icon> Add Connection
+              </button>
+            </div>
+
+            <mat-list *ngIf="locationData.connections.length > 0" class="item-list">
+              <mat-list-item *ngFor="let conn of locationData.connections; let i = index" class="connection-item">
+                <mat-icon matListItemIcon>{{ getConnectionIcon(conn.type) }}</mat-icon>
+                <div matListItemTitle>
+                  {{ conn.type | titlecase }} to {{ conn.targetName || 'Unknown' }}
+                </div>
+                <div matListItemLine>
+                  <span *ngIf="conn.travelTime">{{ conn.travelTime }}</span>
+                  <span *ngIf="conn.difficulty"> | {{ conn.difficulty | titlecase }}</span>
+                </div>
+                <button mat-icon-button matListItemMeta color="warn" (click)="removeConnection(i)" matTooltip="Remove">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </mat-list-item>
+            </mat-list>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <!-- Events -->
+          <div class="form-section">
+            <h3><mat-icon>event</mat-icon> Events ({{ locationData.events.length }})</h3>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="flex-2">
+                <mat-label>Event Name</mat-label>
+                <input matInput [(ngModel)]="newEvent.name" placeholder="e.g., Goblin Ambush">
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="flex-1">
+                <mat-label>Type</mat-label>
+                <mat-select [(ngModel)]="newEvent.type">
+                  <mat-option value="combat">Combat</mat-option>
+                  <mat-option value="social">Social</mat-option>
+                  <mat-option value="exploration">Exploration</mat-option>
+                  <mat-option value="weather">Weather</mat-option>
+                  <mat-option value="quest">Quest</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Trigger</mat-label>
+                <mat-select [(ngModel)]="newEvent.trigger">
+                  <mat-option value="player-entry">Player Entry</mat-option>
+                  <mat-option value="time-based">Time Based</mat-option>
+                  <mat-option value="random-roll">Random Roll</mat-option>
+                  <mat-option value="manual">Manual</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="flex-2">
+                <mat-label>Description</mat-label>
+                <input matInput [(ngModel)]="newEvent.description" placeholder="What happens...">
+              </mat-form-field>
+            </div>
+            <div class="form-actions">
+              <button mat-raised-button color="primary" (click)="addEvent()" [disabled]="!newEvent.name">
+                <mat-icon>add</mat-icon> Add Event
+              </button>
+            </div>
+
+            <mat-list *ngIf="locationData.events.length > 0" class="item-list">
+              <mat-list-item *ngFor="let event of locationData.events; let i = index">
+                <mat-icon matListItemIcon>event</mat-icon>
+                <div matListItemTitle>{{ event.name }}</div>
+                <div matListItemLine>{{ event.type | titlecase }} | {{ event.trigger || 'Manual' }}</div>
+                <button mat-icon-button matListItemMeta color="warn" (click)="removeEvent(i)">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </mat-list-item>
+            </mat-list>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <!-- Resources -->
+          <div class="form-section">
+            <h3><mat-icon>inventory_2</mat-icon> Resources ({{ locationData.resources.length }})</h3>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Resource Type</mat-label>
+                <mat-select [(ngModel)]="newResource.type">
+                  <mat-option *ngFor="let type of resourceTypes" [value]="type">
+                    <mat-icon class="option-icon">{{ getResourceIcon(type) }}</mat-icon>
+                    {{ type | titlecase }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="flex-2">
+                <mat-label>Name</mat-label>
+                <input matInput [(ngModel)]="newResource.name" placeholder="e.g., Iron Ore Deposits">
+              </mat-form-field>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Abundance</mat-label>
+                <mat-select [(ngModel)]="newResource.abundance">
+                  <mat-option value="scarce">Scarce</mat-option>
+                  <mat-option value="moderate">Moderate</mat-option>
+                  <mat-option value="abundant">Abundant</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Harvest DC</mat-label>
+                <input matInput type="number" [(ngModel)]="newResource.harvestDifficulty" min="0">
+              </mat-form-field>
+            </div>
+            <div class="form-actions">
+              <button mat-raised-button color="primary" (click)="addResource()"
+                      [disabled]="!newResource.name || !newResource.type">
+                <mat-icon>add</mat-icon> Add Resource
+              </button>
+            </div>
+
+            <mat-list *ngIf="locationData.resources.length > 0" class="item-list">
+              <mat-list-item *ngFor="let res of locationData.resources; let i = index">
+                <mat-icon matListItemIcon>{{ getResourceIcon(res.type) }}</mat-icon>
+                <div matListItemTitle>{{ res.name }}</div>
+                <div matListItemLine>{{ res.type | titlecase }} | {{ res.abundance | titlecase }}</div>
+                <button mat-icon-button matListItemMeta color="warn" (click)="removeResource(i)">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </mat-list-item>
+            </mat-list>
+          </div>
+        </mat-expansion-panel>
+
+        <!-- === NPCs Section === -->
+        <mat-expansion-panel class="location-section-panel">
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon>groups</mat-icon>
+              NPCs
+            </mat-panel-title>
+            <mat-panel-description>
+              Search &amp; assign NPCs to this location
+              <span class="section-badge" *ngIf="locationData.npcs.length > 0">
+                {{ locationData.npcs.length }}
+              </span>
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          <!-- NPC Search -->
+          <div class="form-section">
+            <h3><mat-icon>person_search</mat-icon> Add NPCs</h3>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Search NPCs</mat-label>
+              <input matInput [(ngModel)]="npcSearchQuery" (input)="onNpcSearchInput()"
+                     placeholder="Type to search NPCs by name...">
+              <mat-icon matSuffix *ngIf="!isSearchingNpcs">search</mat-icon>
+              <mat-spinner matSuffix *ngIf="isSearchingNpcs" diameter="20"></mat-spinner>
+            </mat-form-field>
+
+            <!-- Search Results -->
+            <div class="npc-search-results" *ngIf="npcSearchResults.length > 0">
+              <mat-list>
+                <mat-list-item *ngFor="let npc of npcSearchResults" (click)="addNpcToLocation(npc)"
+                               class="npc-result-item">
+                  <mat-icon matListItemIcon>person</mat-icon>
+                  <div matListItemTitle>{{ npc.name }}</div>
+                  <div matListItemLine>
+                    CR {{ npc.challengeRating || '?' }} |
+                    {{ npc.creatureType || 'Unknown' }} |
+                    {{ npc.alignment || 'N' }}
+                  </div>
+                  <button mat-icon-button matListItemMeta matTooltip="Add to location">
+                    <mat-icon>add_circle</mat-icon>
+                  </button>
+                </mat-list-item>
+              </mat-list>
+            </div>
+          </div>
+
+          <mat-divider *ngIf="locationData.npcs.length > 0"></mat-divider>
+
+          <!-- Associated NPCs -->
+          <div class="form-section" *ngIf="locationData.npcs.length > 0">
+            <h3><mat-icon>people</mat-icon> Associated NPCs ({{ locationData.npcs.length }})</h3>
+
+            <div class="npc-list">
+              <mat-card *ngFor="let npcAssoc of locationData.npcs; let i = index" class="npc-card">
+                <mat-card-header>
+                  <mat-icon mat-card-avatar>{{ getNpcRoleIcon(npcAssoc.role) }}</mat-icon>
+                  <mat-card-title>{{ npcAssoc.npc.name }}</mat-card-title>
+                  <mat-card-subtitle>
+                    CR {{ npcAssoc.npc.challengeRating || '?' }} | {{ npcAssoc.npc.creatureType || 'Unknown' }}
+                  </mat-card-subtitle>
+                </mat-card-header>
+                <mat-card-content>
+                  <div class="npc-config">
+                    <mat-form-field appearance="outline">
+                      <mat-label>Role</mat-label>
+                      <mat-select [(ngModel)]="npcAssoc.role">
+                        <mat-option value="resident">Resident</mat-option>
+                        <mat-option value="patrol">Patrol</mat-option>
+                        <mat-option value="boss">Boss</mat-option>
+                        <mat-option value="merchant">Merchant</mat-option>
+                        <mat-option value="quest_giver">Quest Giver</mat-option>
+                        <mat-option value="wandering">Wandering</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>Quantity</mat-label>
+                      <input matInput type="number" [(ngModel)]="npcAssoc.quantity" min="1">
+                    </mat-form-field>
+                  </div>
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Notes</mat-label>
+                    <input matInput [(ngModel)]="npcAssoc.notes" placeholder="Special notes about this NPC here...">
+                  </mat-form-field>
+                </mat-card-content>
+                <mat-card-actions align="end">
+                  <button mat-button color="warn" (click)="removeNpc(i)">
+                    <mat-icon>delete</mat-icon> Remove
+                  </button>
+                </mat-card-actions>
+              </mat-card>
+            </div>
+          </div>
+
+          <div class="empty-state" *ngIf="locationData.npcs.length === 0">
+            <mat-icon>person_off</mat-icon>
+            <p>No NPCs associated with this location</p>
+            <p class="hint">Search and add NPCs above</p>
+          </div>
+        </mat-expansion-panel>
+      </div>
+    </mat-tab>
+
+    <!-- Tab 2: Notes & Export -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon>notes</mat-icon>
+        <span>Notes</span>
+      </ng-template>
+
+      <div class="tab-content">
+        <!-- DM Notes -->
+        <div class="form-section">
+          <h3><mat-icon>lock</mat-icon> DM Notes (Hidden from Players)</h3>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>DM Notes</mat-label>
+            <textarea matInput [(ngModel)]="locationData.dmNotes" rows="4"
+                      placeholder="Secret information, plot hooks, planned encounters..."></textarea>
+          </mat-form-field>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <!-- Player Notes -->
+        <div class="form-section">
+          <h3><mat-icon>visibility</mat-icon> Player Notes (Visible)</h3>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Player Notes</mat-label>
+            <textarea matInput [(ngModel)]="locationData.playerNotes" rows="4"
+                      placeholder="Information the players know about this location..."></textarea>
+          </mat-form-field>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <!-- ANTLR Export -->
+        <div class="form-section">
+          <h3><mat-icon>code</mat-icon> ANTLR Export</h3>
+          <p class="section-description">
+            Generate ANTLR-formatted text representation of this hex location.
+            This can be used for import/export or AI processing.
+          </p>
+
+          <div class="antlr-actions">
+            <button mat-raised-button color="primary" (click)="generateAntlrText()">
+              <mat-icon>auto_awesome</mat-icon>
+              Generate ANTLR Text
+            </button>
+            <button mat-stroked-button (click)="copyAntlrToClipboard()" [disabled]="!locationData.antlrText">
+              <mat-icon>content_copy</mat-icon>
+              Copy to Clipboard
+            </button>
+          </div>
+
+          <mat-form-field appearance="outline" class="full-width antlr-field" *ngIf="showAntlrEditor || locationData.antlrText">
+            <mat-label>ANTLR Text</mat-label>
+            <textarea matInput [(ngModel)]="locationData.antlrText" rows="15"
+                      class="antlr-textarea" placeholder="Generated ANTLR will appear here..."></textarea>
+          </mat-form-field>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <!-- Linked Grid -->
+        <div class="form-section">
+          <h3><mat-icon>grid_on</mat-icon> Tactical Grid Link</h3>
+          <mat-form-field appearance="outline">
+            <mat-label>Linked Grid ID</mat-label>
+            <input matInput type="number" [(ngModel)]="locationData.linkedGridId"
+                   placeholder="ID of associated tactical grid">
+            <mat-hint>Link this hex to a tactical battle map</mat-hint>
+          </mat-form-field>
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- Tab 3: Generate (AI + Procedural) -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon>auto_awesome</mat-icon>
+        <span>Generate</span>
+      </ng-template>
+      <div class="tab-content generation-tab">
+        <!-- Grid Generation Parameters -->
+        <mat-expansion-panel class="grid-params-panel" [expanded]="false">
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              <mat-icon>tune</mat-icon>
+              Grid Generation Parameters
+            </mat-panel-title>
+            <mat-panel-description>
+              Optional overrides — leave blank for auto
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          <p class="grid-params-hint">
+            All parameters are optional. Empty fields let the generator choose appropriate defaults
+            based on terrain, difficulty, and other context. Only set values you want to control.
+          </p>
+
+          <!-- Presets & Clear -->
+          <div class="grid-params-presets">
+            <span class="preset-label">Quick Presets:</span>
+            <button mat-stroked-button (click)="applySmallDungeonPreset()" matTooltip="20x20, 5 rooms, few entities">
+              <mat-icon>castle</mat-icon> Small Dungeon
+            </button>
+            <button mat-stroked-button (click)="applyLargeCavePreset()" matTooltip="40x40, 15 rooms, many features">
+              <mat-icon>explore</mat-icon> Large Cave
+            </button>
+            <button mat-stroked-button (click)="applyWildernessPreset()" matTooltip="35x35, open terrain, natural features">
+              <mat-icon>park</mat-icon> Wilderness
+            </button>
+            <button mat-stroked-button (click)="applySettlementPreset()" matTooltip="30x30, many rooms, NPCs and quests">
+              <mat-icon>location_city</mat-icon> Settlement
+            </button>
+            <button mat-stroked-button color="warn" (click)="clearGridParams()" matTooltip="Reset all to auto">
+              <mat-icon>clear_all</mat-icon> Clear All
+            </button>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <!-- Grid Size & Algorithm -->
+          <div class="grid-params-section">
+            <h4>Grid Size & Algorithm</h4>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Width</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.width" (ngModelChange)="onGridParamsChange()" min="5" max="80" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Height</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.height" (ngModelChange)="onGridParamsChange()" min="5" max="80" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Algorithm</mat-label>
+                <mat-select [(ngModel)]="gridParams.algorithm" (ngModelChange)="onGridParamsChange()">
+                  <mat-option [value]="null">Auto</mat-option>
+                  <mat-option *ngFor="let alg of algorithmOptions" [value]="alg.value">
+                    {{ alg.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Biome & Terrain -->
+          <div class="grid-params-section">
+            <h4>Biome & Terrain</h4>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Biome Type</mat-label>
+                <mat-select [(ngModel)]="gridParams.biomeType" (ngModelChange)="onGridParamsChange()">
+                  <mat-option [value]="null">Auto (from terrain)</mat-option>
+                  <mat-option *ngFor="let biome of biomeTypes" [value]="biome.value">
+                    {{ biome.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Floor Terrain</mat-label>
+                <mat-select [(ngModel)]="gridParams.defaultFloorTerrain" (ngModelChange)="onGridParamsChange()">
+                  <mat-option [value]="null">Auto</mat-option>
+                  <mat-option *ngFor="let ft of floorTerrainOptions" [value]="ft.value">
+                    {{ ft.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Rooms & Corridors -->
+          <div class="grid-params-section">
+            <h4>Rooms & Corridors</h4>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Max Rooms</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.maxRooms" (ngModelChange)="onGridParamsChange()" min="1" max="30" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Room Size</mat-label>
+                <mat-select [(ngModel)]="gridParams.roomSizePreset" (ngModelChange)="onGridParamsChange()">
+                  <mat-option [value]="null">Auto</mat-option>
+                  <mat-option value="tiny">Tiny</mat-option>
+                  <mat-option value="small">Small</mat-option>
+                  <mat-option value="medium">Medium</mat-option>
+                  <mat-option value="large">Large</mat-option>
+                  <mat-option value="huge">Huge</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Corridor Width</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.passageWidth" (ngModelChange)="onGridParamsChange()" min="1" max="5" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Connection Density</mat-label>
+                <mat-select [(ngModel)]="gridParams.connectionDensity" (ngModelChange)="onGridParamsChange()">
+                  <mat-option [value]="null">Auto</mat-option>
+                  <mat-option value="sparse">Sparse</mat-option>
+                  <mat-option value="normal">Normal</mat-option>
+                  <mat-option value="dense">Dense</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Entities & Features -->
+          <div class="grid-params-section">
+            <h4>Entities & Features</h4>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Entities</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numEntities" (ngModelChange)="onGridParamsChange()" min="0" max="30" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Traps</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numTraps" (ngModelChange)="onGridParamsChange()" min="0" max="20" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Puzzles</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numPuzzles" (ngModelChange)="onGridParamsChange()" min="0" max="10" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Loot</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numLoot" (ngModelChange)="onGridParamsChange()" min="0" max="20" placeholder="auto">
+              </mat-form-field>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Obstacles</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numObstacles" (ngModelChange)="onGridParamsChange()" min="0" max="20" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Furniture</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numFurniture" (ngModelChange)="onGridParamsChange()" min="0" max="20" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Distribution</mat-label>
+                <mat-select [(ngModel)]="gridParams.entityDistribution" (ngModelChange)="onGridParamsChange()">
+                  <mat-option [value]="null">Auto</mat-option>
+                  <mat-option value="clustered">Clustered</mat-option>
+                  <mat-option value="spread">Spread</mat-option>
+                  <mat-option value="random">Random</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Special Features -->
+          <div class="grid-params-section">
+            <h4>Special Features</h4>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Magical Features</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numMagicalFeatures" (ngModelChange)="onGridParamsChange()" min="0" max="10" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Natural Features</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numNaturalFeatures" (ngModelChange)="onGridParamsChange()" min="0" max="10" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Resource Nodes</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numResourceNodes" (ngModelChange)="onGridParamsChange()" min="0" max="10" placeholder="auto">
+              </mat-form-field>
+            </div>
+            <div class="form-row">
+              <mat-checkbox [(ngModel)]="gridParams.includeBosses" (ngModelChange)="onGridParamsChange()">Include Bosses</mat-checkbox>
+              <mat-form-field appearance="outline" *ngIf="gridParams.includeBosses">
+                <mat-label>Boss Chance %</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.bossChance" (ngModelChange)="onGridParamsChange()" min="0" max="100" placeholder="auto">
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Story & Quests -->
+          <div class="grid-params-section">
+            <h4>Story & Quests</h4>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Story Mode</mat-label>
+                <mat-select [(ngModel)]="gridParams.storyMode" (ngModelChange)="onGridParamsChange()">
+                  <mat-option [value]="null">Auto</mat-option>
+                  <mat-option value="none">None</mat-option>
+                  <mat-option value="generate">Generate</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" *ngIf="gridParams.storyMode === 'generate'">
+                <mat-label>Story Theme</mat-label>
+                <mat-select [(ngModel)]="gridParams.storyTheme" (ngModelChange)="onGridParamsChange()">
+                  <mat-option [value]="null">Auto</mat-option>
+                  <mat-option *ngFor="let theme of storyThemes" [value]="theme.value">
+                    {{ theme.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Quest Mode</mat-label>
+                <mat-select [(ngModel)]="gridParams.questMode" (ngModelChange)="onGridParamsChange()">
+                  <mat-option [value]="null">Auto</mat-option>
+                  <mat-option value="none">None</mat-option>
+                  <mat-option value="generate">Generate</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" *ngIf="gridParams.questMode === 'generate'">
+                <mat-label>Num Quests</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.numQuests" (ngModelChange)="onGridParamsChange()" min="1" max="10" placeholder="auto">
+              </mat-form-field>
+              <mat-form-field appearance="outline" *ngIf="gridParams.questMode === 'generate'">
+                <mat-label>Quest Difficulty (1-10)</mat-label>
+                <input matInput type="number" [(ngModel)]="gridParams.questDifficulty" (ngModelChange)="onGridParamsChange()" min="1" max="10" placeholder="auto">
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-expansion-panel>
+
+        <div class="generate-mode-toggle">
+          <mat-button-toggle-group [(ngModel)]="generateMode" aria-label="Generation mode">
+            <mat-button-toggle value="ai">
+              <mat-icon>auto_awesome</mat-icon>
+              AI Generate
+            </mat-button-toggle>
+            <mat-button-toggle value="procedural">
+              <mat-icon>build</mat-icon>
+              Procedural
+            </mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+
+  <!-- Summary Footer -->
+  <div class="dialog-summary">
+    <mat-chip-set>
+      <mat-chip *ngIf="locationData.environment.terrainType">
+        <mat-icon matChipAvatar>terrain</mat-icon>
+        {{ locationData.environment.terrainType | titlecase }}
+      </mat-chip>
+      <mat-chip>
+        <mat-icon matChipAvatar>landscape</mat-icon>
+        Biome: {{ (gridParams.biomeType || getEffectiveBiome()) | titlecase }}
+      </mat-chip>
+      <mat-chip *ngIf="locationData.npcs.length > 0">
+        <mat-icon matChipAvatar>groups</mat-icon>
+        {{ locationData.npcs.length }} NPCs
+      </mat-chip>
+      <mat-chip *ngIf="locationData.pointsOfInterest.length > 0">
+        <mat-icon matChipAvatar>explore</mat-icon>
+        {{ locationData.pointsOfInterest.length }} POIs
+      </mat-chip>
+      <mat-chip *ngIf="locationData.connections.length > 0">
+        <mat-icon matChipAvatar>timeline</mat-icon>
+        {{ locationData.connections.length }} Connections
+      </mat-chip>
+      <mat-chip *ngIf="locationData.events.length > 0">
+        <mat-icon matChipAvatar>event</mat-icon>
+        {{ locationData.events.length }} Events
+      </mat-chip>
+      <mat-chip *ngIf="locationData.resources.length > 0">
+        <mat-icon matChipAvatar>inventory_2</mat-icon>
+        {{ locationData.resources.length }} Resources
+      </mat-chip>
+    </mat-chip-set>
+  </div>
+
+  <div class="dialog-actions">
+    <button mat-button (click)="onCancel()">Cancel</button>
+    <button mat-raised-button color="primary" (click)="onSave()">
+      <mat-icon>save</mat-icon>
+      Save Location
+    </button>
+  </div>
+</div>

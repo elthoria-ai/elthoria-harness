@@ -1,0 +1,374 @@
+<div class="location-detail-dialog">
+  <div class="dialog-header">
+    <mat-icon class="header-icon">place</mat-icon>
+    <div class="header-content">
+      <h2>{{ isNew ? 'Create New Location' : 'Edit Location' }}</h2>
+      <p class="coordinates" *ngIf="form.get('x')?.value !== undefined">
+        Coordinates: ({{ form.get('x')?.value }}, {{ form.get('y')?.value }})
+      </p>
+    </div>
+    <button mat-icon-button class="close-button" (click)="onCancel()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="location-form">
+    <!-- Core Identity Section -->
+    <mat-expansion-panel expanded="true">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon>badge</mat-icon>
+          Location Identity
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <div class="form-section">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Name</mat-label>
+          <input matInput formControlName="name" placeholder="e.g., The Sunken Temple">
+          <mat-icon matPrefix>label</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea matInput formControlName="description" rows="3"
+                    placeholder="Describe this location..."></textarea>
+        </mat-form-field>
+      </div>
+    </mat-expansion-panel>
+
+    <!-- Environment Section -->
+    <mat-expansion-panel expanded="true">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon>terrain</mat-icon>
+          Environment
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <div class="form-section">
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Terrain Type</mat-label>
+            <mat-select formControlName="terrainType">
+              <mat-option *ngFor="let terrain of terrainTypes" [value]="terrain">
+                <mat-icon class="option-icon">{{ getTerrainIcon(terrain) }}</mat-icon>
+                {{ terrain | titlecase }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Climate</mat-label>
+            <mat-select formControlName="climate">
+              <mat-option *ngFor="let climate of climateTypes" [value]="climate">
+                {{ climate | titlecase }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Weather</mat-label>
+            <mat-select formControlName="weather">
+              <mat-option *ngFor="let weather of weatherTypes" [value]="weather">
+                {{ weather | titlecase }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Season</mat-label>
+            <mat-select formControlName="season">
+              <mat-option *ngFor="let season of seasonTypes" [value]="season">
+                {{ season | titlecase }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <!-- Danger Level -->
+        <div class="danger-level-control">
+          <label class="danger-label">Danger Level</label>
+          <div class="danger-display">
+            <span class="danger-value" [style.color]="dangerLevelColor">
+              {{ form.get('dangerLevel')?.value || 1 }}
+            </span>
+            <span class="danger-level-label">{{ dangerLevelLabel }}</span>
+          </div>
+          <mat-slider min="1" max="10" step="1" class="danger-slider">
+            <input matSliderThumb formControlName="dangerLevel">
+          </mat-slider>
+          <div class="danger-scale">
+            <span>Safe</span>
+            <span>Deadly</span>
+          </div>
+        </div>
+      </div>
+    </mat-expansion-panel>
+
+    <!-- Location Details Section -->
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon>explore</mat-icon>
+          Location Details
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <div class="form-section">
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Point of Interest Type</mat-label>
+            <mat-select formControlName="poiType">
+              <mat-option value="">None</mat-option>
+              <mat-option *ngFor="let poi of poiTypes" [value]="poi">
+                {{ poi | titlecase }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Size</mat-label>
+            <mat-select formControlName="size">
+              <mat-option *ngFor="let size of sizeOptions" [value]="size">
+                {{ size | titlecase }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Accessibility</mat-label>
+            <mat-select formControlName="accessibility">
+              <mat-option *ngFor="let access of accessibilityOptions" [value]="access">
+                {{ access | titlecase }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Security</mat-label>
+            <mat-select formControlName="security">
+              <mat-option *ngFor="let sec of securityOptions" [value]="sec">
+                {{ sec | titlecase }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+    </mat-expansion-panel>
+
+    <!-- Faction Control Section -->
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon>flag</mat-icon>
+          Faction Control
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <div class="form-section">
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="flex-2">
+            <mat-label>Controlling Faction</mat-label>
+            <input matInput formControlName="controllingFaction"
+                   placeholder="e.g., Kingdom of Arendel">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="flex-1">
+            <mat-label>Influence (0-100)</mat-label>
+            <input matInput type="number" formControlName="factionInfluence"
+                   min="0" max="100">
+          </mat-form-field>
+        </div>
+      </div>
+    </mat-expansion-panel>
+
+    <!-- Resources & Features Section -->
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon>inventory_2</mat-icon>
+          Resources & Features
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <div class="form-section">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Resources (comma-separated)</mat-label>
+          <input matInput formControlName="resources"
+                 placeholder="e.g., Iron ore, Fresh water, Timber">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Magical Properties (comma-separated)</mat-label>
+          <input matInput formControlName="magicalProperties"
+                 placeholder="e.g., Ley line convergence, Wild magic zone">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Special Rules (comma-separated)</mat-label>
+          <input matInput formControlName="specialRules"
+                 placeholder="e.g., No teleportation, Healing doubled">
+        </mat-form-field>
+      </div>
+    </mat-expansion-panel>
+
+    <!-- Lore & History Section -->
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon>auto_stories</mat-icon>
+          Lore & History
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <div class="form-section">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>History</mat-label>
+          <textarea matInput formControlName="history" rows="3"
+                    placeholder="The history of this location..."></textarea>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Reputation</mat-label>
+          <input matInput formControlName="reputation"
+                 placeholder="e.g., Known for mysterious disappearances">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Time Properties (comma-separated)</mat-label>
+          <input matInput formControlName="timeProperties"
+                 placeholder="e.g., Time flows faster, Eternal twilight">
+        </mat-form-field>
+      </div>
+    </mat-expansion-panel>
+
+    <!-- Notes Section -->
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon>notes</mat-icon>
+          Notes
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <div class="form-section">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>DM Notes (Hidden from Players)</mat-label>
+          <textarea matInput formControlName="dmNotes" rows="3"
+                    placeholder="Secret information, plot hooks, planned encounters..."></textarea>
+          <mat-icon matPrefix>lock</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Player Notes (Visible)</mat-label>
+          <textarea matInput formControlName="playerNotes" rows="3"
+                    placeholder="Information the players know..."></textarea>
+          <mat-icon matPrefix>visibility</mat-icon>
+        </mat-form-field>
+      </div>
+    </mat-expansion-panel>
+
+    <!-- Journal Entries Section -->
+    <mat-expansion-panel *ngIf="!isNew">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <mat-icon>book</mat-icon>
+          Journal Entries
+          <span class="journal-count" *ngIf="journalEntries.length > 0">({{ journalEntries.length }})</span>
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <div class="form-section">
+        <!-- Loading -->
+        <div class="journal-loading" *ngIf="journalLoading">
+          <mat-spinner diameter="24"></mat-spinner>
+          <span>Loading entries...</span>
+        </div>
+
+        <!-- Add new entry button -->
+        <button mat-stroked-button color="primary" (click)="startAddingJournal()" *ngIf="!isAddingJournal && !journalLoading">
+          <mat-icon>add</mat-icon> Add Journal Entry
+        </button>
+
+        <!-- New entry form -->
+        <div class="journal-new-form" *ngIf="isAddingJournal">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Title</mat-label>
+            <input matInput [(ngModel)]="newJournalTitle" placeholder="Entry title">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Content</mat-label>
+            <textarea matInput [(ngModel)]="newJournalContent" rows="4" placeholder="Write about this location..."></textarea>
+          </mat-form-field>
+          <div class="journal-form-actions">
+            <button mat-raised-button color="primary" (click)="createJournalEntry()" [disabled]="!newJournalTitle.trim()">
+              <mat-icon>save</mat-icon> Create
+            </button>
+            <button mat-button (click)="cancelAddingJournal()">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Entries list -->
+        <div class="journal-entries-list" *ngIf="!journalLoading">
+          <div *ngFor="let entry of journalEntries" class="journal-entry-item">
+            <!-- View mode -->
+            <ng-container *ngIf="editingJournalId !== entry.id">
+              <div class="journal-entry-header">
+                <strong>{{ entry.title }}</strong>
+                <span class="journal-date">{{ formatJournalDate(entry.createdAt) }}</span>
+              </div>
+              <p class="journal-entry-content">{{ entry.content }}</p>
+              <div class="journal-entry-actions">
+                <button mat-icon-button (click)="startEditingJournal(entry)" matTooltip="Edit">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button mat-icon-button color="warn" (click)="deleteJournalEntry(entry)" matTooltip="Delete">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </ng-container>
+
+            <!-- Edit mode -->
+            <ng-container *ngIf="editingJournalId === entry.id">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Title</mat-label>
+                <input matInput [(ngModel)]="editJournalTitle">
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Content</mat-label>
+                <textarea matInput [(ngModel)]="editJournalContent" rows="4"></textarea>
+              </mat-form-field>
+              <div class="journal-form-actions">
+                <button mat-raised-button color="primary" (click)="saveJournalEntry(entry)">
+                  <mat-icon>save</mat-icon> Save
+                </button>
+                <button mat-button (click)="cancelEditingJournal()">Cancel</button>
+              </div>
+            </ng-container>
+          </div>
+
+          <p class="journal-empty" *ngIf="journalEntries.length === 0 && !isAddingJournal">
+            No journal entries for this location yet.
+          </p>
+        </div>
+      </div>
+    </mat-expansion-panel>
+
+    <!-- Action Buttons -->
+    <div class="dialog-actions">
+      <button mat-button type="button" (click)="onCancel()">Cancel</button>
+      <button mat-button type="button" color="warn" *ngIf="!isNew" (click)="onDelete()">
+        <mat-icon>delete</mat-icon> Delete
+      </button>
+      <button mat-raised-button color="primary" type="submit" [disabled]="!form.valid">
+        <mat-icon>{{ isNew ? 'add' : 'save' }}</mat-icon>
+        {{ isNew ? 'Create Location' : 'Save Changes' }}
+      </button>
+    </div>
+  </form>
+</div>

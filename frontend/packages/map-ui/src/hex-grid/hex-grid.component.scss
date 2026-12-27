@@ -1,0 +1,1062 @@
+.hex-grid-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background-color: rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    .control-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+
+      button {
+        mat-icon {
+          margin-right: 6px;
+        }
+      }
+    }
+
+    .format-controls {
+      mat-button-toggle-group {
+        margin-right: 10px;
+      }
+    }
+  }
+
+  .saved-maps-panel {
+    position: absolute;
+    top: 80px;
+    left: 16px;
+    z-index: 100;
+    max-width: 400px;
+    max-height: 60vh;
+
+    mat-card {
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      border-radius: 12px;
+      overflow: hidden;
+
+      mat-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, #3f51b5 0%, #1a237e 100%);
+        color: white;
+        padding: 14px 16px;
+        margin: -16px -16px 16px -16px;
+
+        mat-card-title {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin: 0;
+          font-size: 16px;
+          font-weight: 600;
+
+          mat-icon {
+            font-size: 22px;
+            width: 22px;
+            height: 22px;
+          }
+        }
+
+        .close-btn {
+          color: white;
+        }
+      }
+
+      mat-card-content {
+        max-height: calc(60vh - 100px);
+        overflow-y: auto;
+        padding: 0;
+
+        .map-list-item {
+          cursor: pointer;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+          transition: background-color 0.2s ease;
+
+          &:hover {
+            background-color: rgba(0, 0, 0, 0.04);
+          }
+
+          &:last-child {
+            border-bottom: none;
+          }
+        }
+
+        .empty-maps {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 40px 20px;
+          text-align: center;
+          color: rgba(0, 0, 0, 0.54);
+
+          mat-icon {
+            font-size: 56px;
+            width: 56px;
+            height: 56px;
+            opacity: 0.4;
+            margin-bottom: 16px;
+          }
+
+          p {
+            margin: 4px 0;
+
+            &:first-of-type {
+              font-weight: 500;
+              color: rgba(0, 0, 0, 0.7);
+            }
+
+            &:last-of-type {
+              font-size: 13px;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  .map-info {
+    padding: 12px 16px;
+    background-color: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+    mat-chip-set {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+
+      mat-chip {
+        mat-icon {
+          font-size: 18px;
+          width: 18px;
+          height: 18px;
+        }
+      }
+    }
+  }
+
+  .hex-grid {
+    flex: 1;
+    min-height: 600px;
+    border: 2px solid rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    background-color: #f0ebe3;
+    background-image:
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    overflow: auto;
+    position: relative;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.1);
+
+    // Empty state
+    &:empty::after,
+    &:not(:has(.hex-wrapper))::after {
+      content: 'Create a new map or generate a world to get started';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: rgba(0, 0, 0, 0.38);
+      font-size: 16px;
+      text-align: center;
+      padding: 40px;
+      max-width: 300px;
+      line-height: 1.5;
+    }
+  }
+
+  .text-view {
+    flex: 1;
+    min-height: 600px;
+    overflow: auto;
+
+    mat-card {
+      height: 100%;
+      border-radius: 8px;
+
+      mat-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: rgba(0, 0, 0, 0.03);
+        padding: 12px 16px;
+        border-radius: 8px 8px 0 0;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+
+        mat-card-title {
+          margin: 0;
+          font-weight: 600;
+        }
+
+        mat-card-subtitle {
+          display: flex;
+          gap: 4px;
+          margin: 0;
+        }
+      }
+
+      mat-card-content {
+        padding: 0;
+        height: calc(100% - 64px);
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+
+        .campaign-map-text {
+          margin: 0;
+          padding: 20px;
+          font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+          font-size: 13px;
+          line-height: 1.6;
+          background-color: #f8f9fa;
+          color: #333;
+          white-space: pre;
+          word-wrap: break-word;
+          min-height: 500px;
+          flex: 1;
+          border: none;
+          outline: none;
+          resize: vertical;
+          width: 100%;
+          box-sizing: border-box;
+          tab-size: 2;
+        }
+
+        .text-view-actions {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+          padding: 12px 16px;
+          background-color: rgba(0, 0, 0, 0.03);
+          border-top: 1px solid rgba(0, 0, 0, 0.08);
+
+          .text-view-status {
+            margin-left: 12px;
+            font-size: 13px;
+            color: rgba(0, 0, 0, 0.6);
+            font-style: italic;
+          }
+        }
+      }
+    }
+  }
+
+  .legend {
+    padding: 16px 20px;
+    background-color: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+
+    h4 {
+      margin: 0 0 14px 0;
+      color: rgba(0, 0, 0, 0.7);
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      &::before {
+        content: '🗺️';
+        font-size: 16px;
+      }
+    }
+
+    .legend-items {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        font-weight: 500;
+        color: rgba(0, 0, 0, 0.75);
+        padding: 8px 10px;
+        background: rgba(0, 0, 0, 0.02);
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        border-radius: 8px;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: rgba(0, 0, 0, 0.05);
+          transform: translateY(-1px);
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .terrain-code {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          font-weight: bold;
+          font-family: 'Consolas', monospace;
+          font-size: 13px;
+          color: #fff;
+          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+          border: 2px solid rgba(255, 255, 255, 0.3);
+
+          // Terrain-specific legend colors with distinct styling
+          &.plains {
+            background: linear-gradient(145deg, #c5e1a5 0%, #8bc34a 50%, #689f38 100%);
+            border-color: #7cb342;
+          }
+          &.forest {
+            background: linear-gradient(145deg, #81c784 0%, #4caf50 50%, #2e7d32 100%);
+            border-color: #388e3c;
+          }
+          &.mountain {
+            background: linear-gradient(145deg, #cfd8dc 0%, #90a4ae 50%, #546e7a 100%);
+            border-color: #607d8b;
+          }
+          &.hills {
+            background: linear-gradient(145deg, #d7ccc8 0%, #a1887f 50%, #6d4c41 100%);
+            border-color: #8d6e63;
+          }
+          &.desert {
+            background: linear-gradient(145deg, #ffe0b2 0%, #ffb74d 50%, #f57c00 100%);
+            border-color: #ff9800;
+          }
+          &.swamp {
+            background: linear-gradient(145deg, #a5d6a7 0%, #66bb6a 50%, #388e3c 100%);
+            border-color: #4caf50;
+            position: relative;
+            &::after {
+              content: '~';
+              position: absolute;
+              font-size: 10px;
+              bottom: 0;
+              right: 2px;
+              opacity: 0.6;
+            }
+          }
+          &.water {
+            background: linear-gradient(145deg, #81d4fa 0%, #29b6f6 50%, #0277bd 100%);
+            border-color: #03a9f4;
+          }
+          &.river {
+            background: linear-gradient(145deg, #b3e5fc 0%, #4fc3f7 50%, #0288d1 100%);
+            border-color: #29b6f6;
+          }
+          &.tundra {
+            background: linear-gradient(145deg, #ffffff 0%, #e1f5fe 50%, #b3e5fc 100%);
+            border-color: #81d4fa;
+            color: #01579b;
+            text-shadow: none;
+          }
+          &.jungle {
+            background: linear-gradient(145deg, #69f0ae 0%, #00c853 50%, #1b5e20 100%);
+            border-color: #00e676;
+          }
+          &.city {
+            background: linear-gradient(145deg, #b0bec5 0%, #78909c 50%, #37474f 100%);
+            border-color: #546e7a;
+          }
+          &.village {
+            background: linear-gradient(145deg, #efebe9 0%, #bcaaa4 50%, #795548 100%);
+            border-color: #8d6e63;
+          }
+          &.ruins {
+            background: linear-gradient(145deg, #bdbdbd 0%, #757575 50%, #424242 100%);
+            border-color: #616161;
+          }
+          &.dungeon {
+            background: linear-gradient(145deg, #b39ddb 0%, #7e57c2 50%, #4527a0 100%);
+            border-color: #673ab7;
+          }
+          &.special {
+            background: linear-gradient(145deg, #f8bbd9 0%, #f06292 50%, #c2185b 100%);
+            border-color: #e91e63;
+          }
+          &.road {
+            background: linear-gradient(145deg, #e0e0e0 0%, #9e9e9e 50%, #616161 100%);
+            border-color: #757575;
+          }
+        }
+      }
+    }
+  }
+
+  .hex-wrapper {
+    position: absolute;
+    pointer-events: none;
+
+    // Hex border effect using a pseudo-element slightly larger than the hex
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      background: rgba(0, 0, 0, 0.3);
+      clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .hex-tile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: auto;
+      // Using clip-path for hex shape - set via JS
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+
+      // Inner highlight effect
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 4px;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, transparent 50%);
+        clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+        pointer-events: none;
+      }
+
+      &:hover {
+        transform: scale(1.08);
+        filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.3));
+        z-index: 100;
+      }
+
+      &.edit-mode {
+        &::after {
+          content: '✏️';
+          position: absolute;
+          top: -8px;
+          right: -8px;
+          font-size: 14px;
+          background: #fff;
+          border-radius: 50%;
+          padding: 2px;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        &:hover {
+          outline: 3px solid #2196f3;
+          outline-offset: 2px;
+        }
+      }
+
+      &.selected {
+        outline: 4px solid #2196f3;
+        outline-offset: 2px;
+        box-shadow:
+          0 0 0 8px rgba(33, 150, 243, 0.15),
+          0 12px 24px rgba(0, 0, 0, 0.2);
+      }
+
+      .hex-name {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 90%;
+        text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        z-index: 5;
+        font-size: 11px;
+        font-weight: 700;
+        color: #fff;
+        text-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.8),
+          0 0 8px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+        letter-spacing: 0.3px;
+      }
+
+      .hex-terrain {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        background: rgba(0, 0, 0, 0.7);
+        color: #fff;
+        padding: 2px 5px;
+        border-radius: 3px;
+        font-size: 8px;
+        font-weight: bold;
+        font-family: 'Consolas', monospace;
+        z-index: 5;
+        pointer-events: none;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      }
+
+      .edit-button {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        z-index: 10;
+        cursor: pointer;
+        background: #fff;
+        border: none;
+        padding: 4px;
+        border-radius: 4px;
+        font-size: 14px;
+        line-height: 1;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+
+        &:hover {
+          background: #2196f3;
+          color: #fff;
+          transform: scale(1.1);
+        }
+      }
+
+      &:hover .edit-button {
+        opacity: 1;
+      }
+
+      .hex-coords {
+        position: absolute;
+        bottom: 2px;
+        right: 3px;
+        font-size: 7px;
+        color: rgba(255, 255, 255, 0.8);
+        font-family: 'Consolas', monospace;
+        pointer-events: none;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        background: rgba(0, 0, 0, 0.3);
+        padding: 1px 3px;
+        border-radius: 2px;
+      }
+
+      // Terrain icon overlays
+      .hex-icon {
+        position: absolute;
+        bottom: 4px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 16px;
+        opacity: 0.7;
+        pointer-events: none;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+      }
+
+      // POI marker
+      .hex-poi-marker {
+        position: absolute;
+        top: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 12px;
+        height: 12px;
+        background: #ffc107;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        z-index: 10;
+      }
+
+      // Danger indicator
+      .hex-danger-indicator {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        font-size: 12px;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+      }
+    }
+
+    // Navigation arrows - more stylized
+    .hex-arrow {
+      position: absolute;
+      cursor: pointer;
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(145deg, #ffffff 0%, #e0e0e0 100%);
+      color: #333;
+      border: 2px solid rgba(0, 0, 0, 0.15);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: auto;
+      box-shadow:
+        0 4px 8px rgba(0, 0, 0, 0.15),
+        0 2px 4px rgba(0, 0, 0, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      font-size: 18px;
+      font-weight: bold;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 3px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+      }
+
+      &:hover {
+        background: linear-gradient(145deg, #2196f3 0%, #1976d2 100%);
+        color: #fff;
+        transform: scale(1.15);
+        box-shadow:
+          0 8px 16px rgba(33, 150, 243, 0.35),
+          0 4px 8px rgba(0, 0, 0, 0.15);
+        border-color: #1976d2;
+      }
+
+      &:active {
+        transform: scale(0.95);
+        box-shadow:
+          0 2px 4px rgba(33, 150, 243, 0.3),
+          0 1px 2px rgba(0, 0, 0, 0.1);
+      }
+
+      // Direction indicators
+      &.arrow-north::after { content: '↑'; }
+      &.arrow-south::after { content: '↓'; }
+      &.arrow-east::after { content: '→'; }
+      &.arrow-west::after { content: '←'; }
+      &.arrow-ne::after { content: '↗'; }
+      &.arrow-nw::after { content: '↖'; }
+      &.arrow-se::after { content: '↘'; }
+      &.arrow-sw::after { content: '↙'; }
+    }
+  }
+}
+
+// ============================================
+// TERRAIN-SPECIFIC HEX TILE COLORS & TEXTURES
+// ============================================
+// Note: Base background colors are set via JS using clip-path
+// These styles add gradients and icons as overlays
+
+.hex-tile {
+  // Plains & Grassland - Bright green with grass texture
+  &.terrain-plains,
+  &.terrain-grassland {
+    background: linear-gradient(145deg, #c5e1a5 0%, #aed581 30%, #8bc34a 60%, #7cb342 100%) !important;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M5 5 L7 2 L9 5 M11 8 L13 5 L15 8' stroke='%23689f38' stroke-width='1' fill='none' opacity='0.3'/%3E%3C/svg%3E");
+      clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+      pointer-events: none;
+    }
+  }
+
+  // Forest & Woods - Deep green with tree pattern
+  &.terrain-forest,
+  &.terrain-woods {
+    background: linear-gradient(145deg, #81c784 0%, #66bb6a 25%, #4caf50 50%, #388e3c 75%, #2e7d32 100%) !important;
+
+    &::after {
+      content: '🌲';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+  }
+
+  // Mountain & Mountains - Rocky with snow caps
+  &.terrain-mountain,
+  &.terrain-mountains {
+    background: linear-gradient(180deg, #eceff1 0%, #cfd8dc 15%, #b0bec5 30%, #90a4ae 50%, #78909c 70%, #607d8b 85%, #546e7a 100%) !important;
+
+    &::after {
+      content: '⛰️';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+  }
+
+  // Hills - Rolling brown-green
+  &.terrain-hills,
+  &.terrain-hill {
+    background: linear-gradient(145deg, #d7ccc8 0%, #bcaaa4 25%, #a1887f 50%, #8d6e63 75%, #795548 100%) !important;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 30% at 30% 60%, rgba(255,255,255,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse 50% 25% at 70% 50%, rgba(255,255,255,0.1) 0%, transparent 50%);
+      clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+      pointer-events: none;
+    }
+  }
+
+  // Desert - Sandy with dune pattern
+  &.terrain-desert {
+    background: linear-gradient(145deg, #fff3e0 0%, #ffe0b2 20%, #ffcc80 40%, #ffb74d 60%, #ffa726 80%, #ff9800 100%) !important;
+
+    &::after {
+      content: '🏜️';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+  }
+
+  // Swamp & Marsh - Murky with ripples
+  &.terrain-swamp,
+  &.terrain-marsh {
+    background: linear-gradient(145deg, #c5e1a5 0%, #aed581 20%, #8bc34a 40%, #7cb342 60%, #689f38 80%, #558b2f 100%) !important;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 4px,
+          rgba(0, 77, 64, 0.15) 4px,
+          rgba(0, 77, 64, 0.15) 6px
+        );
+      clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+      pointer-events: none;
+    }
+  }
+
+  // Water, Ocean & Sea - Deep blue with waves
+  &.terrain-water,
+  &.terrain-ocean,
+  &.terrain-sea {
+    background: linear-gradient(180deg, #81d4fa 0%, #4fc3f7 20%, #29b6f6 40%, #03a9f4 60%, #0288d1 80%, #0277bd 100%) !important;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='40' height='12' viewBox='0 0 40 12' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 6 Q5 2, 10 6 T20 6 T30 6 T40 6' stroke='%23ffffff' stroke-width='1.5' fill='none' opacity='0.25'/%3E%3C/svg%3E");
+      background-size: 40px 12px;
+      animation: waveMove 3s linear infinite;
+      clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+      pointer-events: none;
+    }
+  }
+
+  // River - Flowing water
+  &.terrain-river {
+    background: linear-gradient(90deg, #b3e5fc 0%, #81d4fa 25%, #4fc3f7 50%, #81d4fa 75%, #b3e5fc 100%) !important;
+
+    &::after {
+      content: '〰️';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 18px;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+  }
+
+  // Tundra & Ice - Icy white-blue
+  &.terrain-tundra,
+  &.terrain-ice {
+    background: linear-gradient(145deg, #ffffff 0%, #e3f2fd 20%, #bbdefb 40%, #90caf9 60%, #64b5f6 80%, #42a5f5 100%) !important;
+
+    &::after {
+      content: '❄️';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .hex-name {
+      color: #0d47a1;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+    }
+  }
+
+  // Jungle - Dense tropical
+  &.terrain-jungle {
+    background: linear-gradient(145deg, #a5d6a7 0%, #81c784 20%, #66bb6a 40%, #4caf50 60%, #43a047 80%, #388e3c 100%) !important;
+
+    &::after {
+      content: '🌴';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+  }
+
+  // City - Urban structured
+  &.terrain-city {
+    background: linear-gradient(145deg, #cfd8dc 0%, #b0bec5 25%, #90a4ae 50%, #78909c 75%, #607d8b 100%) !important;
+
+    &::after {
+      content: '🏰';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+  }
+
+  // Town - Smaller settlement
+  &.terrain-town {
+    background: linear-gradient(145deg, #d7ccc8 0%, #bcaaa4 30%, #a1887f 60%, #8d6e63 100%) !important;
+
+    &::after {
+      content: '🏘️';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+  }
+
+  // Village & Settlement - Rustic
+  &.terrain-village,
+  &.terrain-settlement {
+    background: linear-gradient(145deg, #efebe9 0%, #d7ccc8 30%, #bcaaa4 60%, #a1887f 100%) !important;
+
+    &::after {
+      content: '🏠';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+  }
+
+  // Ruins - Crumbling ancient
+  &.terrain-ruins,
+  &.terrain-ruin {
+    background: linear-gradient(145deg, #bdbdbd 0%, #9e9e9e 30%, #757575 60%, #616161 100%) !important;
+
+    &::after {
+      content: '🏚️';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+  }
+
+  // Dungeon - Dark mysterious
+  &.terrain-dungeon {
+    background: linear-gradient(145deg, #ce93d8 0%, #ba68c8 20%, #ab47bc 40%, #9c27b0 60%, #8e24aa 80%, #7b1fa2 100%) !important;
+
+    &::after {
+      content: '⚔️';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+  }
+
+  // Special & POI - Magical glow
+  &.terrain-special,
+  &.terrain-poi {
+    background: linear-gradient(145deg, #f8bbd9 0%, #f48fb1 25%, #f06292 50%, #ec407a 75%, #e91e63 100%) !important;
+    animation: specialGlow 2s ease-in-out infinite;
+
+    &::after {
+      content: '✨';
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+  }
+
+  // Road & Path - Traveled way
+  &.terrain-road,
+  &.terrain-path {
+    background: linear-gradient(90deg, #d7ccc8 0%, #bcaaa4 20%, #a1887f 50%, #bcaaa4 80%, #d7ccc8 100%) !important;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 15%;
+      right: 15%;
+      height: 4px;
+      background: rgba(121, 85, 72, 0.4);
+      border-radius: 2px;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+  }
+
+  // Unknown - Foggy mystery
+  &.terrain-unknown {
+    background: linear-gradient(145deg, #fafafa 0%, #f5f5f5 30%, #eeeeee 60%, #e0e0e0 100%) !important;
+
+    &::after {
+      content: '❓';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 18px;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+  }
+}
+
+// Animations
+@keyframes waveMove {
+  0% { background-position-x: 0; }
+  100% { background-position-x: 40px; }
+}
+
+@keyframes specialGlow {
+  0%, 100% {
+    box-shadow:
+      0 3px 6px rgba(0, 0, 0, 0.16),
+      0 0 10px rgba(233, 30, 99, 0.3);
+  }
+  50% {
+    box-shadow:
+      0 3px 6px rgba(0, 0, 0, 0.16),
+      0 0 20px rgba(233, 30, 99, 0.5);
+  }
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  .hex-grid-container {
+    gap: 12px;
+
+    .controls {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 12px;
+
+      .control-group {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .format-controls {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+
+        mat-button-toggle-group {
+          margin-right: 0;
+        }
+      }
+    }
+
+    .saved-maps-panel {
+      left: 8px;
+      right: 8px;
+      max-width: none;
+    }
+
+    .hex-grid {
+      min-height: 400px;
+    }
+
+    .legend {
+      .legend-items {
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      }
+    }
+
+    .text-view {
+      min-height: 400px;
+    }
+
+    .hex-wrapper {
+      .hex-tile {
+        &::after {
+          font-size: 10px !important;
+        }
+      }
+
+      .hex-arrow {
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
+      }
+    }
+  }
+}
+
+// Large screen enhancements
+@media (min-width: 1400px) {
+  .hex-grid-container {
+    .legend {
+      .legend-items {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      }
+    }
+  }
+}

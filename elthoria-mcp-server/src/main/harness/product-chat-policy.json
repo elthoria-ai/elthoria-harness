@@ -20,11 +20,7 @@
     "knowledge_search",
     "rag_search",
     "graph_search",
-    "graph_reasoning_query",
-    "computer",
-    "phone",
-    "browser",
-    "dictation"
+    "graph_reasoning_query"
   ],
   "nativeActionPolicy": "elthoria.content.v1",
   "mcpServers": ["elthoria"],
@@ -64,6 +60,164 @@
         "path": "/api/world-sim/{simulationId}/decision-workbench",
         "methods": ["GET"],
         "queryParams": ["campaignId"]
+      },
+      {
+        "path": "/api/games",
+        "methods": ["GET", "POST"]
+      },
+      {
+        "path": "/api/games/{id}",
+        "methods": ["GET", "PUT", "DELETE"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/list",
+        "methods": ["GET"],
+        "queryParams": ["gameId"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/save",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/generate-world",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/generate-world/default",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/generation-options",
+        "methods": ["GET"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/template",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/parse",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/generate-text",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/validate",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/parse-and-validate",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/grammar-info",
+        "methods": ["GET"]
+      },
+      {
+        "path": "/api/hex-campaign-maps/{id}",
+        "methods": ["GET", "DELETE"]
+      },
+      {
+        "path": "/api/hex-locations",
+        "methods": ["GET", "POST"]
+      },
+      {
+        "path": "/api/hex-locations/map",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-locations/map/update",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-locations/map/generate",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/hex-locations/map/{id}",
+        "methods": ["GET"]
+      },
+      {
+        "path": "/api/hex-locations/{hexId}",
+        "methods": ["GET", "PUT", "DELETE"]
+      },
+      {
+        "path": "/api/grid/random",
+        "methods": ["GET"],
+        "queryParams": ["width", "height", "type", "algorithm", "storyTheme", "generateStory", "generateQuests"]
+      },
+      {
+        "path": "/api/grid/random-ttrpg",
+        "methods": ["GET"],
+        "queryParams": ["width", "height", "title", "author", "campaign", "algorithm"]
+      },
+      {
+        "path": "/api/grid/generate",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/grid/antlr-text",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/grid/generate-from-markup",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/grid/generate-from-antlr",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/grid/validate-markup",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/grid/{gridId}",
+        "methods": ["GET", "DELETE"]
+      },
+      {
+        "path": "/api/grid/{gridId}/parse-antlr",
+        "methods": ["GET"]
+      },
+      {
+        "path": "/api/grid/{gridId}/antlr-text",
+        "methods": ["GET"]
+      },
+      {
+        "path": "/api/saved-grids",
+        "methods": ["GET"],
+        "queryParams": ["page", "size", "sort"]
+      },
+      {
+        "path": "/api/saved-grids/recent",
+        "methods": ["GET"],
+        "queryParams": ["limit"]
+      },
+      {
+        "path": "/api/saved-grids/search",
+        "methods": ["GET"],
+        "queryParams": ["name"]
+      },
+      {
+        "path": "/api/saved-grids/save/{gridId}",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/saved-grids/{id}",
+        "methods": ["GET", "PUT", "DELETE"]
+      },
+      {
+        "path": "/api/saved-grids/{id}/load",
+        "methods": ["POST"]
+      },
+      {
+        "path": "/api/saved-grids/{id}/export",
+        "methods": ["GET"]
+      },
+      {
+        "path": "/api/saved-grids/{gridId}/discovery-state",
+        "methods": ["PUT"]
       }
     ]
   },

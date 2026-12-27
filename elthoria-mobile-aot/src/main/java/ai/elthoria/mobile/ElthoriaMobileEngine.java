@@ -76,8 +76,10 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
     private final WorldLoreIntakePolicy loreIntakePolicy;
     private final CombatTacticalDecisionService combatDecisionService;
     private final MobileBoardVisionBridge boardVisionBridge;
+    private final MobilePlayWorkspaceBridge playWorkspaceBridge;
     private final Map<String, WorldSimState> loadedWorlds = new ConcurrentHashMap<>();
     private final Map<String, AtomicLong> eventSequences = new ConcurrentHashMap<>();
+    private volatile String lastActiveWorldId;
 
     public ElthoriaMobileEngine(Path dataDir) throws IOException {
         this.dataDir = dataDir.toAbsolutePath().normalize();
@@ -102,6 +104,7 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
         this.loreIntakePolicy = new WorldLoreIntakePolicy(compiler, validator, manualEditor, reconciliationPolicy);
         this.combatDecisionService = new CombatTacticalDecisionService();
         this.boardVisionBridge = new MobileBoardVisionBridge(this.dataDir, MAPPER);
+        this.playWorkspaceBridge = new MobilePlayWorkspaceBridge(this.dataDir, MAPPER);
     }
 
     /** Dispatch a JSON-RPC method and return a JSON envelope {@code {"ok":true,"data":...}}. */
@@ -158,15 +161,57 @@ public final class ElthoriaMobileEngine implements AutoCloseable {
             case "oracle.fate_check" -> fateCheck(params);
             case "dice.roll" -> rollDiceExpression(params);
             case "board.create" -> boardVisionBridge.createBoard(params);
+            case "board.generate" -> boardVisionBridge.generateBoard(params);
+            case "board.list" -> Map.of("boards", boardVisionBridge.listBoards());
             case "board.get", "board.state" -> boardVisionBridge.getBoard(params);
+            case "board.move_token" -> boardVisionBridge.moveToken(params);
+            case "board.toggle_fog" -> boardVisionBridge.toggleFog(params);
             case "board.calibrate" -> boardVisionBridge.calibrate(params);
             case "board.mini.register", "board.register_mini" -> boardVisionBridge.registerMini(params);
             case "board.mini.list" -> boardVisionBridge.listMinis(params);
             case "board.observe" -> boardVisionBridge.observe(params);
             case "board.commit" -> commitMobileBoard(params);
             case "board.session_log" -> boardVisionBridge.sessionLog(params);
+            case "hex_map.generate" -> playWorkspaceBridge.generateHexMap(params);
+            case "hex_map.get" -> playWorkspaceBridge.getHexMap(params);
+            case "hex_map.list" -> Map.of("maps", playWorkspaceBridge.listHexMaps());
+            case "hex_map.update_hex" -> playWorkspaceBridge.updateHex(params);
+            case "hero.upsert" -> playWorkspaceBridge.upsertHero(params);
+            case "hero.get" -> {
+                MobilePlayWorkspaceBridge.HeroState h = playWorkspaceBridge.getHero();
+                yield h != null ? h : Map.of("status", "IDLE");
+            }
+            case "hero.hp" -> playWorkspaceBridge.adjustHeroHp(params);
+            case "combat.start" -> playWorkspaceBridge.startCombat(params);
+            case "combat.next_turn" -> playWorkspaceBridge.nextTurn();
+            case "combat.end" -> playWorkspaceBridge.endCombat();
+            case "combat.status" -> playWorkspaceBridge.getCombat();
+            case "play.dashboard", "get_play_dashboard" -> playDashboard(params);
             default -> throw new IllegalArgumentException("Unknown Elthoria mobile method: " + method);
         };
+    }
+
+    private Map<String, Object> playDashboard(JsonNode params) throws IOException {
+        String worldId = textOr(params, "worldId", lastActiveWorldId);
+        if (worldId == null || worldId.isBlank()) {
+            List<String> worlds = listWorldIds();
+            if (!worlds.isEmpty()) worldId = worlds.get(0);
+        }
+        String worldName = null;
+        Integer worldWeek = null;
+        if (worldId != null && !worldId.isBlank()) {
+            try {
+                WorldSimState ws = loadWorld(worldId);
+                worldName = worldId;
+                worldWeek = ws.getWeek();
+                lastActiveWorldId = worldId;
+            } catch (Exception ignored) {
+            }
+        }
+        return playWorkspaceBridge.buildPlayDashboard(
+                worldId, worldName, worldWeek,
+                boardVisionBridge.lastActiveBoardId(),
+                boardVisionBridge.lastActiveBoardName());
     }
 
     private Map<String, Object> harnessInfo() throws IOException {

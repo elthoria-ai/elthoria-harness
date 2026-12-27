@@ -1,0 +1,3 @@
+// One losslessly moved production stylesheet owns both legacy and standalone artwork.
+// Unused editor selectors are retained for compatibility; the view imports no editor code.
+@forward 'production-styles';

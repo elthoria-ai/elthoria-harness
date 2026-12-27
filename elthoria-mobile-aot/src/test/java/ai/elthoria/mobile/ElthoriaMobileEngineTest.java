@@ -155,6 +155,59 @@ class ElthoriaMobileEngineTest {
             assertEquals(4, dice.path("data").path("rolls").size());
             assertEquals(3, dice.path("data").path("kept").size());
             assertTrue(dice.path("data").path("total").asInt() >= 5);
+
+            // Offline Play Workspace: Hex Atlas, Tactical Battlemap Generator, Hero Vitality, Combat Tracker & kompile.dashboard.v1
+            JsonNode hexMap = call(engine, "hex_map.generate",
+                    "{\"mapId\":\"sunspire-atlas\",\"title\":\"Sunspire Atlas\",\"width\":10,\"height\":8,\"seed\":99}");
+            assertTrue(hexMap.path("ok").asBoolean(), hexMap.toString());
+            assertEquals(80, hexMap.path("data").path("tiles").size());
+
+            JsonNode updatedHex = call(engine, "hex_map.update_hex",
+                    "{\"mapId\":\"sunspire-atlas\",\"q\":5,\"r\":4,\"name\":\"Iron Citadel\",\"explored\":true,\"linkedBoardId\":\"crypt-1\"}");
+            assertTrue(updatedHex.path("ok").asBoolean(), updatedHex.toString());
+            assertEquals("Iron Citadel", updatedHex.path("data").path("name").asText());
+            assertEquals("crypt-1", updatedHex.path("data").path("linkedBoardId").asText());
+
+            JsonNode genBoard = call(engine, "board.generate",
+                    "{\"boardId\":\"crypt-1\",\"biome\":\"dungeon\",\"width\":14,\"height\":10,\"seed\":7,\"fogOfWarEnabled\":true}");
+            assertTrue(genBoard.path("ok").asBoolean(), genBoard.toString());
+            assertEquals(14, genBoard.path("data").path("width").asInt());
+            assertTrue(genBoard.path("data").path("fogOfWarEnabled").asBoolean());
+            assertTrue(genBoard.path("data").path("cells").asText().contains("."));
+            assertTrue(genBoard.path("data").path("subjects").size() >= 2);
+
+            JsonNode fogOff = call(engine, "board.toggle_fog", "{\"boardId\":\"crypt-1\",\"enabled\":false}");
+            assertTrue(fogOff.path("ok").asBoolean(), fogOff.toString());
+            assertFalse(fogOff.path("data").path("fogOfWarEnabled").asBoolean());
+
+            JsonNode hero = call(engine, "hero.upsert",
+                    "{\"name\":\"Kaelen Dawnblade\",\"ancestry\":\"Elf\",\"className\":\"Ranger\",\"level\":4,\"maxHp\":34,\"currentHp\":34,\"ac\":18}");
+            assertTrue(hero.path("ok").asBoolean(), hero.toString());
+            assertEquals(34, hero.path("data").path("currentHp").asInt());
+
+            JsonNode damaged = call(engine, "hero.hp", "{\"delta\":-7}");
+            assertTrue(damaged.path("ok").asBoolean(), damaged.toString());
+            assertEquals(27, damaged.path("data").path("currentHp").asInt());
+
+            JsonNode combatStart = call(engine, "combat.start", "{\"encounterName\":\"Crypt Ambush\"}");
+            assertTrue(combatStart.path("ok").asBoolean(), combatStart.toString());
+            assertTrue(combatStart.path("data").path("active").asBoolean());
+            assertEquals(1, combatStart.path("data").path("round").asInt());
+
+            JsonNode nextTurn = call(engine, "combat.next_turn", "{}");
+            assertTrue(nextTurn.path("ok").asBoolean(), nextTurn.toString());
+            assertEquals(1, nextTurn.path("data").path("currentTurnIndex").asInt());
+
+            JsonNode dash = call(engine, "play.dashboard", "{\"worldId\":\"amber-vale\"}");
+            assertTrue(dash.path("ok").asBoolean(), dash.toString());
+            assertEquals("kompile.dashboard.v1", dash.path("data").path("schemaVersion").asText());
+            assertEquals("Kaelen Dawnblade", dash.path("data").path("character").path("name").asText());
+            assertEquals(27, dash.path("data").path("character").path("currentHp").asInt());
+            assertEquals("ACTIVE", dash.path("data").path("combat").path("status").asText());
+
+            JsonNode combatEnd = call(engine, "combat.end", "{}");
+            assertTrue(combatEnd.path("ok").asBoolean(), combatEnd.toString());
+            assertFalse(combatEnd.path("data").path("active").asBoolean());
         }
 
         // Verify disk persistence survives engine restart (mobile isolate tear-down/re-init)

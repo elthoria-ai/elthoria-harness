@@ -1,0 +1,144 @@
+/**
+ * HEX GRID STYLES
+ * 
+ * INSTRUCTIONS: Add this content to the END of grid-display.component.scss
+ */
+
+// ===== HEX GRID SUPPORT =====
+
+// Hex grid container
+.grid-wrapper.hex-grid {
+  display: block;
+  padding: 10px;
+  
+  .expanded & {
+    margin: 0 auto;
+  }
+}
+
+// Hex row layout
+.hex-row {
+  display: flex;
+  margin-left: 0;
+  
+  // Offset every other row for hex alignment
+  &.hex-row-offset {
+    margin-left: 15px; // Half of cell width for pointy-top
+    
+    &.hex-pointy {
+      margin-left: 15px;
+    }
+    
+    &.hex-flat {
+      margin-top: -8px; // Overlap for flat-top
+      margin-left: 0;
+    }
+  }
+}
+
+// Hex cell base styling
+.grid-cell.hex-cell {
+  position: relative;
+  margin: 1px;
+  border: none;
+  
+  // Pointy-top hexagon (⬢)
+  &.hex-pointy {
+    width: 30px;
+    height: 26px;
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    
+    .expanded & {
+      width: 40px;
+      height: 35px;
+    }
+  }
+  
+  // Flat-top hexagon (⬣)
+  &.hex-flat {
+    width: 35px;
+    height: 30px;
+    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+    
+    .expanded & {
+      width: 45px;
+      height: 40px;
+    }
+  }
+  
+  // Adjust hover for hex grids
+  &:hover {
+    transform: scale(1.15);
+    z-index: 5;
+  }
+  
+  // Coordinates positioning for hex
+  .coordinates {
+    font-size: 6px;
+    padding: 0 1px;
+  }
+  
+  // Marker positioning for hex
+  .marker {
+    top: -3px;
+    right: -3px;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+  }
+  
+  // Add outline for cell boundaries
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: transparent;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    clip-path: inherit;
+    pointer-events: none;
+  }
+  
+  // Selected state for hex
+  &.selected::before {
+    border: 2px solid #2196F3;
+    box-shadow: 0 0 10px rgba(33, 150, 243, 0.5);
+  }
+  
+  // Access point for hex
+  &.access-point::before {
+    border: 3px solid #FFC107;
+  }
+  
+  // Fog of war adjustments for hex
+  &.fog-of-war-hidden::after {
+    clip-path: inherit;
+  }
+}
+
+// Mobile adjustments for hex
+@media (max-width: 768px) {
+  .grid-cell.hex-cell {
+    &.hex-pointy {
+      width: 25px;
+      height: 22px;
+    }
+    
+    &.hex-flat {
+      width: 30px;
+      height: 25px;
+    }
+    
+    .coordinates {
+      font-size: 5px;
+    }
+    
+    .marker {
+      width: 14px;
+      height: 14px;
+      font-size: 9px;
+    }
+  }
+}

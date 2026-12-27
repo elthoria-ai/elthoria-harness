@@ -125,4 +125,30 @@ final class ElthoriaLocalGmEngineTests: XCTestCase {
         XCTAssertTrue(localCallRaw.contains("YES"))
         XCTAssertEqual(embedded.calls.last?.0, "dice.roll")
     }
+
+    func testVttPlayParsersAndPathfinderDistance() {
+        XCTAssertEqual(VttPlayParsers.distance5105Feet(x1: 2, y1: 2, x2: 3, y2: 3), 5)
+        XCTAssertEqual(VttPlayParsers.distance5105Feet(x1: 2, y1: 2, x2: 4, y2: 4), 15)
+        XCTAssertEqual(VttPlayParsers.distance5105Feet(x1: 2, y1: 2, x2: 5, y2: 5), 20)
+
+        let dashJson = #"{"ok":true,"data":{"schemaVersion":"kompile.dashboard.v1","status":"READY","game":{"name":"Sunspire","system":"Pathfinder 1e"},"character":{"status":"ACTIVE","name":"Kaelen","level":4,"ancestry":"Elf Ranger","currentHp":27,"maxHp":34,"ac":18},"combat":{"status":"ACTIVE","round":2,"turn":1,"combatants":3,"currentActor":"Kaelen"}}}"#
+        let dash = VttPlayParsers.parseDashboard(dashJson)
+        XCTAssertNotNil(dash)
+        XCTAssertEqual(dash?.campaignName, "Sunspire")
+        XCTAssertEqual(dash?.heroName, "Kaelen")
+        XCTAssertEqual(dash?.heroCurrentHp, 27)
+        XCTAssertEqual(dash?.combatActive, true)
+
+        let boardJson = #"{"ok":true,"data":{"boardId":"crypt-1","name":"Dungeon Battlemap","biome":"dungeon","width":4,"height":3,"cells":"####\n#..#\n####","fogOfWarEnabled":true,"revealedCells":["1,1"],"subjects":[{"id":"pc-hero","kind":"CHARACTER","name":"Aric","x":1,"y":1,"speedFeet":30}]}}"#
+        let board = VttPlayParsers.parseTacticalBoard(boardJson)
+        XCTAssertNotNil(board)
+        XCTAssertEqual(board?.width, 4)
+        XCTAssertEqual(board?.fogOfWarEnabled, true)
+        XCTAssertEqual(board?.tokens.first?.name, "Aric")
+
+        let remote = RemoteChatClient(baseURL: "http://192.168.1.10:9181", modelId: "elthoria-gm")
+        let router = ElthoriaInferenceRouter(localService: SdxLlmService(), remoteClient: remote, routeMode: .remoteServer)
+        XCTAssertTrue(router.isModelLoaded)
+        XCTAssertTrue((router.loadedModelLabel ?? "").contains("elthoria-gm"))
+    }
 }

@@ -1,0 +1,234 @@
+<div class="world-generator-dialog">
+  <h2 mat-dialog-title>Generate New World</h2>
+  
+  <mat-dialog-content>
+    <form class="generator-form" #generatorForm="ngForm">
+      <!-- Basic Settings -->
+      <mat-card class="settings-section">
+        <mat-card-title>Basic Settings</mat-card-title>
+        <mat-card-content>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>World Title</mat-label>
+            <input matInput [(ngModel)]="config.worldTitle" name="worldTitle" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Campaign Name</mat-label>
+            <input matInput [(ngModel)]="config.campaignName" name="campaignName" />
+          </mat-form-field>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Width (hexes)</mat-label>
+              <input matInput type="number" [(ngModel)]="config.width" name="width" min="10" max="100" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Height (hexes)</mat-label>
+              <input matInput type="number" [(ngModel)]="config.height" name="height" min="10" max="100" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Hex Scale (miles)</mat-label>
+              <input matInput type="number" [(ngModel)]="config.hexScale" name="hexScale" min="1" max="100" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="flex-2">
+              <mat-label>Random Seed</mat-label>
+              <input matInput type="number" [(ngModel)]="config.seed" name="seed" />
+            </mat-form-field>
+            <button mat-raised-button color="accent" type="button" (click)="randomizeSeed()">
+              <mat-icon>shuffle</mat-icon> Randomize
+            </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- World Theme -->
+      <mat-card class="settings-section">
+        <mat-card-title>World Theme & Density</mat-card-title>
+        <mat-card-content>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Theme</mat-label>
+            <mat-select [(ngModel)]="config.theme" name="theme">
+              <mat-option *ngFor="let theme of options.themes" [value]="theme.value">
+                {{theme.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Civilization Density</mat-label>
+              <mat-select [(ngModel)]="config.civilizationDensity" name="civilizationDensity">
+                <mat-option *ngFor="let density of options.civilizationDensities" [value]="density.value">
+                  {{density.label}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Magic Level</mat-label>
+              <mat-select [(ngModel)]="config.magicLevel" name="magicLevel">
+                <mat-option *ngFor="let level of options.magicLevels" [value]="level.value">
+                  {{level.label}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Danger Level</mat-label>
+              <mat-select [(ngModel)]="config.dangerLevel" name="dangerLevel">
+                <mat-option *ngFor="let level of options.dangerLevels" [value]="level.value">
+                  {{level.label}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Advanced Settings (Collapsible) -->
+      <mat-expansion-panel [(expanded)]="advanced" class="settings-section">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            Advanced Settings
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+
+        <!-- Terrain Parameters -->
+        <div class="advanced-section">
+          <h4>Terrain Parameters</h4>
+          <div class="slider-group">
+            <label>Terrain Roughness: {{config.terrainRoughness | number:'1.2-2'}}</label>
+            <mat-slider min="0" max="1" step="0.05">
+              <input matSliderThumb [value]="config.terrainRoughness" (input)="config.terrainRoughness = $any($event.target).value">
+            </mat-slider>
+            <small>Higher values create more mountains</small>
+          </div>
+
+          <div class="slider-group">
+            <label>Moisture Level: {{config.moistureLevel | number:'1.2-2'}}</label>
+            <mat-slider min="0" max="1" step="0.05">
+              <input matSliderThumb [value]="config.moistureLevel" (input)="config.moistureLevel = $any($event.target).value">
+            </mat-slider>
+            <small>Higher values create more water and forests</small>
+          </div>
+
+          <div class="slider-group">
+            <label>Temperature Variation: {{config.temperatureVariation | number:'1.2-2'}}</label>
+            <mat-slider min="0" max="1" step="0.05">
+              <input matSliderThumb [value]="config.temperatureVariation" (input)="config.temperatureVariation = $any($event.target).value">
+            </mat-slider>
+            <small>Higher values create more climate diversity</small>
+          </div>
+        </div>
+
+        <!-- Settlement Parameters -->
+        <div class="advanced-section">
+          <h4>Settlements</h4>
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Min Cities</mat-label>
+              <input matInput type="number" [(ngModel)]="config.minCities" name="minCities" min="1" max="20" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Max Cities</mat-label>
+              <input matInput type="number" [(ngModel)]="config.maxCities" name="maxCities" min="1" max="20" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Min Villages</mat-label>
+              <input matInput type="number" [(ngModel)]="config.minVillages" name="minVillages" min="0" max="50" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Max Villages</mat-label>
+              <input matInput type="number" [(ngModel)]="config.maxVillages" name="maxVillages" min="0" max="50" />
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- Faction Parameters -->
+        <div class="advanced-section">
+          <h4>Factions</h4>
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Min Factions</mat-label>
+              <input matInput type="number" [(ngModel)]="config.minFactions" name="minFactions" min="1" max="10" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Max Factions</mat-label>
+              <input matInput type="number" [(ngModel)]="config.maxFactions" name="maxFactions" min="1" max="10" />
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- Feature Density -->
+        <div class="advanced-section">
+          <h4>Feature Density</h4>
+          <div class="slider-group">
+            <label>POI Density: {{(config.poiDensity || 0) * 100 | number:'1.0-0'}}%</label>
+            <mat-slider min="0" max="0.5" step="0.01">
+              <input matSliderThumb [value]="config.poiDensity" (input)="config.poiDensity = $any($event.target).value">
+            </mat-slider>
+          </div>
+
+          <div class="slider-group">
+            <label>Ruin Density: {{(config.ruinDensity || 0) * 100 | number:'1.0-0'}}%</label>
+            <mat-slider min="0" max="0.2" step="0.01">
+              <input matSliderThumb [value]="config.ruinDensity" (input)="config.ruinDensity = $any($event.target).value">
+            </mat-slider>
+          </div>
+
+          <div class="slider-group">
+            <label>Dungeon Density: {{(config.dungeonDensity || 0) * 100 | number:'1.0-0'}}%</label>
+            <mat-slider min="0" max="0.1" step="0.01">
+              <input matSliderThumb [value]="config.dungeonDensity" (input)="config.dungeonDensity = $any($event.target).value">
+            </mat-slider>
+          </div>
+        </div>
+
+        <!-- Calendar Settings -->
+        <div class="advanced-section">
+          <h4>Calendar</h4>
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Current Season</mat-label>
+              <mat-select [(ngModel)]="config.currentSeason" name="currentSeason">
+                <mat-option value="spring">Spring</mat-option>
+                <mat-option value="summer">Summer</mat-option>
+                <mat-option value="autumn">Autumn</mat-option>
+                <mat-option value="winter">Winter</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="flex-2">
+              <mat-label>Current Date</mat-label>
+              <input matInput [(ngModel)]="config.currentDate" name="currentDate" />
+            </mat-form-field>
+          </div>
+        </div>
+      </mat-expansion-panel>
+    </form>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button (click)="cancel()" [disabled]="generating">Cancel</button>
+    <button mat-raised-button color="primary" (click)="generateDefaultWorld()" [disabled]="generating">
+      <mat-icon>flash_on</mat-icon> Quick Generate
+    </button>
+    <button mat-raised-button color="accent" (click)="generateWorld()" [disabled]="generating">
+      <mat-icon>public</mat-icon> Generate World
+    </button>
+  </mat-dialog-actions>
+
+  <!-- Progress Indicator -->
+  <mat-progress-bar *ngIf="generating" mode="indeterminate" class="generation-progress"></mat-progress-bar>
+</div>

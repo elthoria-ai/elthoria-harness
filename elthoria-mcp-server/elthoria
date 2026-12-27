@@ -119,7 +119,7 @@ Commands:
   exec PROMPT...     Run one non-interactive GM turn through the $ELTHORIA_ENGINE_NAME chat.
   crawl [ARGS...]    Crawl the managed local source folder.
   knowledge [CMD]    Manage workspace knowledge (paths | markdown [ARGS...]).
-  models [CMD]       Inspect, swap, or install local model slots (status | install | select).
+  models [CMD]       Manage local models (status | list | search | download | start | stop | use | install | select | config | diagnostics | adapters | peers | workflows).
   project [ARGS...]  Run a project command against the shared workspace.
   server [ARGS...]   Run the full Elthoria MCP server (stdio or SSE).
   doctor             Verify the engine, harness templates, and server artifacts.
@@ -132,6 +132,11 @@ Examples:
   elthoria knowledge paths
   elthoria crawl --pipeline-id standard-text
   elthoria chat --model gpt-5.2-codex
+  elthoria chat --local-model Qwen/Qwen2.5-7B-Instruct-GGUF
+  elthoria models search qwen2.5
+  elthoria models download Qwen/Qwen2.5-7B-Instruct-GGUF --quant Q4_K_M
+  elthoria models start Qwen/Qwen2.5-7B-Instruct-GGUF
+  elthoria models use Qwen/Qwen2.5-7B-Instruct-GGUF
   elthoria web --web-port 9181 --open-browser
   elthoria harness --web-port 9182 --open-browser
   elthoria source ingest obsidian --local --path ~/Documents/MyCampaignVault
@@ -218,7 +223,7 @@ require_exec_prompt() {
                 [ "$#" -ge 2 ] && [ -n "$2" ] && return 0
                 break
                 ;;
-            --agent|--model|--thinking|--effort|--provider|--auth|--base-url|--timeout|--session-id|--url|--port|-p|--startup-timeout|--output-format|--output-last-message|--auto-compact-threshold|--compaction-reserve-tokens|--context-window-tokens|--max-output-tokens|--judge-model|--judge-provider|--max-reprompts|--rule-file|--rules|--resume|-r)
+            --agent|--model|--local-model|--thinking|--effort|--provider|--auth|--base-url|--timeout|--session-id|--url|--port|-p|--startup-timeout|--output-format|--output-last-message|--auto-compact-threshold|--compaction-reserve-tokens|--context-window-tokens|--max-output-tokens|--judge-model|--judge-provider|--max-reprompts|--rule-file|--rules|--resume|-r)
                 if [ "$#" -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
                     echo "error: $argument requires a value" >&2
                     return 2
@@ -795,6 +800,7 @@ run_acp() {
 
 run_chat() {
     local kompile argument
+    local -a chat_args=()
     reject_chat_identity_options "$@"
     for argument in "$@"; do
         if [ "$argument" = "--web" ]; then
@@ -802,12 +808,41 @@ run_chat() {
             return
         fi
     done
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --local)
+                chat_args+=(--provider kompile-local)
+                shift
+                ;;
+            --local-model)
+                if [ "$#" -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then
+                    echo "error: --local-model requires a model id" >&2
+                    return 2
+                fi
+                chat_args+=(--provider kompile-local --model "$2")
+                shift 2
+                ;;
+            --local-model=*)
+                local local_model_id="${1#*=}"
+                if [ -z "$local_model_id" ]; then
+                    echo "error: --local-model requires a model id" >&2
+                    return 2
+                fi
+                chat_args+=(--provider kompile-local --model "$local_model_id")
+                shift
+                ;;
+            *)
+                chat_args+=("$1")
+                shift
+                ;;
+        esac
+    done
     kompile="$(find_kompile)"
     prepare_harness "$kompile"
     exec "$kompile" chat \
         --working-dir "$ELTHORIA_HARNESS_DIR" \
         --role elthoria-gm \
-        "$@"
+        "${chat_args[@]}"
 }
 
 run_harness() {
@@ -913,6 +948,61 @@ seed_model_presets() {
     fi
 }
 
+set_workspace_local_model() {
+    local target="${1:-}"
+    if [ -z "$target" ]; then
+        echo "error: usage: elthoria models use <model-id|active-provider>" >&2
+        return 2
+    fi
+    mkdir -p "$ELTHORIA_WORKSPACE/.kompile"
+    python3 - "$ELTHORIA_WORKSPACE/.kompile/chat-config.json" "$target" <<'PY'
+import json, os, sys, tempfile
+
+path = sys.argv[1]
+target = sys.argv[2].strip()
+data = {}
+if os.path.isfile(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            loaded = json.load(fh)
+        if isinstance(loaded, dict):
+            data = loaded
+    except Exception:
+        data = {}
+
+if target in ("active-provider", "default", "cloud", "none"):
+    data.pop("managedBySpin", None)
+    if data.get("provider") == "kompile-local":
+        data.pop("provider", None)
+        data.pop("model", None)
+    status = "Cleared workspace local-model pin; Elthoria now uses the active global provider."
+else:
+    data["provider"] = "kompile-local"
+    data["model"] = target
+    data["baseUrl"] = None
+    data["authenticationMethod"] = "native"
+    data["chatMode"] = "standard"
+    data["managedBySpin"] = True
+    data.setdefault("autoCompactEnabled", True)
+    data.setdefault("autoCompactThreshold", 0.85)
+    data.setdefault("defaultMemory", True)
+    status = f"Selected local model '{target}' (provider=kompile-local) for Elthoria workspace."
+
+directory = os.path.dirname(path)
+os.makedirs(directory, exist_ok=True)
+fd, tmp = tempfile.mkstemp(prefix=".chat-config.", dir=directory)
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as out:
+        json.dump(data, out, indent=2)
+        out.write("\n")
+    os.replace(tmp, path)
+finally:
+    if os.path.exists(tmp):
+        os.unlink(tmp)
+print(status)
+PY
+}
+
 run_models() {
     local sub="${1:-status}"
     if [ "$#" -gt 0 ]; then
@@ -920,18 +1010,39 @@ run_models() {
     fi
     if [ "$sub" = "-h" ] || [ "$sub" = "--help" ] || [ "$sub" = "help" ]; then
         cat <<MODELS_USAGE
-Usage: elthoria models [status|install|select] [OPTIONS]
+Usage: elthoria models <subcommand> [OPTIONS]
 
-Delegates to the $ELTHORIA_ENGINE_NAME unified local model bootstrap (shared cache
+Delegates to the $ELTHORIA_ENGINE_NAME unified local model runtime (shared cache
 by default so models are never duplicated across workspaces; pass --scope workspace
 for isolation).
 
-Subcommands:
-  status [--json]                          Show local-runtime & per-slot readiness
-  install [--slot NAME] [--all] [--dry-run] [--scope shared|workspace] [--no-convert]
-                                           Download & prepare declared local models
+Workspace Slot Subcommands:
+  status | presets | slots [--json]        Show workspace model-slot presets & readiness
+  install | bootstrap [--slot NAME] [--all] [--dry-run] [--scope shared|workspace]
+                                           Download & prepare declared workspace slot models
   select <slot> <owner/model|active-provider|none>
                                            Swap any flexible slot (persists in model-selections.json)
+  use <model-id|active-provider>           Pin a local model (kompile-local) for Elthoria CLI & Web chat
+
+Local Runtime & Serving Subcommands (Kompile local-models):
+  runtime-status                           Show local-runtime binary, GPU/device & running servers
+  list                                     List downloaded/cached local GGUF & SameDiff models
+  search <query> [--limit N] [--no-gguf-only]
+                                           Search HuggingFace for local GGUF/SameDiff models
+  inspect <owner/repo> [--revision REV]    Inspect files & quantizations in a HuggingFace repo
+  download <owner/repo> [--quant Q4_K_M]   Download a local model into the shared cache
+  register <model-id> <path>               Register an existing local .sdz / .gguf artifact
+  start <model-id> [--port N] [--via-staging]
+                                           Start a local inference server for a model
+  stop [model-id]                          Stop a running local model server (or all)
+  restart [model-id]                       Restart local model server(s)
+  remove <model-id>                        Remove a local model from cache
+  config [model-id] [OPTIONS]              Inspect or tune KV cache, prefill, streams & quantization
+  diagnostics [OPTIONS]                    Inspect or toggle local runtime DSP/GPU diagnostics
+  adapters [OPTIONS]                       Manage runtime PEFT/LoRA adapters
+  peers [peer-name]                        Discover local models hosted on paired Kompile peers
+  workflows | finetune | abliterate | align | distill | peft-create | peft-merge | optimize | pretrain | evaluate | jobs | job | cancel-job
+                                           Run post-training & model workflow commands
 MODELS_USAGE
         return 0
     fi
@@ -948,8 +1059,17 @@ MODELS_USAGE
         select)
             exec "$kompile" local-models select "$@" --workspace "$ELTHORIA_WORKSPACE"
             ;;
+        use)
+            set_workspace_local_model "$@"
+            ;;
+        runtime-status)
+            exec "$kompile" local-models status "$@"
+            ;;
+        list|search|inspect|download|register|start|stop|restart|remove|config|diagnostics|adapters|peers|workflows|finetune|abliterate|align|distill|peft-create|peft-merge|optimize|pretrain|evaluate|jobs|job|cancel-job)
+            exec "$kompile" local-models "$sub" "$@"
+            ;;
         *)
-            echo "error: unknown models subcommand '$sub' (expected: status, install, select)" >&2
+            echo "error: unknown models subcommand '$sub' (run 'elthoria models --help' for all subcommands)" >&2
             return 2
             ;;
     esac

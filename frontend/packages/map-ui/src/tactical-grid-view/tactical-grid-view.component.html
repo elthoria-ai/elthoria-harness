@@ -1,0 +1,75 @@
+<!-- Production GridDisplayComponent board (601–754), without editor/inspector chrome. -->
+<p role="alert" *ngIf="error">{{ error }}</p>
+<ng-container *ngIf="model as v">
+  <div class="grid-container" [class.has-background-image]="v.backgroundImageUrl">
+    <div class="grid-wrapper controlled-grid" [ngStyle]="v.getGridWrapperStyle()" [class.hex-grid]="v.isHexGrid" [class.hex-pointy]="v.gridType === 'hex-pointy'" [class.hex-flat]="v.gridType === 'hex-flat'" [class.no-grid-lines]="!v.showGridLines">
+      <div class="grid-row" [class.hex-row]="v.isHexGrid" *ngFor="let row of v.rows; let y = index">
+        <div *ngFor="let cell of row; let x = index"
+             [class]="v.getGridCellClasses(x, y)" [ngStyle]="v.getFogOfWarStyle(x, y)"
+             [class.marker-drop-zone]="isValidMarkerDropZone(x, y)" [class.marker-invalid-drop]="isInvalidMarkerDropZone(x, y)"
+             [class.floor]="cell === '.'" [class.wall]="cell === '#'" [class.water]="cell === '~'" [class.rubble]="cell === '^'" [class.door]="cell === '+'" [class.secret-door]="cell === '/'"
+             [class.trap-revealed]="v.hasTrap(x, y) && v.isTrapRevealed(x, y)" [class.trap-hidden]="v.hasTrap(x, y) && !v.isTrapRevealed(x, y)"
+             [class.secret-revealed]="v.hasSecret(x, y) && v.isSecretRevealed(x, y)" [class.secret-hidden]="v.hasSecret(x, y) && !v.isSecretRevealed(x, y)"
+             [class.grass]="cell === '&quot;' || v.getTerrainClass(x, y) === 'grass'"
+             [class.dense-grass]="cell === '%' || v.getTerrainClass(x, y) === 'dense-grass'"
+             [class.dense-vegetation]="v.getTerrainClass(x, y) === 'dense-vegetation'"
+             [class.deep-water]="cell === 'W' || v.getTerrainClass(x, y) === 'deep-water'"
+             [class.ice]="v.getTerrainClass(x, y) === 'ice'" [class.sand]="v.getTerrainClass(x, y) === 'sand'"
+             [class.mud]="v.getTerrainClass(x, y) === 'mud'" [class.snow]="v.getTerrainClass(x, y) === 'snow'"
+             [class.lava]="v.getTerrainClass(x, y) === 'lava'" [class.obsidian]="v.getTerrainClass(x, y) === 'obsidian'"
+             [class.marble]="cell === 'm' || v.getTerrainClass(x, y) === 'marble'" [class.wooden]="v.getTerrainClass(x, y) === 'wooden'"
+             [class.carpet]="v.getTerrainClass(x, y) === 'carpet'" [class.quicksand]="cell === 'q' || v.getTerrainClass(x, y) === 'quicksand'"
+             [class.magical]="v.getTerrainClass(x, y) === 'magical'" [class.blessed]="v.getTerrainClass(x, y) === 'blessed'" [class.cursed]="v.getTerrainClass(x, y) === 'cursed'"
+             [class.bush]="cell === 'b'" [class.fallen-tree]="cell === 'f'" [class.tree]="cell === 'T' && !v.hasTrap(x, y)"
+             [class.dune]="cell === 'd'" [class.cactus]="cell === 'c'" [class.reed]="cell === 'r'"
+             [class.swamp-water]="v.getTerrainClass(x, y) === 'swamp-water'" [class.stalagmite]="cell === 'A'" [class.crystal-formation]="cell === '*'"
+             [class.steam-vent]="cell === 'v'" [class.frozen-water]="cell === '='" [class.thin-ice]="cell === '-'" [class.mosquito-swarm]="cell === 'z'"
+             [class.standing-stone]="cell === 'I'" [class.seaweed]="cell === 'w'" [class.market-stall]="cell === 'S'"
+             [class.fountain]="v.getTerrainClass(x, y) === 'fountain'" [class.tide-pool]="v.getTerrainClass(x, y) === 'tide-pool'" [class.coral]="v.getTerrainClass(x, y) === 'coral'"
+             [class.wildflowers]="v.getTerrainClass(x, y) === 'wildflowers'" [class.animal-burrow]="cell === 'o'" [class.creek]="v.getTerrainClass(x, y) === 'creek'"
+             [class.void-floor]="v.getTerrainClass(x, y) === 'void-floor'" [class.energy-stream]="v.getTerrainClass(x, y) === 'energy-stream'" [class.portal-residue]="v.getTerrainClass(x, y) === 'portal-residue'"
+             [class.astral-mist]="cell === 'a'" [class.crystallized-chaos]="cell === 'X'" [class.chasm-terrain]="cell === 'V'"
+             [class.sacred-shrine]="cell === '\''" [class.corrupted-area]="cell === '`'" [class.magic-circle]="cell === '{'"
+             [class.chasm]="cell === '|'" [class.alcove]="cell === '['" [class.pillar]="cell === ']'" [class.bridge]="cell === '_'" [class.vegetation]="cell === ','"
+             [class.loot]="(cell === 'L' || v.hasLoot(x, y)) && v.getTerrainClass(x, y) !== 'lava'"
+             [class.room]="cell === 'R'" [class.secret]="cell === 'S'" [class.portal]="cell === 'O'" [class.stairway]="cell === '>' || cell === '<'"
+             [class.obstacle]="cell === 'F' || v.hasObstacle(x, y)" [class.obstacle-main]="v.hasObstacle(x, y) && v.isObstacleMainPosition(x, y)"
+             [class.obstacle-part]="v.hasObstacle(x, y) && !v.isObstacleMainPosition(x, y)"
+             [class.entity]="cell === 'E' || v.hasEntity(x, y) || (cell >= 'A' && cell <= 'Z' && cell !== 'T' && cell !== 'P' && cell !== 'L' && cell !== 'R' && cell !== 'S' && cell !== 'O' && cell !== 'F' && cell !== 'A' && cell !== 'V' && cell !== 'X' && cell !== 'I' && cell !== 'W')"
+             [class.selected]="v.selectedPosition && v.selectedPosition.x === x && v.selectedPosition.y === y"
+             [class.fog-of-war-hidden]="v.shouldHideCell(x, y)" [class.fog-of-war-edge]="v.fogOfWarEnabled && v.isCellOnFogEdge(x, y)"
+             [class.access-point]="v.fogOfWarEnabled && v.isAccessPoint(x, y)"
+             [class.furniture]="v.hasFurniture(x, y)" [class.furniture-seating]="v.hasFurniture(x, y) && v.getFurnitureAt(x, y)?.category === 'SEATING'"
+             [class.furniture-storage]="v.hasFurniture(x, y) && v.getFurnitureAt(x, y)?.category === 'STORAGE'"
+             [class.furniture-sleeping]="v.hasFurniture(x, y) && v.getFurnitureAt(x, y)?.category === 'SLEEPING'"
+             [class.furniture-table]="v.hasFurniture(x, y) && v.getFurnitureAt(x, y)?.category === 'TABLE'"
+             [class.furniture-light]="v.hasFurniture(x, y) && v.getFurnitureAt(x, y)?.category === 'LIGHT'"
+             [class.furniture-decoration]="v.hasFurniture(x, y) && v.getFurnitureAt(x, y)?.category === 'DECORATION'"
+             [class.furniture-crafting]="v.hasFurniture(x, y) && v.getFurnitureAt(x, y)?.category === 'CRAFTING'"
+             [class.player-character]="v.isPlayerCharacterAt(x, y)" [class.movement-range]="v.showMovementRange && v.isInMovementRange(x, y)"
+             [title]="v.getCellTitle(x, y)" (click)="onCellClick(x, y)" [attr.data-x]="x" [attr.data-y]="y">
+          <div *ngIf="v.showCoordinates && (!v.fogOfWarEnabled || v.isCellVisible(x, y) || v.clickMode === 'trap-secret')" class="coordinates">{{ x }},{{ y }}</div>
+          <div class="cell-content" [title]="v.getCellDetailedInfo(x, y)">{{ v.getCellContent(x, y) }}</div>
+          <div *ngIf="v.hasMarker(x, y) && (!v.fogOfWarEnabled || v.isCellVisible(x, y))" class="markers-container">
+            <ng-container *ngFor="let marker of v.getMarkersAt(x, y); let i = index">
+              <div *ngIf="shouldShowMarker(marker)" class="marker" [class.dragging]="isDraggingMarker(x, y)" [class.mobile-marker]="v.isMobile"
+                   [class.stacked]="i > 0" [class.highlighted]="isMarkerHighlighted(marker)" [class.dimmed]="hasHighlights && !isMarkerHighlighted(marker)"
+                   [class.has-image]="v.hasMarkerImage(marker)" [style.background-color]="v.hasMarkerImage(marker) ? 'transparent' : marker.color"
+                   [style.z-index]="marker.zIndex ?? (100 + i)" [attr.data-marker-id]="marker.id"
+                   (mousedown)="onMarkerMouseDown($event, x, y, marker)" (contextmenu)="onMarkerRightClick($event, marker)"
+                   (touchstart)="onMarkerTouchStart($event, marker)" (touchend)="onMarkerTouchEnd()" (touchmove)="onMarkerTouchEnd()" (touchcancel)="onMarkerTouchEnd()">
+                <img *ngIf="v.hasMarkerImage(marker)" [src]="v.getMarkerImageUrl(marker)" class="marker-image" [alt]="marker.label || marker.type || ''">
+                <span *ngIf="!v.hasMarkerImage(marker)">{{ marker.symbol }}</span>
+              </div>
+            </ng-container>
+          </div>
+          <div *ngIf="!v.hasMarker(x, y) && v.getContentAsMarker(x, y) && (!v.fogOfWarEnabled || v.isCellVisible(x, y))"
+               class="marker content-marker" [class.dragging]="isDraggingMarker(x, y)" [class.mobile-marker]="v.isMobile"
+               [style.background-color]="v.getContentAsMarker(x, y)?.color" (mousedown)="!v.isMobile && onContentMarkerMouseDown($event, x, y)">
+            {{ v.getContentAsMarker(x, y)?.symbol }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>

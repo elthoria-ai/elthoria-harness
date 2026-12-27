@@ -32,9 +32,15 @@ export type ParentMessage = BridgeContext & { readonly protocol: typeof PLAY_PAN
 );
 
 export type PanelStatus = 'loading' | 'ready' | 'disconnected' | 'proposal' | 'persisting';
+export type CreateWorkspaceKind = 'campaign' | 'simulation' | 'tactical' | 'hex';
 
 export type ChildMessage =
   | { readonly protocol: typeof PLAY_PANELS_PROTOCOL; readonly type: 'ready' }
+  | {
+      readonly protocol: typeof PLAY_PANELS_PROTOCOL;
+      readonly type: 'open-create';
+      readonly kind: CreateWorkspaceKind;
+    }
   | (BridgeContext & {
       readonly protocol: typeof PLAY_PANELS_PROTOCOL;
       readonly type: 'status';

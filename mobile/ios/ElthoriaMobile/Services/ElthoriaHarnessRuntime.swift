@@ -118,7 +118,7 @@ public final class ElthoriaHarnessRuntime: ElthoriaToolDispatcherProtocol, @unch
                 "worldId": ["type": "string", "description": "World identifier"],
                 "actorId": ["type": "string", "description": "Actor identifier"]
             ], required: ["worldId"]),
-            tool("combat.recommend", "Recommend a tactical 5e combat action.", [
+            tool("combat.recommend", "Recommend a tactical Pathfinder 1e combat action.", [
                 "combatant": ["type": "string", "description": "Combatant name"],
                 "hp": ["type": "integer", "description": "Current HP"],
                 "maxHp": ["type": "integer", "description": "Max HP"]
@@ -156,7 +156,57 @@ public final class ElthoriaHarnessRuntime: ElthoriaToolDispatcherProtocol, @unch
             ], required: ["boardId"]),
             tool("board.get", "Inspect current 5-ft square battlemap placements and movement deltas.", [
                 "boardId": ["type": "string", "description": "Board ID"]
-            ], required: ["boardId"])
+            ], required: ["boardId"]),
+            tool("board.generate", "Procedurally generate a playable 5-ft tactical battlemap (dungeon, cave, tavern, wilderness, ruins).", [
+                "boardId": ["type": "string", "description": "Board ID"],
+                "biome": ["type": "string", "description": "dungeon, cave, tavern, wilderness, ruins"],
+                "width": ["type": "integer", "description": "Grid width in 5-ft squares"],
+                "height": ["type": "integer", "description": "Grid height in 5-ft squares"]
+            ]),
+            tool("board.move_token", "Move a token on a 5-ft tactical battlemap with Pathfinder 5/10/5 distance validation.", [
+                "boardId": ["type": "string", "description": "Board ID"],
+                "subjectId": ["type": "string", "description": "Token subject ID"],
+                "x": ["type": "integer", "description": "Target column"],
+                "y": ["type": "integer", "description": "Target row"]
+            ], required: ["boardId", "subjectId", "x", "y"]),
+            tool("board.toggle_fog", "Toggle Fog of War shroud on a tactical battlemap.", [
+                "boardId": ["type": "string", "description": "Board ID"],
+                "enabled": ["type": "boolean", "description": "Enable or disable Fog of War"]
+            ], required: ["boardId"]),
+            tool("hex_map.generate", "Generate a procedural Pathfinder 1e Hex World Atlas with biomes, settlements, POIs, and factions.", [
+                "mapId": ["type": "string", "description": "Map ID"],
+                "title": ["type": "string", "description": "World title"],
+                "width": ["type": "integer", "description": "Hex columns"],
+                "height": ["type": "integer", "description": "Hex rows"]
+            ]),
+            tool("hex_map.get", "Load a persisted Hex World Atlas.", [
+                "mapId": ["type": "string", "description": "Optional Map ID"]
+            ]),
+            tool("hex_map.update_hex", "Update terrain, name, explored flag, or linked tactical board on a hex.", [
+                "mapId": ["type": "string", "description": "Map ID"],
+                "q": ["type": "integer", "description": "Hex column"],
+                "r": ["type": "integer", "description": "Hex row"]
+            ], required: ["mapId", "q", "r"]),
+            tool("hero.upsert", "Create or update the active Pathfinder 1e hero vitality sheet.", [
+                "name": ["type": "string", "description": "Hero name"],
+                "ancestry": ["type": "string", "description": "Ancestry"],
+                "className": ["type": "string", "description": "Class"],
+                "level": ["type": "integer", "description": "Level"],
+                "maxHp": ["type": "integer", "description": "Max HP"],
+                "currentHp": ["type": "integer", "description": "Current HP"],
+                "ac": ["type": "integer", "description": "Armor Class"]
+            ]),
+            tool("hero.hp", "Adjust active hero HP by delta or explicit currentHp.", [
+                "delta": ["type": "integer", "description": "HP change (negative for damage, positive for healing)"]
+            ]),
+            tool("combat.start", "Start an active Pathfinder 1e combat encounter with initiative order.", [
+                "encounterName": ["type": "string", "description": "Encounter title"]
+            ]),
+            tool("combat.next_turn", "Advance combat tracker to the next turn.", [:]),
+            tool("combat.end", "End the active combat encounter.", [:]),
+            tool("play.dashboard", "Read unified kompile.dashboard.v1 play state.", [
+                "worldId": ["type": "string", "description": "Optional active worldId"]
+            ])
         ]
     }
 

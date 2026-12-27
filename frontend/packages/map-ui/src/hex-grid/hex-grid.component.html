@@ -1,0 +1,180 @@
+<div class="hex-grid-container">
+  <div class="controls">
+    <div class="control-group">
+      <button mat-raised-button color="primary" (click)="createNewMap()" [disabled]="editMode">
+        <mat-icon>add</mat-icon> New Map
+      </button>
+      <button mat-raised-button color="primary" (click)="toggleMapList()">
+        <mat-icon>folder_open</mat-icon> Load Map
+      </button>
+      <button mat-raised-button color="accent" (click)="openWorldGeneratorDialog()" [disabled]="editMode">
+        <mat-icon>public</mat-icon> Generate World
+      </button>
+      <button *ngIf="hasLlmAssistant" mat-raised-button color="accent" (click)="openLLMPromptDialog()" [disabled]="!campaignMap">
+        <mat-icon>smart_toy</mat-icon> LLM Assistant
+      </button>
+      <button mat-raised-button color="primary" (click)="openGridSizeDialog()" [disabled]="!editMode">
+        <mat-icon>grid_on</mat-icon> Set Grid Size
+      </button>
+      <button mat-raised-button (click)="openImportDialog()" matTooltip="Import from ANTLR text format">
+        <mat-icon>upload_file</mat-icon> Import from Text
+      </button>
+      <button mat-raised-button color="accent" (click)="toggleEditMode()">
+        <mat-icon>{{editMode ? 'visibility' : 'edit'}}</mat-icon>
+        {{ editMode ? 'View Mode' : 'Edit Mode' }}
+      </button>
+      <button mat-raised-button color="primary" (click)="saveToServer()" [disabled]="!editMode">
+        <mat-icon>save</mat-icon> Save
+      </button>
+    </div>
+
+    <div class="control-group format-controls" *ngIf="campaignMap">
+      <button mat-stroked-button
+              (click)="exportToText()"
+              matTooltip="Export as ANTLR text format">
+        <mat-icon>download</mat-icon> Export to Text
+      </button>
+
+      <button mat-stroked-button
+              (click)="toggleTextView()"
+              matTooltip="Toggle between visual and text view">
+        <mat-icon>{{showTextView ? 'map' : 'code'}}</mat-icon>
+        {{ showTextView ? 'Visual View' : 'Text View' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Saved Maps List Panel -->
+  <div class="saved-maps-panel" *ngIf="showMapList">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon>folder</mat-icon>
+          Saved Campaign Maps
+        </mat-card-title>
+        <button mat-icon-button (click)="showMapList = false" class="close-btn">
+          <mat-icon>close</mat-icon>
+        </button>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-list *ngIf="savedMaps.length > 0">
+          <mat-list-item *ngFor="let map of savedMaps" (click)="loadCampaignMapById(map.id)" class="map-list-item">
+            <mat-icon matListItemIcon>map</mat-icon>
+            <div matListItemTitle>{{ map.title || 'Untitled Map' }}</div>
+            <div matListItemLine>{{ map.campaign || 'No campaign' }} • {{ map.lastModified | date:'short' }}</div>
+            <button mat-icon-button matListItemMeta (click)="deleteCampaignMap(map.id, $event)" matTooltip="Delete map">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </mat-list-item>
+        </mat-list>
+        <div class="empty-maps" *ngIf="savedMaps.length === 0">
+          <mat-icon>inbox</mat-icon>
+          <p>No saved maps found</p>
+          <p>Create a new map or generate a world to get started</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <div class="map-info" *ngIf="campaignMap">
+    <mat-chip-set>
+      <mat-chip *ngIf="campaignMap.header?.title">
+        <mat-icon matChipAvatar>title</mat-icon>
+        {{campaignMap.header?.title}}
+      </mat-chip>
+      <mat-chip *ngIf="campaignMap.header?.campaign">
+        <mat-icon matChipAvatar>campaign</mat-icon>
+        {{campaignMap.header?.campaign}}
+      </mat-chip>
+      <mat-chip *ngIf="campaignMap.mapDefinition">
+        <mat-icon matChipAvatar>aspect_ratio</mat-icon>
+        {{campaignMap.mapDefinition.width}}×{{campaignMap.mapDefinition.height}}
+      </mat-chip>
+      <mat-chip *ngIf="campaignMap.locations">
+        <mat-icon matChipAvatar>place</mat-icon>
+        {{campaignMap.locations.length}} Locations
+      </mat-chip>
+      <mat-chip *ngIf="campaignMap.pointsOfInterest">
+        <mat-icon matChipAvatar>explore</mat-icon>
+        {{campaignMap.pointsOfInterest.length}} POIs
+      </mat-chip>
+      <mat-chip *ngIf="campaignMap.factions">
+        <mat-icon matChipAvatar>groups</mat-icon>
+        {{campaignMap.factions.length}} Factions
+      </mat-chip>
+      <mat-chip *ngIf="campaignMap.regions">
+        <mat-icon matChipAvatar>map</mat-icon>
+        {{campaignMap.regions.length}} Regions
+      </mat-chip>
+    </mat-chip-set>
+  </div>
+
+  <!-- Visual hex grid view -->
+  <div class="hex-grid"
+       *ngIf="!showTextView"
+       style="width: 100%; height: 600px; position: relative; overflow: auto;">
+  </div>
+
+  <!-- Text view -->
+  <div class="text-view" *ngIf="showTextView && campaignMap">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>ANTLR Campaign Map Text</mat-card-title>
+        <mat-card-subtitle>
+          <button mat-icon-button (click)="copyTextToClipboard()" matTooltip="Copy to clipboard">
+            <mat-icon>content_copy</mat-icon>
+          </button>
+          <button mat-icon-button (click)="refreshTextView()" matTooltip="Refresh from map data">
+            <mat-icon>refresh</mat-icon>
+          </button>
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <textarea class="campaign-map-text"
+                  [(ngModel)]="campaignMapText"
+                  placeholder="Paste or edit hex map text here..."
+                  spellcheck="false"
+                  (input)="textViewDirty = true">
+        </textarea>
+        <div class="text-view-actions">
+          <button mat-raised-button color="primary"
+                  (click)="applyTextChanges()"
+                  [disabled]="!textViewDirty && !campaignMapText"
+                  matTooltip="Parse text and apply changes to the map">
+            <mat-icon>check</mat-icon> Apply Changes
+          </button>
+          <button mat-raised-button
+                  (click)="exportToText()"
+                  matTooltip="Download as .hexmap file">
+            <mat-icon>download</mat-icon> Save to File
+          </button>
+          <span class="text-view-status" *ngIf="textViewStatus">{{ textViewStatus }}</span>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <div class="legend" *ngIf="campaignMap && !showTextView">
+    <h4>Terrain Legend</h4>
+    <div class="legend-items">
+      <div class="legend-item"><span class="terrain-code plains">P</span> Plains</div>
+      <div class="legend-item"><span class="terrain-code forest">F</span> Forest</div>
+      <div class="legend-item"><span class="terrain-code mountain">M</span> Mountain</div>
+      <div class="legend-item"><span class="terrain-code hills">H</span> Hills</div>
+      <div class="legend-item"><span class="terrain-code desert">D</span> Desert</div>
+      <div class="legend-item"><span class="terrain-code swamp">S</span> Swamp</div>
+      <div class="legend-item"><span class="terrain-code water">W</span> Water</div>
+      <div class="legend-item"><span class="terrain-code river">R</span> River</div>
+      <div class="legend-item"><span class="terrain-code tundra">T</span> Tundra</div>
+      <div class="legend-item"><span class="terrain-code jungle">J</span> Jungle</div>
+      <div class="legend-item"><span class="terrain-code city">C</span> City</div>
+      <div class="legend-item"><span class="terrain-code village">V</span> Village</div>
+      <div class="legend-item"><span class="terrain-code ruins">r</span> Ruins</div>
+      <div class="legend-item"><span class="terrain-code dungeon">d</span> Dungeon</div>
+      <div class="legend-item"><span class="terrain-code special">X</span> Special</div>
+      <div class="legend-item"><span class="terrain-code road">.</span> Road</div>
+    </div>
+  </div>
+
+  <ng-content select="[elthoriaMiniChat]"></ng-content>
+</div>
