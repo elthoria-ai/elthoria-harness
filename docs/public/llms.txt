@@ -1,0 +1,37 @@
+# Elthoria
+
+> Open-source (MIT) TTRPG Agentic Game Environment powered by Kompile. Runs deterministic rules, tactical battle grids, living hex worlds, persistent non-omniscient NPCs, spoiler-safe campaign memory, and 358 MCP tools locally under `~/.elthoria`.
+
+## Machine-Readable Exports & Agent Files
+
+- [Full Documentation Export (llms-full.txt)](https://elthoria.getkompile.com/llms-full.txt): Single-file Markdown export of Elthoria's quickstarts, walkthroughs, CLI, and MCP docs.
+- [MCP Discovery Manifest (.well-known/mcp.json)](https://elthoria.getkompile.com/.well-known/mcp.json): Machine-readable MCP transports (stdio and localhost SSE) and prompt/tool docs.
+- [OpenAPI 3.1 Specification (openapi.json)](https://elthoria.getkompile.com/openapi.json): Localhost HTTP endpoints for Elthoria Web Play and headless server.
+- [Upstream Kompile Docs (llms.txt)](https://docs.getkompile.com/llms.txt): Core Kompile harness, local models, and knowledge-graph engine.
+
+## Start Here & Core Gameplay
+
+- [Elthoria Home](https://elthoria.getkompile.com/index.md): The TTRPG Agentic Game Environment — deterministic rules, tactical grids, living worlds, and spoiler-safe campaign memory.
+- [How to Play (Typical Loop)](https://elthoria.getkompile.com/how-to-play.md): End-to-end play loop for solo players, human GMs, and AI GMs.
+- [Quick Start & Setup](https://elthoria.getkompile.com/getting-started/index.md): Install Elthoria into ~/.elthoria, launch the Web Play UI or terminal table, and run the mechanical smoke test.
+- [GM Guide](https://elthoria.getkompile.com/gm/index.md): Running persistent worlds, parties, NPCs, combat, stealth, and VTT tables.
+- [For Solo Players](https://elthoria.getkompile.com/players/index.md): Solo tabletop play walkthrough with Fate Oracle, tables, and Obsidian sync.
+- [Changelog](https://elthoria.getkompile.com/changelog.md): Dated release notes and platform milestones.
+
+## Tabletop Walkthroughs
+
+- [Setting Up a World with an Agent](https://elthoria.getkompile.com/walkthroughs/world-setup-with-an-agent.md): Build a living campaign world collaboratively with an AI agent.
+- [1. Launching Your First Campaign](https://elthoria.getkompile.com/walkthroughs/first-campaign.md): Create a campaign, character sheet, blank living world, and verify the dashboard.
+- [2. Tactical Combat, Initiative & Stealth](https://elthoria.getkompile.com/walkthroughs/combat-and-tactics.md): Grid combat, initiative tracking, DF-QuAD tactical advice, and hidden stealth.
+- [3. Living World, Oracle & Custom Tables](https://elthoria.getkompile.com/walkthroughs/living-world-and-oracle.md): Fate Oracle checks, weighted tables, story candidates, and weekly ticks.
+- [4. Hex Crawls, Dungeons & Persisted Boards](https://elthoria.getkompile.com/walkthroughs/maps-and-exploration.md): Overland hex maps, procedural dungeons, and revision-checked boards.
+- [5. Rulebooks, Lorebooks & Content Workbench](https://elthoria.getkompile.com/walkthroughs/lore-and-content-workbench.md): Keyword Lorebooks, local PDF crawling, and verified roll table imports.
+
+## Developers, MCP Tools & Architecture
+
+- [Developer Overview](https://elthoria.getkompile.com/developers/index.md): Spin architecture, local MCP integration, and upstream Kompile engine.
+- [CLI & Launcher Reference](https://elthoria.getkompile.com/reference/cli-and-launcher.md): elthoria CLI commands, web play port, local models, and diagnostics.
+- [MCP Server, Prompts & Resources](https://elthoria.getkompile.com/reference/mcp-and-prompts.md): Connecting Claude, Codex, Antigravity, Foundry VTT, and custom agents over stdio or SSE.
+- [Headless & Streaming Mode](https://elthoria.getkompile.com/reference/streaming-and-headless.md): One-shot elthoria exec and stream-json automation.
+- [Memory Architecture Deep Dive](https://elthoria.getkompile.com/concepts/memory.md): Layered campaign state, knowledge graphs, and spoiler-safe recall.
+- [Living World Architecture](https://elthoria.getkompile.com/concepts/world-architecture.md): Six connected simulation layers, causal history, and non-omniscient NPCs.

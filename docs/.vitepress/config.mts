@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitepress'
 import { emitRawMarkdownPages, markdownAlternateUrl } from './agentReadiness'
 
-const base = process.env.DOCS_BASE || '/elthoria-harness/'
-const siteOrigin = 'https://elthoria-ai.github.io'
+const base = process.env.DOCS_BASE || '/'
+const siteOrigin = (process.env.DOCS_SITE_ORIGIN || 'https://elthoria.getkompile.com').replace(/\/+$/, '')
 const siteUrl = `${siteOrigin}${base}`
 
 const gmSidebar = [
@@ -110,17 +110,17 @@ const developerSidebar = [
     text: 'Upstream Kompile Docs ↗',
     collapsed: true,
     items: [
-      { text: 'Kompile Docs Home', link: 'https://getkompile.github.io/kompile/' },
-      { text: 'CLI & Web Harness', link: 'https://getkompile.github.io/kompile/getting-started/cli-vs-web' },
-      { text: 'Starting & Remote Sign-In', link: 'https://getkompile.github.io/kompile/getting-started/agent-walkthroughs' },
-      { text: 'Import, Resume & Vendor Switching', link: 'https://getkompile.github.io/kompile/concepts/import-and-resume' },
-      { text: 'Headless & Streaming (stream-json)', link: 'https://getkompile.github.io/kompile/cli/streaming-and-headless' },
-      { text: 'Slash Commands (/)', link: 'https://getkompile.github.io/kompile/cli/slash-commands' },
-      { text: 'MCP Architecture & Tools', link: 'https://getkompile.github.io/kompile/mcp/server-architecture' },
-      { text: 'Persistent Memory', link: 'https://getkompile.github.io/kompile/concepts/memory' },
-      { text: 'Knowledge Graphs & Reasoning', link: 'https://getkompile.github.io/kompile/concepts/graphs-and-reasoning' },
-      { text: 'Local Models (local-runtime)', link: 'https://getkompile.github.io/kompile/local-models/' },
-      { text: 'Spins & Extensions', link: 'https://getkompile.github.io/kompile/cli/spins' }
+      { text: 'Kompile Docs Home', link: 'https://docs.getkompile.com/' },
+      { text: 'CLI & Web Harness', link: 'https://docs.getkompile.com/getting-started/cli-vs-web' },
+      { text: 'Starting & Remote Sign-In', link: 'https://docs.getkompile.com/getting-started/agent-walkthroughs' },
+      { text: 'Import, Resume & Vendor Switching', link: 'https://docs.getkompile.com/concepts/import-and-resume' },
+      { text: 'Headless & Streaming (stream-json)', link: 'https://docs.getkompile.com/cli/streaming-and-headless' },
+      { text: 'Slash Commands (/)', link: 'https://docs.getkompile.com/cli/slash-commands' },
+      { text: 'MCP Architecture & Tools', link: 'https://docs.getkompile.com/mcp/server-architecture' },
+      { text: 'Persistent Memory', link: 'https://docs.getkompile.com/concepts/memory' },
+      { text: 'Knowledge Graphs & Reasoning', link: 'https://docs.getkompile.com/concepts/graphs-and-reasoning' },
+      { text: 'Local Models (local-runtime)', link: 'https://docs.getkompile.com/local-models/' },
+      { text: 'Spins & Extensions', link: 'https://docs.getkompile.com/cli/spins' }
     ]
   },
   {
@@ -236,7 +236,7 @@ export default defineConfig({
       },
       {
         text: 'Upstream Kompile',
-        link: 'https://getkompile.github.io/kompile/'
+        link: 'https://docs.getkompile.com/'
       }
     ],
 
@@ -260,7 +260,7 @@ export default defineConfig({
     },
 
     footer: {
-      message: 'Elthoria — The TTRPG Agentic Game Environment (powered by Kompile). Released under the MIT License. <a href="/elthoria-harness/changelog">Changelog</a> · <a href="/elthoria-harness/llms.txt">llms.txt</a> · <a href="/elthoria-harness/openapi.json">OpenAPI</a> · <a href="/elthoria-harness/.well-known/mcp.json">MCP</a>',
+      message: `Elthoria — The TTRPG Agentic Game Environment (powered by Kompile). Released under the MIT License. <a href="${base}changelog">Changelog</a> · <a href="${base}llms.txt">llms.txt</a> · <a href="${base}openapi.json">OpenAPI</a> · <a href="${base}.well-known/mcp.json">MCP</a>`,
       copyright: 'Copyright © 2026 Elthoria AI'
     }
   }

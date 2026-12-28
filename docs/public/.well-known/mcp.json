@@ -4,11 +4,11 @@
   "displayName": "Elthoria TTRPG MCP Server",
   "version": "0.1.0",
   "description": "Local-first TTRPG Agentic Game Environment MCP server exposing 358 tools for deterministic combat, character sheets, tactical/hex boards, living world simulation, persistent NPCs, Fate Oracle, custom tables, and spoiler-safe campaign memory.",
-  "homepage": "https://elthoria-ai.github.io/elthoria-harness/",
-  "documentation": "https://elthoria-ai.github.io/elthoria-harness/reference/mcp-and-prompts.md",
-  "toolReference": "https://elthoria-ai.github.io/elthoria-harness/roleplay-tools/index.md",
-  "llmsTxt": "https://elthoria-ai.github.io/elthoria-harness/llms.txt",
-  "openApi": "https://elthoria-ai.github.io/elthoria-harness/openapi.json",
+  "homepage": "https://elthoria.getkompile.com/",
+  "documentation": "https://elthoria.getkompile.com/reference/mcp-and-prompts.md",
+  "toolReference": "https://elthoria.getkompile.com/roleplay-tools/index.md",
+  "llmsTxt": "https://elthoria.getkompile.com/llms.txt",
+  "openApi": "https://elthoria.getkompile.com/openapi.json",
   "transports": [
     {
       "type": "stdio",

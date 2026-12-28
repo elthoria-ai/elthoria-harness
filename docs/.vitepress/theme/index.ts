@@ -4,6 +4,7 @@ import { h } from 'vue'
 import CommunityCta from './components/CommunityCta.vue'
 import InstallWidget from './components/InstallWidget.vue'
 import DocsVersionMeta from './components/DocsVersionMeta.vue'
+import { initDocsPostHog } from './posthog'
 import './custom.css'
 
 export default {
@@ -15,8 +16,9 @@ export default {
       'doc-footer-before': () => h(DocsVersionMeta)
     })
   },
-  enhanceApp({ app }) {
+  enhanceApp({ app, router }) {
     app.component('InstallWidget', InstallWidget)
     app.component('CommunityCta', CommunityCta)
+    initDocsPostHog(router, 'elthoria_docs')
   }
 } satisfies Theme

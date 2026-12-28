@@ -38,4 +38,4 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://elthoria-ai.github.io/elthoria-harness/sitemap.xml
+Sitemap: https://elthoria.getkompile.com/sitemap.xml

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const docsRoot = path.resolve(__dirname, '..')
 const publicDir = path.join(docsRoot, 'public')
-const baseUrl = (process.env.DOCS_SITE_URL || 'https://elthoria-ai.github.io/elthoria-harness').replace(/\/+$/, '')
+const baseUrl = (process.env.DOCS_SITE_URL || 'https://elthoria.getkompile.com').replace(/\/+$/, '')
 
 const curatedSections = [
   {
@@ -69,7 +69,7 @@ const llmsLines = [
   `- [Full Documentation Export (llms-full.txt)](${baseUrl}/llms-full.txt): Single-file Markdown export of Elthoria's quickstarts, walkthroughs, CLI, and MCP docs.`,
   `- [MCP Discovery Manifest (.well-known/mcp.json)](${baseUrl}/.well-known/mcp.json): Machine-readable MCP transports (stdio and localhost SSE) and prompt/tool docs.`,
   `- [OpenAPI 3.1 Specification (openapi.json)](${baseUrl}/openapi.json): Localhost HTTP endpoints for Elthoria Web Play and headless server.`,
-  `- [Upstream Kompile Docs (llms.txt)](https://getkompile.github.io/kompile/llms.txt): Core Kompile harness, local models, and knowledge-graph engine.`,
+  `- [Upstream Kompile Docs (llms.txt)](https://docs.getkompile.com/llms.txt): Core Kompile harness, local models, and knowledge-graph engine.`,
   ''
 ]
 
