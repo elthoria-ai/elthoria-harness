@@ -2,7 +2,7 @@
 
 You do **not** need a gaming GPU or a local AI model to run Elthoria. Elthoria runs on any ordinary macOS, Windows, or Linux laptop: your character sheets, maps, journals, and world history stay **100% local on your machine**, while the AI storytelling runs through whichever remote AI provider you choose.
 
-Because Elthoria bundles the **[Kompile Harness ↗](https://getkompile.github.io/kompile/)**, you can sign in using **either**:
+Because Elthoria bundles the **[Kompile Harness ↗](https://docs.getkompile.com/)**, you can sign in using **either**:
 
 1. **A subscription you already pay for** (ChatGPT Plus/Pro, Claude Pro/Max, Google Gemini / Antigravity, GitHub Copilot, OpenCode) — no separate API billing required.
 2. **A pay-as-you-go API key** (OpenAI, Anthropic, Google Gemini, OpenRouter, DeepSeek, Groq, xAI, Fireworks, Together, Qwen) — pay only for what your sessions use.
@@ -174,7 +174,7 @@ Nothing kills a dramatic boss fight like hitting a monthly or 5-hour subscriptio
 When the active rung hits a quota error on a replay-safe boundary, Kompile steps to the next rung automatically and keeps your session rolling **without overwriting your saved primary provider** for next session.
 
 > [!TIP]
-> **Tip for long tabletop campaigns:** Use a frontier model for dramatic roleplay and boss fights, then run `/model` to step down to a faster/cheaper model during routine tavern shopping or overland travel — and switch right back up for the climax. See **[Kompile Import, Resume & Mid-Conversation Vendor Switching ↗](https://getkompile.github.io/kompile/concepts/import-and-resume)** for full cross-vendor mechanics.
+> **Tip for long tabletop campaigns:** Use a frontier model for dramatic roleplay and boss fights, then run `/model` to step down to a faster/cheaper model during routine tavern shopping or overland travel — and switch right back up for the climax. See **[Kompile Import, Resume & Mid-Conversation Vendor Switching ↗](https://docs.getkompile.com/concepts/import-and-resume)** for full cross-vendor mechanics.
 
 ---
 
@@ -183,8 +183,8 @@ When the active rung hits a quota error on a replay-safe boundary, Kompile steps
 You never need local hardware, but if you *do* have a strong GPU (or want to connect to Ollama, LM Studio, vLLM, or a friend's machine):
 
 - **External local server (Ollama / LM Studio / vLLM):** Pick **External local endpoint** in `elthoria chat --setup`.
-- **Kompile first-party local runtime (`kompile-local`):** See **[Kompile Local Models ↗](https://getkompile.github.io/kompile/local-models/)**.
-- **Borrowing a remote machine's GPU (`kompile-peer`):** Pair over encrypted mTLS via **[Kompile Peers & Sources ↗](https://getkompile.github.io/kompile/concepts/peers-and-sources)**.
+- **Kompile first-party local runtime (`kompile-local`):** See **[Kompile Local Models ↗](https://docs.getkompile.com/local-models/)**.
+- **Borrowing a remote machine's GPU (`kompile-peer`):** Pair over encrypted mTLS via **[Kompile Peers & Sources ↗](https://docs.getkompile.com/concepts/peers-and-sources)**.
 
 ---
 
@@ -193,6 +193,6 @@ You never need local hardware, but if you *do* have a strong GPU (or want to con
 - **[Start Here (GM Guide)](/gm/)** — install Elthoria and learn the five everyday GM slash commands
 - **[How Your AI GM Remembers Your Campaign](/gm/memory)** — see why your campaign state and house rules survive provider/model switches
 - **[Walkthrough 1: Launching Your First Campaign](/walkthroughs/first-campaign)** — create your first campaign, hero, and living world
-- **[Kompile Authentication & CLI Auth ↗](https://getkompile.github.io/kompile/cli/auth)** — full upstream `kompile auth` reference
-- **[Kompile Starting & Remote Sign-In Walkthroughs ↗](https://getkompile.github.io/kompile/getting-started/agent-walkthroughs)** — detailed CLI & Web sign-in flows
-- **[Kompile Quickstarts by Audience ↗](https://getkompile.github.io/kompile/getting-started/quickstarts)** — vendor-specific setup guides for Codex, Claude, Antigravity (`agy`), GitHub Copilot, OpenRouter, Fireworks, and Together
+- **[Kompile Authentication & CLI Auth ↗](https://docs.getkompile.com/cli/auth)** — full upstream `kompile auth` reference
+- **[Kompile Starting & Remote Sign-In Walkthroughs ↗](https://docs.getkompile.com/getting-started/agent-walkthroughs)** — detailed CLI & Web sign-in flows
+- **[Kompile Quickstarts by Audience ↗](https://docs.getkompile.com/getting-started/quickstarts)** — vendor-specific setup guides for Codex, Claude, Antigravity (`agy`), GitHub Copilot, OpenRouter, Fireworks, and Together

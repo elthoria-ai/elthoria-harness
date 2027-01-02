@@ -399,4 +399,4 @@ Once you've wired Levels 1–4, here is the cleanest everyday loop for solo play
 - **[How Your AI GM Remembers Your Campaign](/gm/memory)** — how your Obsidian bookshelf fits alongside live character canon, session recall, Lorebooks, and house rules.
 - **[Campaign Save Files, Backups & Moving Machines](/gm/campaign-saves)** — full cold-backup guide for `ELTHORIA_HOME` (`elthoria.mv.db`, `graph.kgraph`, and workspace files).
 - **[CLI & Launcher Reference](/reference/cli-and-launcher)** — complete reference for `elthoria harness`, `elthoria source`, `elthoria graph`, `elthoria knowledge`, and `elthoria crawl`.
-- **[Upstream Kompile Knowledge & Graph Docs ↗](https://getkompile.github.io/kompile/concepts/graphs-and-reasoning)** — deeper technical documentation on `.kgraph`, ontologies, and graph reasoning.
+- **[Upstream Kompile Knowledge & Graph Docs ↗](https://docs.getkompile.com/concepts/graphs-and-reasoning)** — deeper technical documentation on `.kgraph`, ontologies, and graph reasoning.

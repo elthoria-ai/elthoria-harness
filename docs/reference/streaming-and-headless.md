@@ -5,7 +5,7 @@ Because `elthoria` runs on top of the upstream **Kompile Harness**, Elthoria inh
 Use streaming mode for Discord/Slack bots, custom VTT integrations, scripted campaign recaps, automated regression tests, or any shell pipeline that wants real-time narration and structured tool-call telemetry.
 
 > [!TIP]
-> **Upstream specification:** See **[Kompile Headless & Streaming Mode (`kompile exec` & `stream-json`) ↗](https://getkompile.github.io/kompile/cli/streaming-and-headless)** for the full underlying engine reference.
+> **Upstream specification:** See **[Kompile Headless & Streaming Mode (`kompile exec` & `stream-json`) ↗](https://docs.getkompile.com/cli/streaming-and-headless)** for the full underlying engine reference.
 
 ---
 

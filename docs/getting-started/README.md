@@ -3,7 +3,7 @@
 Get **Elthoria — the TTRPG Agentic Game Environment** — running locally in a few minutes as a **browser play table** (`elthoria web`), a **terminal GM table** (`elthoria`), or a **standalone headless MCP game server** (`elthoria server`) for any MCP-capable agent.
 
 > [!TIP]
-> **Looking for model authentication, provider setup, or CLI/Web chat basics?** Elthoria delegates model providers, auth, and chat runtime plumbing to the bundled upstream Kompile engine. See **[Kompile Installation & Updates ↗](https://getkompile.github.io/kompile/getting-started/installation)** and **[Starting an Agent & Remote Sign-In Walkthroughs ↗](https://getkompile.github.io/kompile/getting-started/agent-walkthroughs)**.
+> **Looking for model authentication, provider setup, or CLI/Web chat basics?** Elthoria delegates model providers, auth, and chat runtime plumbing to the bundled upstream Kompile engine. See **[Kompile Installation & Updates ↗](https://docs.getkompile.com/getting-started/installation)** and **[Starting an Agent & Remote Sign-In Walkthroughs ↗](https://docs.getkompile.com/getting-started/agent-walkthroughs)**.
 
 ---
 
@@ -86,7 +86,7 @@ Open the browser-based play workspace backed by one persistent local runtime:
 ~/.elthoria/bin/elthoria web --web-port 9181 --open-browser
 ```
 
-For full Web Harness features (multi-pane streaming, SSE reconnect, embedded terminal, and process logs), see **[Kompile Web Harness ↗](https://getkompile.github.io/kompile/concepts/web-harness)**.
+For full Web Harness features (multi-pane streaming, SSE reconnect, embedded terminal, and process logs), see **[Kompile Web Harness ↗](https://docs.getkompile.com/concepts/web-harness)**.
 
 ### Option C: One-shot headless GM turn
 

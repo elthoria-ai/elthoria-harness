@@ -172,7 +172,7 @@ The site leads with playing and running campaigns in Elthoria's game environment
 - **[Setting Up a World with an Agent (Developer Perspective)](/walkthroughs/world-setup-with-an-agent#developer-perspective-programmatic-mcp-headless-world-setup)** — deterministic MCP tool call pipeline and headless `elthoria exec --output-format stream-json` provisioning
 - **[Memory Architecture Deep Dive](/concepts/memory)** — `elthoria-memory`, epistemic authority, bounded `<untrusted-memory>` turn recall, `.kgraph`, and hybrid FTS5/BM25 + dense vector search
 - **[358 Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts (plus 11 resources and 17 prompts) for characters, combat, stealth, living worlds, boards, Obsidian import, and Content Workbench
-- **[CLI, MCP & Integration](/reference/cli-and-launcher)** — `stdio`/`sse` transports, launcher flags, and **[Upstream Kompile Docs ↗](https://getkompile.github.io/kompile/)**
+- **[CLI, MCP & Integration](/reference/cli-and-launcher)** — `stdio`/`sse` transports, launcher flags, and **[Upstream Kompile Docs ↗](https://docs.getkompile.com/)**
 
 ---
 

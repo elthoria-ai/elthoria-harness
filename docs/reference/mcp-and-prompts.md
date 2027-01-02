@@ -2,7 +2,7 @@
 
 Elthoria's MCP and tabletop stack is split cleanly into modular artifacts so hosts can either run the turnkey self-contained standalone server (`elthoria-mcp-server`, bundling all 358 tools, 11 resources, and 17 prompts with zero `elthoria-game` build required) or embed the protocol runtime, workbench runtime, or headless tabletop runtime inside another Spring Boot application.
 
-For how the upstream Kompile MCP server, profiles, schema compaction, and Enforcer middleware work on the client/harness side, see **[Upstream Kompile MCP Architecture ↗](https://getkompile.github.io/kompile/mcp/server-architecture)**.
+For how the upstream Kompile MCP server, profiles, schema compaction, and Enforcer middleware work on the client/harness side, see **[Upstream Kompile MCP Architecture ↗](https://docs.getkompile.com/mcp/server-architecture)**.
 
 ---
 

@@ -1,6 +1,6 @@
 # Upstream Kompile Harness Integration
 
-Elthoria Harness is built specifically to run on top of the upstream **[Kompile Harness ↗](https://getkompile.github.io/kompile/)**. Instead of reimplementing model providers, auth stores, chat UIs, memory, policy enforcement, or document crawling inside the RPG server, Elthoria delegates all general agent infrastructure to Kompile and focuses strictly on **authoritative tabletop roleplay state**.
+Elthoria Harness is built specifically to run on top of the upstream **[Kompile Harness ↗](https://docs.getkompile.com/)**. Instead of reimplementing model providers, auth stores, chat UIs, memory, policy enforcement, or document crawling inside the RPG server, Elthoria delegates all general agent infrastructure to Kompile and focuses strictly on **authoritative tabletop roleplay state**.
 
 ---
 
@@ -66,15 +66,15 @@ Use this directory whenever you want deeper configuration or operational tooling
 
 | Topic | Upstream Kompile Guide |
 | --- | --- |
-| **Install Kompile & channels (`prerelease` / `stable`)** | [Installation & Updates ↗](https://getkompile.github.io/kompile/getting-started/installation) |
-| **Provider auth & OAuth (OpenAI/Codex, Claude, Antigravity, Copilot, OpenRouter, Fireworks, Together)** | [Quickstarts by Audience ↗](https://getkompile.github.io/kompile/getting-started/quickstarts) & [CLI Auth ↗](https://getkompile.github.io/kompile/cli/auth) |
-| **Starting agents & remote SSH/LAN sign-in** | [Starting & Remote Sign-In Walkthroughs ↗](https://getkompile.github.io/kompile/getting-started/agent-walkthroughs) |
-| **CLI TUI vs. browser Web Harness** | [CLI vs. Web Harness ↗](https://getkompile.github.io/kompile/getting-started/cli-vs-web) & [Web Harness ↗](https://getkompile.github.io/kompile/concepts/web-harness) |
-| **Slash commands (`/model`, `/usage`, `/cost`, `/status`, `/compact`, …)** | [Slash Commands (`/`) ↗](https://getkompile.github.io/kompile/cli/slash-commands) |
-| **Local LLMs, embeddings & GPU acceleration (`local-runtime`)** | [Local Models & `local-runtime` ↗](https://getkompile.github.io/kompile/local-models/) |
-| **Document crawling, RAG & `.kgraph` reasoning** | [Graphs & Grounded Reasoning ↗](https://getkompile.github.io/kompile/concepts/graphs-and-reasoning) & [Document Ingestion ↗](https://getkompile.github.io/kompile/cli/ingestion) |
-| **Enforcer, Judge, Reminders & Persistent Memory** | [Why Kompile Is Opinionated ↗](https://getkompile.github.io/kompile/concepts/opinionated-harness), [The Enforcer ↗](https://getkompile.github.io/kompile/concepts/enforcer), [Persistent Memory ↗](https://getkompile.github.io/kompile/concepts/memory) |
-| **Multi-agent workflows, Subagents & Skills** | [Interactive Workflows ↗](https://getkompile.github.io/kompile/cli/workflows), [Subagents ↗](https://getkompile.github.io/kompile/concepts/subagents), [Skills & Skill Manager ↗](https://getkompile.github.io/kompile/concepts/skill-manager) |
-| **MCP server architecture, profiles & custom MCP servers** | [How the MCP Server Works ↗](https://getkompile.github.io/kompile/mcp/server-architecture) & [MCP Tool Reference ↗](https://getkompile.github.io/kompile/mcp/tools) |
-| **Packaging custom `.kspin` personas** | [Kompile Spins ↗](https://getkompile.github.io/kompile/cli/spins) |
-| **Public Agent Skill (`SKILL.md`)** | [Agent Skill (`SKILL.md`) ↗](https://getkompile.github.io/kompile/concepts/agent-skill) |
+| **Install Kompile & channels (`prerelease` / `stable`)** | [Installation & Updates ↗](https://docs.getkompile.com/getting-started/installation) |
+| **Provider auth & OAuth (OpenAI/Codex, Claude, Antigravity, Copilot, OpenRouter, Fireworks, Together)** | [Quickstarts by Audience ↗](https://docs.getkompile.com/getting-started/quickstarts) & [CLI Auth ↗](https://docs.getkompile.com/cli/auth) |
+| **Starting agents & remote SSH/LAN sign-in** | [Starting & Remote Sign-In Walkthroughs ↗](https://docs.getkompile.com/getting-started/agent-walkthroughs) |
+| **CLI TUI vs. browser Web Harness** | [CLI vs. Web Harness ↗](https://docs.getkompile.com/getting-started/cli-vs-web) & [Web Harness ↗](https://docs.getkompile.com/concepts/web-harness) |
+| **Slash commands (`/model`, `/usage`, `/cost`, `/status`, `/compact`, …)** | [Slash Commands (`/`) ↗](https://docs.getkompile.com/cli/slash-commands) |
+| **Local LLMs, embeddings & GPU acceleration (`local-runtime`)** | [Local Models & `local-runtime` ↗](https://docs.getkompile.com/local-models/) |
+| **Document crawling, RAG & `.kgraph` reasoning** | [Graphs & Grounded Reasoning ↗](https://docs.getkompile.com/concepts/graphs-and-reasoning) & [Document Ingestion ↗](https://docs.getkompile.com/cli/ingestion) |
+| **Enforcer, Judge, Reminders & Persistent Memory** | [Why Kompile Is Opinionated ↗](https://docs.getkompile.com/concepts/opinionated-harness), [The Enforcer ↗](https://docs.getkompile.com/concepts/enforcer), [Persistent Memory ↗](https://docs.getkompile.com/concepts/memory) |
+| **Multi-agent workflows, Subagents & Skills** | [Interactive Workflows ↗](https://docs.getkompile.com/cli/workflows), [Subagents ↗](https://docs.getkompile.com/concepts/subagents), [Skills & Skill Manager ↗](https://docs.getkompile.com/concepts/skill-manager) |
+| **MCP server architecture, profiles & custom MCP servers** | [How the MCP Server Works ↗](https://docs.getkompile.com/mcp/server-architecture) & [MCP Tool Reference ↗](https://docs.getkompile.com/mcp/tools) |
+| **Packaging custom `.kspin` personas** | [Kompile Spins ↗](https://docs.getkompile.com/cli/spins) |
+| **Public Agent Skill (`SKILL.md`)** | [Agent Skill (`SKILL.md`) ↗](https://docs.getkompile.com/concepts/agent-skill) |

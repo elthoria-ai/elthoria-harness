@@ -15,7 +15,7 @@ When running inside the Elthoria Kompile harness (`elthoria`), `${ELTHORIA_WORKS
 | --- | --- |
 | `elthoria_knowledge_workspace` (Elthoria MCP tool) | Returns the exact resolved workspace path, managed source directory (`data/input_documents/elthoria/`), knowledge-base ID (`kompile-harness-knowledge`), crawl directory, `graph.kgraph` path, and native Kompile tool names |
 | `crawl_documents`, `crawl_control`, `crawl_result` | Native outer Kompile tools for indexing `data/input_documents/elthoria/` |
-| `knowledge_status`, `knowledge_search`, `rag_search`, `graph_search`, `knowledge_graph`, `graph_reasoning_query` | Native outer Kompile tools for searching indexed documents and traversing `graph.kgraph` (see **[Kompile Graphs & Grounded Reasoning ↗](https://getkompile.github.io/kompile/concepts/graphs-and-reasoning)**) |
+| `knowledge_status`, `knowledge_search`, `rag_search`, `graph_search`, `knowledge_graph`, `graph_reasoning_query` | Native outer Kompile tools for searching indexed documents and traversing `graph.kgraph` (see **[Kompile Graphs & Grounded Reasoning ↗](https://docs.getkompile.com/concepts/graphs-and-reasoning)**) |
 
 > [!CAUTION]
 > **Never put GM-only secrets in `data/input_documents/elthoria/`.** Generic retrieval topics are **not** ACLs or access controls. Keep GM-only PDFs, raw originals, and unreviewed drafts in private `data/content/` via the Content Workbench.

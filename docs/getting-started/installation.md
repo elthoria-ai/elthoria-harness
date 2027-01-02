@@ -1,6 +1,6 @@
 # Installation, Builds & Spin Packaging
 
-Elthoria Harness (`elthoria-harness`) is a **100% self-contained** tabletop runtime, MCP server, and distribution repository — bundling all rules, JPA persistence, Flyway migrations, 358 MCP tools, 16 zero-Angular TypeScript SDKs, and 4 browser apps without requiring an `elthoria-game` checkout. Downstream `elthoria-game` consumes `elthoria-tabletop-runtime` to add its Angular Studio SPA and private Mythic adapters, while the upstream [Kompile](https://getkompile.github.io/kompile/) runtime powers the CLI/Web AI harness.
+Elthoria Harness (`elthoria-harness`) is a **100% self-contained** tabletop runtime, MCP server, and distribution repository — bundling all rules, JPA persistence, Flyway migrations, 358 MCP tools, 16 zero-Angular TypeScript SDKs, and 4 browser apps without requiring an `elthoria-game` checkout. Downstream `elthoria-game` consumes `elthoria-tabletop-runtime` to add its Angular Studio SPA and private Mythic adapters, while the upstream [Kompile](https://docs.getkompile.com/) runtime powers the CLI/Web AI harness.
 
 ---
 
@@ -10,7 +10,7 @@ Elthoria Harness (`elthoria-harness`) is a **100% self-contained** tabletop runt
 | --- | --- | --- |
 | **`elthoria-harness`** | Full self-contained headless runtime: domain & rules engine, gameplay/scene/world-sim runtimes, authoring/content/PDF/map-DSL libraries, `elthoria-workbench-runtime` (zero-JPA workbench/WAL/backup), `elthoria-tabletop-runtime` (JPA entities/repos, Flyway migrations, headless REST APIs, `ElthoriaMcpProviders` with 358 MCP tools / 11 resources / 17 prompts), `elthoria-mcp-server`, `elthoria` launcher, and 16 zero-Angular TypeScript SDKs + 4 browser apps (`frontend/`) | `org.example:elthoria-bom`, `elthoria-tabletop-runtime`, `elthoria-workbench-runtime`, `elthoria-mcp-server`, `elthoria-*`, `@elthoria/*` |
 | **`elthoria-game`** | Optional downstream Spring Boot Studio host (`Application`), private Mythic adapters (`MythicGMEService`, `MythicTableService`, `MythicTableController`, `resources/mythic/**`), Angular Studio SPA + Angular `*-ui` libraries, and E2E tests (consumes `elthoria-tabletop-runtime`) | `org.example:campaign-builder` (retained artifact coordinate) |
-| **Upstream `kompile`** | Native CLI/Web harness, auth/model routing, Enforcer/Judge, subagents, local ML runtime, crawl/RAG/graph engine | `~/.kompile/bin/kompile` ([Kompile Installation ↗](https://getkompile.github.io/kompile/getting-started/installation)) |
+| **Upstream `kompile`** | Native CLI/Web harness, auth/model routing, Enforcer/Judge, subagents, local ML runtime, crawl/RAG/graph engine | `~/.kompile/bin/kompile` ([Kompile Installation ↗](https://docs.getkompile.com/getting-started/installation)) |
 
 ---
 
@@ -144,7 +144,7 @@ Verify the installation:
 
 ## Full self-contained `.kspin` distribution (`elthoria spin build`)
 
-For offline or turnkey deployments that bundle the full Kompile runtime, bundled Java, the self-contained Elthoria server runtime (`elthoria-mcp-server` + `elthoria-tabletop-runtime`, plus an optional downstream `elthoria-app.jar`), web policy, panels, skills, and the `elthoria-gm` role into a single checksum-verified archive, use Kompile's spin lifecycle ([Upstream Kompile Spins ↗](https://getkompile.github.io/kompile/cli/spins)):
+For offline or turnkey deployments that bundle the full Kompile runtime, bundled Java, the self-contained Elthoria server runtime (`elthoria-mcp-server` + `elthoria-tabletop-runtime`, plus an optional downstream `elthoria-app.jar`), web policy, panels, skills, and the `elthoria-gm` role into a single checksum-verified archive, use Kompile's spin lifecycle ([Upstream Kompile Spins ↗](https://docs.getkompile.com/cli/spins)):
 
 ```bash
 elthoria-mcp-server/elthoria spin build \

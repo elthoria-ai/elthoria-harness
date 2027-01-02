@@ -162,7 +162,7 @@ Rulebooks, adventure PDFs, and campaign supplements often mix player-facing lore
 
 ## 5. Layer 5: Kompile Persistent Agent Memory
 
-Everything above is specific to your **campaign world and tabletop canon**. Alongside it, the outer **[Kompile Harness ↗](https://getkompile.github.io/kompile/concepts/memory)** provides a first-class, cross-agent **persistent memory** subsystem for everything about **you, your table, and how you want your GM to behave across sessions**.
+Everything above is specific to your **campaign world and tabletop canon**. Alongside it, the outer **[Kompile Harness ↗](https://docs.getkompile.com/concepts/memory)** provides a first-class, cross-agent **persistent memory** subsystem for everything about **you, your table, and how you want your GM to behave across sessions**.
 
 Every agent running inside Kompile — native Standard Chat, Claude Code, Codex, Antigravity (`agy`), Qwen, or OpenCode — shares the same structured store, the same pre-turn auto-injection pipeline, and the same search engines.
 
@@ -333,6 +333,6 @@ Use this table whenever you or your GM agent is deciding where to store or look 
 - **[Upstream Kompile Harness](/getting-started/upstream-kompile)** — workspace layout and exact process boundary between Kompile and Elthoria
 - **[Content Workbench & Knowledge Base](/roleplay-tools/content-workbench-and-rag)** — fail-closed PDF intake, `player_safe` publication, and `kompile-harness-knowledge`
 - **[Living World, Scenes & Lore](/roleplay-tools/living-world-and-scenes)** — journals, keyword Lorebooks, rumors, `explain_world_fact`, and `validate_narration`
-- **[Kompile Persistent Memory ↗](https://getkompile.github.io/kompile/concepts/memory)** — upstream Kompile reference on scopes, `<memory_context>`, BM25/FTS5, `bge-base-en-v1.5`, and `AmbientMemoryGardener`
-- **[Kompile Graphs & Grounded Reasoning ↗](https://getkompile.github.io/kompile/concepts/graphs-and-reasoning)** — deep dive on `.kgraph`, hybrid retrieval, and bounded graph traversal
-- **[Kompile Enforcer ↗](https://getkompile.github.io/kompile/concepts/enforcer)** — configuring `/enforcer memory` and deterministic guardrails
+- **[Kompile Persistent Memory ↗](https://docs.getkompile.com/concepts/memory)** — upstream Kompile reference on scopes, `<memory_context>`, BM25/FTS5, `bge-base-en-v1.5`, and `AmbientMemoryGardener`
+- **[Kompile Graphs & Grounded Reasoning ↗](https://docs.getkompile.com/concepts/graphs-and-reasoning)** — deep dive on `.kgraph`, hybrid retrieval, and bounded graph traversal
+- **[Kompile Enforcer ↗](https://docs.getkompile.com/concepts/enforcer)** — configuring `/enforcer memory` and deterministic guardrails

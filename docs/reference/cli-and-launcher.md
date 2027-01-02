@@ -2,7 +2,7 @@
 
 The `elthoria` executable (`~/.elthoria/bin/elthoria` when installed, or `./elthoria-mcp-server/elthoria` from source) is the unified entry point for interactive GM chat, web play, one-shot execution, local knowledge crawls, spin packaging, and the standalone MCP server.
 
-For all underlying chat flags (`--model`, `--provider`, `--auth`, `--mode`, `--web-port`, slash commands, etc.), see **[Upstream Kompile CLI Overview ↗](https://getkompile.github.io/kompile/cli/)** and **[Kompile Chat & Harness ↗](https://getkompile.github.io/kompile/cli/chat)**.
+For all underlying chat flags (`--model`, `--provider`, `--auth`, `--mode`, `--web-port`, slash commands, etc.), see **[Upstream Kompile CLI Overview ↗](https://docs.getkompile.com/cli/)** and **[Kompile Chat & Harness ↗](https://docs.getkompile.com/cli/chat)**.
 
 ---
 
@@ -58,7 +58,7 @@ Inside any live `elthoria` or `elthoria web` session, you can also switch vendor
 - **`/model <vendor>`** / **`/model <vendor>:<model>`** — inspect a vendor's live catalog or switch vendor + model in one line.
 - **`/model failover`** *(alias **`/model ladder`**)* — configure an automatic multi-vendor/multi-account failover ladder on `QUOTA_EXHAUSTED` / rate-limit boundaries.
 
-For cross-CLI native session reconstruction (`kompile resume --session-id <id> --agent claude|codex|agy|opencode|qwen|gemini|pi|kompile`), batch workspace recovery (`kompile resume-all`), and `CrossAgentResumeCompactor` details, see **[Upstream Kompile Import, Resume & Mid-Conversation Vendor Switching ↗](https://getkompile.github.io/kompile/concepts/import-and-resume)**.
+For cross-CLI native session reconstruction (`kompile resume --session-id <id> --agent claude|codex|agy|opencode|qwen|gemini|pi|kompile`), batch workspace recovery (`kompile resume-all`), and `CrossAgentResumeCompactor` details, see **[Upstream Kompile Import, Resume & Mid-Conversation Vendor Switching ↗](https://docs.getkompile.com/concepts/import-and-resume)**.
 
 ---
 
@@ -75,7 +75,7 @@ elthoria exec --json --output-last-message recap.md "/elthoria-recap"
 elthoria chat --mode passthrough --agent claude --prompt "/elthoria-recap" --output-format stream-json
 ```
 
-See **[Headless & Streaming Mode (`elthoria exec` & `stream-json`)](/reference/streaming-and-headless)** for the full event schema, `jq` recipes, exit codes, and upstream **[Kompile Headless & Streaming Mode ↗](https://getkompile.github.io/kompile/cli/streaming-and-headless)**.
+See **[Headless & Streaming Mode (`elthoria exec` & `stream-json`)](/reference/streaming-and-headless)** for the full event schema, `jq` recipes, exit codes, and upstream **[Kompile Headless & Streaming Mode ↗](https://docs.getkompile.com/cli/streaming-and-headless)**.
 
 ---
 

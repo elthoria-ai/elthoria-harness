@@ -262,7 +262,7 @@ export default defineConfig({
 
     footer: {
       message: `Elthoria — The TTRPG Agentic Game Environment (powered by Kompile). Released under the MIT License. <a href="${base}changelog">Changelog</a> · <a href="${base}llms.txt">llms.txt</a> · <a href="${base}openapi.json">OpenAPI</a> · <a href="${base}.well-known/mcp.json">MCP</a> · <a href="https://discord.gg/wjbxqVZFdF">Discord</a>`,
-      copyright: 'Copyright © 2026 Elthoria AI'
+      copyright: 'Copyright © 2026–2027 Elthoria AI'
     }
   }
 })

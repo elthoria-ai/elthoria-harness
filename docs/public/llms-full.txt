@@ -1,7 +1,7 @@
 # Elthoria — Full Documentation Export
 
 Source: https://elthoria.getkompile.com/
-Generated: 2026-12-28
+Generated: 2027-01-02
 
 ---
 
@@ -126,7 +126,7 @@ The site leads with playing and running campaigns in Elthoria's game environment
 - **[Setting Up a World with an Agent (Developer Perspective)](/walkthroughs/world-setup-with-an-agent#developer-perspective-programmatic-mcp-headless-world-setup)** — deterministic MCP tool call pipeline and headless `elthoria exec --output-format stream-json` provisioning
 - **[Memory Architecture Deep Dive](/concepts/memory)** — `elthoria-memory`, epistemic authority, bounded `<untrusted-memory>` turn recall, `.kgraph`, and hybrid FTS5/BM25 + dense vector search
 - **[358 Roleplay MCP Tools Reference](/roleplay-tools/)** — complete tool contracts (plus 11 resources and 17 prompts) for characters, combat, stealth, living worlds, boards, Obsidian import, and Content Workbench
-- **[CLI, MCP & Integration](/reference/cli-and-launcher)** — `stdio`/`sse` transports, launcher flags, and **[Upstream Kompile Docs ↗](https://getkompile.github.io/kompile/)**
+- **[CLI, MCP & Integration](/reference/cli-and-launcher)** — `stdio`/`sse` transports, launcher flags, and **[Upstream Kompile Docs ↗](https://docs.getkompile.com/)**
 
 ---
 
@@ -295,7 +295,7 @@ Before closing your laptop at the end of a session (takes 15 seconds):
 Get **Elthoria — the TTRPG Agentic Game Environment** — running locally in a few minutes as a **browser play table** (`elthoria web`), a **terminal GM table** (`elthoria`), or a **standalone headless MCP game server** (`elthoria server`) for any MCP-capable agent.
 
 > [!TIP]
-> **Looking for model authentication, provider setup, or CLI/Web chat basics?** Elthoria delegates model providers, auth, and chat runtime plumbing to the bundled upstream Kompile engine. See **[Kompile Installation & Updates ↗](https://getkompile.github.io/kompile/getting-started/installation)** and **[Starting an Agent & Remote Sign-In Walkthroughs ↗](https://getkompile.github.io/kompile/getting-started/agent-walkthroughs)**.
+> **Looking for model authentication, provider setup, or CLI/Web chat basics?** Elthoria delegates model providers, auth, and chat runtime plumbing to the bundled upstream Kompile engine. See **[Kompile Installation & Updates ↗](https://docs.getkompile.com/getting-started/installation)** and **[Starting an Agent & Remote Sign-In Walkthroughs ↗](https://docs.getkompile.com/getting-started/agent-walkthroughs)**.
 
 ---
 
@@ -378,7 +378,7 @@ Open the browser-based play workspace backed by one persistent local runtime:
 ~/.elthoria/bin/elthoria web --web-port 9181 --open-browser
 ```
 
-For full Web Harness features (multi-pane streaming, SSE reconnect, embedded terminal, and process logs), see **[Kompile Web Harness ↗](https://getkompile.github.io/kompile/concepts/web-harness)**.
+For full Web Harness features (multi-pane streaming, SSE reconnect, embedded terminal, and process logs), see **[Kompile Web Harness ↗](https://docs.getkompile.com/concepts/web-harness)**.
 
 ### Option C: One-shot headless GM turn
 
@@ -1867,7 +1867,7 @@ bash elthoria-mcp-server/stdio-smoke.sh
 
 The `elthoria` executable (`~/.elthoria/bin/elthoria` when installed, or `./elthoria-mcp-server/elthoria` from source) is the unified entry point for interactive GM chat, web play, one-shot execution, local knowledge crawls, spin packaging, and the standalone MCP server.
 
-For all underlying chat flags (`--model`, `--provider`, `--auth`, `--mode`, `--web-port`, slash commands, etc.), see **[Upstream Kompile CLI Overview ↗](https://getkompile.github.io/kompile/cli/)** and **[Kompile Chat & Harness ↗](https://getkompile.github.io/kompile/cli/chat)**.
+For all underlying chat flags (`--model`, `--provider`, `--auth`, `--mode`, `--web-port`, slash commands, etc.), see **[Upstream Kompile CLI Overview ↗](https://docs.getkompile.com/cli/)** and **[Kompile Chat & Harness ↗](https://docs.getkompile.com/cli/chat)**.
 
 ---
 
@@ -1923,7 +1923,7 @@ Inside any live `elthoria` or `elthoria web` session, you can also switch vendor
 - **`/model <vendor>`** / **`/model <vendor>:<model>`** — inspect a vendor's live catalog or switch vendor + model in one line.
 - **`/model failover`** *(alias **`/model ladder`**)* — configure an automatic multi-vendor/multi-account failover ladder on `QUOTA_EXHAUSTED` / rate-limit boundaries.
 
-For cross-CLI native session reconstruction (`kompile resume --session-id <id> --agent claude|codex|agy|opencode|qwen|gemini|pi|kompile`), batch workspace recovery (`kompile resume-all`), and `CrossAgentResumeCompactor` details, see **[Upstream Kompile Import, Resume & Mid-Conversation Vendor Switching ↗](https://getkompile.github.io/kompile/concepts/import-and-resume)**.
+For cross-CLI native session reconstruction (`kompile resume --session-id <id> --agent claude|codex|agy|opencode|qwen|gemini|pi|kompile`), batch workspace recovery (`kompile resume-all`), and `CrossAgentResumeCompactor` details, see **[Upstream Kompile Import, Resume & Mid-Conversation Vendor Switching ↗](https://docs.getkompile.com/concepts/import-and-resume)**.
 
 ---
 
@@ -1940,7 +1940,7 @@ elthoria exec --json --output-last-message recap.md "/elthoria-recap"
 elthoria chat --mode passthrough --agent claude --prompt "/elthoria-recap" --output-format stream-json
 ```
 
-See **[Headless & Streaming Mode (`elthoria exec` & `stream-json`)](/reference/streaming-and-headless)** for the full event schema, `jq` recipes, exit codes, and upstream **[Kompile Headless & Streaming Mode ↗](https://getkompile.github.io/kompile/cli/streaming-and-headless)**.
+See **[Headless & Streaming Mode (`elthoria exec` & `stream-json`)](/reference/streaming-and-headless)** for the full event schema, `jq` recipes, exit codes, and upstream **[Kompile Headless & Streaming Mode ↗](https://docs.getkompile.com/cli/streaming-and-headless)**.
 
 ---
 
@@ -1982,7 +1982,7 @@ Stable launcher flags translate cleanly to Spring Boot properties (raw Spring `-
 
 Elthoria's MCP and tabletop stack is split cleanly into modular artifacts so hosts can either run the turnkey self-contained standalone server (`elthoria-mcp-server`, bundling all 358 tools, 11 resources, and 17 prompts with zero `elthoria-game` build required) or embed the protocol runtime, workbench runtime, or headless tabletop runtime inside another Spring Boot application.
 
-For how the upstream Kompile MCP server, profiles, schema compaction, and Enforcer middleware work on the client/harness side, see **[Upstream Kompile MCP Architecture ↗](https://getkompile.github.io/kompile/mcp/server-architecture)**.
+For how the upstream Kompile MCP server, profiles, schema compaction, and Enforcer middleware work on the client/harness side, see **[Upstream Kompile MCP Architecture ↗](https://docs.getkompile.com/mcp/server-architecture)**.
 
 ---
 
@@ -2124,7 +2124,7 @@ Because `elthoria` runs on top of the upstream **Kompile Harness**, Elthoria inh
 Use streaming mode for Discord/Slack bots, custom VTT integrations, scripted campaign recaps, automated regression tests, or any shell pipeline that wants real-time narration and structured tool-call telemetry.
 
 > [!TIP]
-> **Upstream specification:** See **[Kompile Headless & Streaming Mode (`kompile exec` & `stream-json`) ↗](https://getkompile.github.io/kompile/cli/streaming-and-headless)** for the full underlying engine reference.
+> **Upstream specification:** See **[Kompile Headless & Streaming Mode (`kompile exec` & `stream-json`) ↗](https://docs.getkompile.com/cli/streaming-and-headless)** for the full underlying engine reference.
 
 ---
 
@@ -2453,7 +2453,7 @@ Rulebooks, adventure PDFs, and campaign supplements often mix player-facing lore
 
 ## 5. Layer 5: Kompile Persistent Agent Memory
 
-Everything above is specific to your **campaign world and tabletop canon**. Alongside it, the outer **[Kompile Harness ↗](https://getkompile.github.io/kompile/concepts/memory)** provides a first-class, cross-agent **persistent memory** subsystem for everything about **you, your table, and how you want your GM to behave across sessions**.
+Everything above is specific to your **campaign world and tabletop canon**. Alongside it, the outer **[Kompile Harness ↗](https://docs.getkompile.com/concepts/memory)** provides a first-class, cross-agent **persistent memory** subsystem for everything about **you, your table, and how you want your GM to behave across sessions**.
 
 Every agent running inside Kompile — native Standard Chat, Claude Code, Codex, Antigravity (`agy`), Qwen, or OpenCode — shares the same structured store, the same pre-turn auto-injection pipeline, and the same search engines.
 
@@ -2624,9 +2624,9 @@ Use this table whenever you or your GM agent is deciding where to store or look 
 - **[Upstream Kompile Harness](/getting-started/upstream-kompile)** — workspace layout and exact process boundary between Kompile and Elthoria
 - **[Content Workbench & Knowledge Base](/roleplay-tools/content-workbench-and-rag)** — fail-closed PDF intake, `player_safe` publication, and `kompile-harness-knowledge`
 - **[Living World, Scenes & Lore](/roleplay-tools/living-world-and-scenes)** — journals, keyword Lorebooks, rumors, `explain_world_fact`, and `validate_narration`
-- **[Kompile Persistent Memory ↗](https://getkompile.github.io/kompile/concepts/memory)** — upstream Kompile reference on scopes, `<memory_context>`, BM25/FTS5, `bge-base-en-v1.5`, and `AmbientMemoryGardener`
-- **[Kompile Graphs & Grounded Reasoning ↗](https://getkompile.github.io/kompile/concepts/graphs-and-reasoning)** — deep dive on `.kgraph`, hybrid retrieval, and bounded graph traversal
-- **[Kompile Enforcer ↗](https://getkompile.github.io/kompile/concepts/enforcer)** — configuring `/enforcer memory` and deterministic guardrails
+- **[Kompile Persistent Memory ↗](https://docs.getkompile.com/concepts/memory)** — upstream Kompile reference on scopes, `<memory_context>`, BM25/FTS5, `bge-base-en-v1.5`, and `AmbientMemoryGardener`
+- **[Kompile Graphs & Grounded Reasoning ↗](https://docs.getkompile.com/concepts/graphs-and-reasoning)** — deep dive on `.kgraph`, hybrid retrieval, and bounded graph traversal
+- **[Kompile Enforcer ↗](https://docs.getkompile.com/concepts/enforcer)** — configuring `/enforcer memory` and deterministic guardrails
 
 ---
 

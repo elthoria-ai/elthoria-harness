@@ -38,14 +38,14 @@ Elthoria ships built-in Tactical Battle Boards and Hex World Maps inside `elthor
 2. Click the **Add-on Modules** tab, then click **Install Module**.
 3. At the bottom of the Install Module dialog, paste this **Manifest URL**:
    ```text
-   https://elthoria-ai.github.io/elthoria-harness/foundry/module.json
+   https://elthoria.getkompile.com/foundry/module.json
    ```
 4. Click **Install**. Foundry downloads and verifies `elthoria-acp-bridge.zip` automatically.
 
 #### Method B — Manual ZIP Download (Offline / Self-Hosted Server)
 
 1. Download the packaged module ZIP:
-   - **[Download `elthoria-acp-bridge.zip`](https://elthoria-ai.github.io/elthoria-harness/foundry/elthoria-acp-bridge.zip)** ([SHA-256 checksum](https://elthoria-ai.github.io/elthoria-harness/foundry/elthoria-acp-bridge.zip.sha256))
+   - **[Download `elthoria-acp-bridge.zip`](https://elthoria.getkompile.com/foundry/elthoria-acp-bridge.zip)** ([SHA-256 checksum](https://elthoria.getkompile.com/foundry/elthoria-acp-bridge.zip.sha256))
 2. Extract the archive into your Foundry VTT `Data/modules/` directory so that `module.json` sits at `Data/modules/elthoria-acp-bridge/module.json`:
    - **macOS:** `~/Library/Application Support/FoundryVTT/Data/modules/`
    - **Windows:** `%LOCALAPPDATA%\FoundryVTT\Data\modules\`
@@ -170,4 +170,4 @@ You can also click the **Ask Elthoria GM** wizard-hat icon in Foundry's **Token 
 
 - **[Running Sessions, Maps & Prep](/gm/running-sessions)** — IC/OOC play, combat, stealth, and built-in maps
 - **[CLI & Launcher Reference](/reference/cli-and-launcher)** — `elthoria acp` and `elthoria acp --ws` flags
-- **[Kompile ACP v1 Documentation ↗](https://getkompile.github.io/kompile/concepts/acp)** — full upstream ACP v1 protocol surface
+- **[Kompile ACP v1 Documentation ↗](https://docs.getkompile.com/concepts/acp)** — full upstream ACP v1 protocol surface
